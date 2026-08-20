@@ -142,7 +142,7 @@ filesel_updates:
   lda library_search_mode
   beq +
   jsr library_search_updates
-  bra fileselupd_out
+  jmp fileselupd_out
 + lda pad_down
   bne key_down
   lda pad_up
@@ -839,7 +839,9 @@ filesel_key_right:
   stz direntry_xscroll_state
   sep #$20 : .as
   lda dirend_onscreen
-  bne fileselupd_lastcursor
+  beq branchfix_dirend_not_onscreen
+  jmp fileselupd_lastcursor
+branchfix_dirend_not_onscreen:
   lda #$01
   sta filesel_dirty
   rep #$20 : .al
@@ -1665,7 +1667,9 @@ open_context_menu:
   cmp #TYPE_PARENT
   beq ctx_is_parent
   cmp #TYPE_SKIN
-  beq ctx_is_skin
+  bne branchfix_ctx_not_skin
+  jmp ctx_is_skin
+branchfix_ctx_not_skin:
 open_context_menu_cont
   rts
 ctx_is_file

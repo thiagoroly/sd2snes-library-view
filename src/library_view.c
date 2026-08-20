@@ -217,7 +217,7 @@ static int write_virtual_entry(library_index_t *idx,
   char path[LIBRARY_INDEX_STRING_MAX + 1];
   const char *leaf;
   uint32_t fnlen;
-  static const char blank_size[6] = {' ',' ',' ',' ',' ',' '};
+  static char blank_size[6] = {' ',' ',' ',' ',' ',' '};
 
   if(!library_index_read_string(idx, rec->title_off, title, sizeof(title))) return 0;
   if(!title[0]) {
@@ -441,7 +441,7 @@ static int write_virtual_version_entry(library_index_t *idx,
   char visible[LIBRARY_INDEX_STRING_MAX + 1];
   char suffix[96];
   uint32_t fnlen;
-  static const char blank_size[6] = {' ',' ',' ',' ',' ',' '};
+  static char blank_size[6] = {' ',' ',' ',' ',' ',' '};
 
   title[0] = region[0] = release_label[0] = visible[0] = suffix[0] = 0;
   library_index_read_string(idx, rec->title_off, title, sizeof(title));
@@ -462,7 +462,7 @@ static int write_virtual_version_entry(library_index_t *idx,
 
   /* Keep the release discriminator at the beginning so it remains visible on
    * the SNES even when a long regional title scrolls horizontally. */
-  snprintf(visible, sizeof(visible), "%c [%s] %s - %s",
+  snprintf(visible, sizeof(visible), "%c [%.23s] %.95s - %.128s",
            preferred ? '*' : ' ', region_display_name(region), suffix,
            title[0] ? title : "(untitled)");
   visible[sizeof(visible) - 1] = 0;

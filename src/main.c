@@ -411,7 +411,12 @@ void menu_cmd_library_meta(void) {
 
   /* Value-first compact line: important release identity stays visible even when
    * long metadata later in the row is clipped by the 64-column SNES browser. */
-  snprintf(line, sizeof(line), "%s%s%s%s%s%s%s%s%s%s%s%s%s%s",
+  /* Deliberately bound every component so GCC can prove this fits in line[112].
+   * The SNES metadata row is only 64 columns wide anyway, so retaining the
+   * release identity first and clipping later fields is preferable to an
+   * unbounded composition that would be truncated implicitly. */
+  snprintf(line, sizeof(line),
+           "%.28s%.3s%.4s%.3s%.12s%.3s%.12s%.3s%.6s%.3s%.8s%.11s%.12s",
            revbuf,
            yearbuf[0] ? " | " : "", yearbuf,
            genre[0] ? " | " : "", genre,
@@ -419,8 +424,7 @@ void menu_cmd_library_meta(void) {
            players[0] ? " | " : "", players,
            chip[0] ? " | " : "", chip,
            variants > 1 ? " | Versions" : "",
-           preferred ? " | Preferred" : "",
-           "");
+           preferred ? " | Preferred" : "");
   line[sizeof(line)-1] = 0;
   sram_writestrn((uint8_t*)line, SRAM_LIBRARY_META_ADDR, sizeof(line));
 }
