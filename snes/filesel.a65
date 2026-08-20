@@ -516,19 +516,33 @@ library_search_updates:
   ora pad_select
   bne library_search_done
   lda pad_left
-  bne library_search_left
+  beq branchfix_0519
+  jmp library_search_left
+branchfix_0519:
   lda pad_right
-  bne library_search_right
+  beq branchfix_0521
+  jmp library_search_right
+branchfix_0521:
   lda pad_up
-  bne library_search_up
+  beq branchfix_0523
+  jmp library_search_up
+branchfix_0523:
   lda pad_down
-  bne library_search_down
+  beq branchfix_0525
+  jmp library_search_down
+branchfix_0525:
   lda pad_a
-  bne library_search_append
+  beq branchfix_0527
+  jmp library_search_append
+branchfix_0527:
   lda pad_x
-  bne library_search_backspace
+  beq branchfix_0529
+  jmp library_search_backspace
+branchfix_0529:
   lda pad_y
-  bne library_search_clear
+  beq branchfix_0531
+  jmp library_search_clear
+branchfix_0531:
   rts
 
 library_search_done:
@@ -550,7 +564,7 @@ library_search_char_next:
   cmp #$5a              ; Z
   bcc library_search_next_inc
   beq library_search_next_0
-  bra library_search_next_A
+  jmp library_search_next_A
 library_search_next_nonletter:
   cmp #$30              ; 0
   bcc library_search_next_special
@@ -591,7 +605,9 @@ library_search_next_store:
 library_search_char_prev:
   lda library_search_char
   cmp #$41
-  beq library_search_prev_dot
+  bne branchfix_0594
+  jmp library_search_prev_dot
+branchfix_0594:
   cmp #$41
   bcs library_search_prev_letter
   cmp #$30
@@ -1361,9 +1377,13 @@ wait_spc:
   ; reach spc_play_now. The .spc staged in SDRAM survives the reset (it lives in
   ; MCU-managed SDRAM, untouched by the SNES reset).
   lda @BGM_STATE         ; at IPL already (0/2) -> play directly, no reset
-  beq spc_play_now
+  bne branchfix_1364
+  jmp spc_play_now
+branchfix_1364:
   cmp #$02
-  beq spc_play_now       ; 1 (playing) / 3,4 (DSP stub) -> S-SMP busy, must reset
+  bne branchfix_1366
+  jmp spc_play_now       ; 1 (playing) / 3,4 (DSP stub) -> S-SMP busy, must reset
+branchfix_1366:
   ; Build the frame set_bank's `plp; rts` will unwind on the warm boot: push the
   ; resume address (spc_play_now_redraw-1, all menu code is bank $c0 so a near rts is
   ; fine) then the P byte, then snapshot SP into SAVED_SP. pea pushes a 16-bit
@@ -1419,7 +1439,9 @@ bgm_update:
   sep #$20 : .as
   rep #$10 : .xl
   lda @CFG_ENABLE_MENU_MUSIC
-  beq bgm_upd_disabled
+  bne branchfix_1422
+  jmp bgm_upd_disabled
+branchfix_1422:
   ; --- music enabled ---  BGM_STATE: 0=not attempted, 1=playing, 2=tried-no-
   ; spc, 3=music off + DSP stub, 4=tried-no-spc + DSP stub (see sfx_dsp_unmute)
   lda @BGM_STATE
@@ -1428,19 +1450,21 @@ bgm_update:
   beq bgm_upd_stub24       ; 2 -> no spc, but keep the cart DAC audible (sfx)
   cmp #$03
   beq bgm_upd_unstub       ; 3 -> stub running; back to IPL so music can load
-  bra bgm_upd_done         ; 1=playing, 4=tried+stub -> nothing to do
+  jmp bgm_upd_done         ; 1=playing, 4=tried+stub -> nothing to do
 bgm_upd_load:
   jsr menu_bgm_load        ; list is visible now; sets BGM_STATE to 1 or 2
   lda @BGM_STATE
   cmp #$02
-  bne bgm_upd_done
+  beq branchfix_1436
+  jmp bgm_upd_done
+branchfix_1436:
 bgm_upd_stub24:
   ; no/invalid menu.spc: the S-SMP sits silent at IPL, which gates the cart's
   ; MSU-1 DAC audio (= menu sound effects). Run the DSP-unmute stub.
   jsr sfx_dsp_unmute       ; bounded; mark 4 even on timeout (no retry storm)
   lda #$04
   sta @BGM_STATE
-  bra bgm_upd_done
+  jmp bgm_upd_done
 bgm_upd_unstub:
   ; music re-enabled while the stub runs: warm-reset back to IPL, then the
   ; next frame (state 0, enabled) does the fresh music load.
@@ -2390,7 +2414,9 @@ filesel_statusbar
   sta @print_y
   jsr hiprint
   lda library_search_mode
-  bne filesel_statusbar_search
+  beq branchfix_2393
+  jmp filesel_statusbar_search
+branchfix_2393:
   lda library_mode
   beq +
   cmp #$02
@@ -2424,7 +2450,7 @@ filesel_statusbar
   adc #$0a
   sta @print_y
   jsr hiprint
-  bra filesel_statusbar_done
+  jmp filesel_statusbar_done
 
 filesel_statusbar_search:
   lda #$00
@@ -2895,13 +2921,17 @@ select_last_choose:
   sta listsel_backup
   sta @MCU_PARAM
   cmp #$ff
-  beq select_last_file_done
+  bne branchfix_2898
+  jmp select_last_file_done
+branchfix_2898:
   lda listsel_pickbutton
   cmp #$00 ; button A was pressed
   beq select_last_file_play
   cmp #$01 ; button Y was pressed
-  beq select_last_file_context_menu
-  bra select_last_file_done
+  bne branchfix_2903
+  jmp select_last_file_context_menu
+branchfix_2903:
+  jmp select_last_file_done
 select_last_file_play:
   sep #$20 : .as
   ; close the recents window first (the info screen / boot is full-screen); MCU_PARAM still
@@ -3186,11 +3216,17 @@ favsel_loop:
   lda pad_down
   bne favsel_down
   lda pad_a
-  bne favsel_btn_a
+  beq branchfix_3189
+  jmp favsel_btn_a
+branchfix_3189:
   lda pad_y
-  bne favsel_btn_y
+  beq branchfix_3191
+  jmp favsel_btn_y
+branchfix_3191:
   lda pad_b
-  bne favsel_btn_b
+  beq branchfix_3193
+  jmp favsel_btn_b
+branchfix_3193:
   bra favsel_loop
 favsel_up:
   lda listsel_sel
@@ -3203,12 +3239,14 @@ favsel_up:
   dec fav_top                ; scrolled above the viewport -> scroll + repaint
   jsr favsel_scroll_redraw
 + jsr favsel_bar_y
-  bra favsel_loop
+  jmp favsel_loop
 favsel_down:
   lda listsel_sel
   inc
   cmp listsel_max
-  beq favsel_loop            ; already at the last entry
+  bne branchfix_3211
+  jmp favsel_loop            ; already at the last entry
+branchfix_3211:
   jsr snd_fx_cursor
   inc listsel_sel
   lda listsel_sel
@@ -3219,7 +3257,7 @@ favsel_down:
   inc fav_top                ; past the bottom row -> scroll + repaint
   jsr favsel_scroll_redraw
 + jsr favsel_bar_y
-  bra favsel_loop
+  jmp favsel_loop
 favsel_btn_a:
   jsr snd_fx_confirm
   lda #$00
@@ -3229,7 +3267,9 @@ favsel_btn_a:
 favsel_btn_y:
   lda listsel_pickbutton
   cmp #$01
-  bne favsel_loop            ; Y not allowed here
+  beq branchfix_3232
+  jmp favsel_loop            ; Y not allowed here
+branchfix_3232:
   jsr snd_fx_confirm
   lda #$01
   sta listsel_pickbutton
@@ -3336,7 +3376,9 @@ listsel_scrollbar:
   and #$00ff
   sta lsb_h                      ; H = visible rows
   cmp lsb_n
-  bcs lscb_ret                   ; H >= N -> whole list fits, no bar
+  bcc branchfix_3339
+  jmp lscb_ret                   ; H >= N -> whole list fits, no bar
+branchfix_3339:
   lda lsb_top
   and #$00ff
   sta lsb_topw
@@ -4257,7 +4299,9 @@ fnl_entry:
   rep #$10 : .xl
   ; Bail out early if no directory path is stored
   lda @LAST_GAME_DIR
-  beq fnl_out
+  bne branchfix_4260
+  jmp fnl_out
+branchfix_4260:
   ; For Rom mode (3) also bail if no last game filename is stored.
   ; Not in force mode: there the empty filename is legitimate (a config-menu
   ; action stages the folder only), so navigate the folder and skip the select.
@@ -4267,7 +4311,9 @@ fnl_entry:
   cmp #$03
   bne +
   lda @LAST_GAME_FILE
-  beq fnl_out
+  bne branchfix_4270
+  jmp fnl_out
+branchfix_4270:
 +
   ; Navigate path components one by one.
   ; LAST_GAME_DIR = "/A/B/C" — start after leading '/'
@@ -4341,12 +4387,16 @@ fnl_es_loop:
   ldy #$0002
   sep #$20 : .as
   lda [longptr], y
-  beq fnl_es_not_found
+  bne branchfix_4344
+  jmp fnl_es_not_found
+branchfix_4344:
   ; check type == TYPE_SUBDIR
   iny
   lda [longptr], y
   cmp #TYPE_SUBDIR
-  bne fnl_es_next
+  beq branchfix_4349
+  jmp fnl_es_next
+branchfix_4349:
   ; Read name address: entry[0-1] → dirent_addr, entry[2]+$C0 → dirent_bank
   ldy #$0000
   rep #$20 : .al
@@ -4369,7 +4419,9 @@ fnl_es_loop:
   sta longptr+2
   ; Compare name against path component
   jsr fnl_cmp_subdir
-  bcc fnl_es_next
+  bcs branchfix_4372
+  jmp fnl_es_next
+branchfix_4372:
   ; ---- Match: save dirlog entry ----
   ; Layout (8 bytes): dirstart_addr(2), dirstart_bank(1),
   ;                   dirptr_addr(2), dirptr_bank(1), filesel_sel(2)
@@ -4415,7 +4467,7 @@ fnl_es_next:
   clc
   adc #$0004
   sta testvar+4
-  bra fnl_es_loop
+  jmp fnl_es_loop
 fnl_es_not_found:
   clc                     ; carry clear = not found
   rts
@@ -4490,7 +4542,9 @@ fnl_sf_loop:
   ldy #$0002
   sep #$20 : .as
   lda [longptr], y
-  beq fnl_sf_done         ; end of list
+  bne branchfix_4493
+  jmp fnl_sf_done         ; end of list
+branchfix_4493:
   iny
   lda [longptr], y
   cmp #TYPE_ROM
@@ -4501,7 +4555,7 @@ fnl_sf_loop:
   beq fnl_sf_check
   cmp #TYPE_SKIN          ; .thm: the browser-restore path lands on the theme that
   beq fnl_sf_check        ; was just applied, so it has to be selectable here too
-  bra fnl_sf_next
+  jmp fnl_sf_next
 fnl_sf_check:
   ldy #$0000
   rep #$20 : .al
@@ -4522,7 +4576,9 @@ fnl_sf_check:
   lda dirent_bank
   sta longptr+2
   jsr fnl_cmp_file
-  bcc fnl_sf_next
+  bcs branchfix_4525
+  jmp fnl_sf_next
+branchfix_4525:
   ; Match: compute entry index = testvar+4 / 4
   rep #$20 : .al
   lda testvar+4
@@ -4559,7 +4615,7 @@ fnl_sf_next:
   clc
   adc #$0004
   sta testvar+4
-  bra fnl_sf_loop
+  jmp fnl_sf_loop
 fnl_sf_done:
   rts
 
@@ -4651,7 +4707,7 @@ fnl_cf_tgt:
   bne fnl_cf_no
   iny
   inx
-  bra fnl_cf_loop
+  jmp fnl_cf_loop
 fnl_cf_no_bal:
   pla                     ; discard saved target, keep the stack balanced
   bra fnl_cf_no
