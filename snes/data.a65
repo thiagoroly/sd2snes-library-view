@@ -1,0 +1,493 @@
+*=$7E0000
+.data
+.link page $7e
+dirptr_addr     .word 0
+dirptr_bank     .word 0
+dirstart_addr   .word 0
+dirstart_bank   .word 0
+dirend_addr     .word 0
+dirend_bank     .word 0
+dirend_idx      .word 0
+dirptr_idx      .word 0
+dirent_addr     .word 0
+dirent_bank     .word 0
+dirent_type     .byt 0
+dirend_onscreen .byt 0
+dirlog_idx      .byt 0,0,0  ; long ptr
+direntry_fits_idx .byt 0,0
+longptr         .byt 0,0,0  ; general purpose long ptr
+cover_ptr       .byt 0,0,0  ; cover: direct-page long ptr for reading bank C9
+cover_dst       .byt 0,0,0  ; cover: direct-page long ptr for writing the resampled 8x8 tiles (WRAM)
+;----------parameters for text output----------
+print_x         .word 0     ; x coordinate
+print_y         .word 0     ; y coordinate
+print_src       .word 0     ; source data address
+print_bank      .byt 0      ; source data bank
+print_pal       .word 0     ; palette number for text output
+print_temp      .word 0     ; work variable
+print_ptr       .byt 0,0,0  ; read pointer
+print_count     .word 0     ; how many characters may be printed?
+print_done      .word 0     ; how many characters were printed?
+print_over      .byt 0      ; was the string printed incompletely?
+;----------language selection----------
+cur_lang        .byt 0      ; active menu language (0=EN, 1=BR, 2=ES, 3=DE, 4=FR, 5=IT)
+resolve_ptr     .byt 0,0,0  ; resolve_str: zero-page long ptr to read a dispatch-table entry
+kv_len_tmp      .byt 0      ; menu_kv_value_len: resolved kv-value length out-param
+;----------parameters for dma----------
+dma_a_bank      .byt 0
+dma_a_addr      .word 0
+dma_b_reg       .byt 0
+dma_len         .word 0
+dma_mode        .byt 0
+
+;----------state information----------
+isr_done        .byt 0      ; isr done flag
+bar_xl          .byt 0      ; logical x position of select bar
+bar_yl          .byt 0      ; logical y position of select bar
+bar_x           .byt 0      ; pixel x position of select bar
+bar_y           .byt 0      ; pixel y position of select bar
+bar_w           .byt 0      ; bar width
+bar_wl          .byt 0      ; bar width
+filesel_state   .byt 0      ; menu state (0=file select)
+filesel_dirty   .byt 0      ; menu dirty (e.g. after state change or when redraw is needed)
+filesel_sel     .word 0     ; selected item #
+cursor_x        .byt 0      ; current cursor position (x)
+cursor_y        .byt 0      ; current cursor position (y)
+fd_addr         .word 0     ; address of current "file descriptor"
+fd_bank         .byt 0      ; bank of current "file descriptor"
+fd_fnoff        .word 0     ; offset of filename in file descriptor
+pad1mem         .word 0
+pad1trig        .word 0
+pad1delay       .word 0
+window_x        .byt 0
+window_y        .byt 0
+window_w        .byt 0
+window_h        .byt 0
+window_tmp      .word 0
+window_tbank    .byt 0
+window_taddr    .word 0
+;----------description box (mdesc_* of the selected menu item)----------
+; NOTE: desc_menu_ptr and desc_ptr MUST stay < $100 in this segment so the
+; [dp],y indirect-long reads (with DP=0) resolve via the low-RAM mirror.
+menu_desc_on    .byt 0      ; 1 while a show_menu level has an active description box
+menu_desc_shown .byt 0      ; 1 if a description box is currently drawn (and pushed)
+desc_menu_ptr   .byt 0,0,0  ; long ptr to the current menu structure (mdesc lookup) [<$100]
+desc_ptr        .byt 0,0,0  ; long ptr to the (resolved) mdesc string                [<$100]
+desc_box_y      .byt 0      ; top row of the description box
+desc_box_x      .byt 0      ; left column of the description box (aligned under the menu)
+desc_box_h      .byt 0      ; pushed box height (pop_window uses window_h as its BG1 row count)
+desc_menu_top   .byt 0      ; menu window top row
+desc_menu_bot   .byt 0      ; menu window bottom row
+desc_avail_below .byt 0     ; rows free below the menu (down to DESC_BOTROW)
+desc_avail_above .byt 0     ; rows free above the menu (up to DESC_TOPROW)
+desc_iw         .word 0     ; interior wrap width for the current box position
+desc_maxllen    .word 0     ; longest wrapped line (-> box hugs the text width)
+desc_lmax       .byt 0      ; max text lines that fit below the menu (>=1 when on)
+desc_trunc      .byt 0      ; 1 if the last drawn line ends with an ellipsis
+nlines          .byt 0      ; number of wrapped lines to draw
+desc_li         .byt 0      ; render loop line counter
+dl_eos          .word 0     ; desc_next_line: 1 if the line reached end of string
+dl_idx          .word 0     ; desc_next_line: current read index
+dl_start        .word 0     ; desc_next_line: current line start index
+dl_llen         .word 0     ; desc_next_line: current line length / copy counter
+dl_lastsp       .word 0     ; desc_next_line: last space index ($ffff=none) / scratch
+desc_save_xy    .word 0     ; saved window_x/window_y around the desc draw
+desc_save_wh    .word 0     ; saved window_w/window_h around the desc draw
+desc_ln_start   .word 0,0,0,0,0,0   ; per-line start index (<= MAX_DESC_LINES)
+desc_ln_len     .word 0,0,0,0,0,0   ; per-line length
+stringbuf
+  .word 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+  .word 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+  .word 0
+;----------dialog specific data
+time_s1         .byt 0
+time_s10        .byt 0
+time_m1         .byt 0
+time_m10        .byt 0
+time_h1         .byt 0
+time_h10        .byt 0
+time_d1         .byt 0
+time_d10        .byt 0
+time_mon        .byt 0
+time_y1         .byt 0
+time_y10        .byt 0
+time_y100       .byt 0
+time_sel        .byt 0
+time_exit       .byt 0
+time_cancel     .byt 0
+time_ptr        .byt 0
+time_tmp        .byt 0
+;--
+mm_tmp          .byt 0
+mm_sel          .byt 0
+;--
+num_recent_games .byt 0
+recent_sel      .byt 0
+num_favorite_games .byt 0
+;----------menu layout/system constants
+listdisp        .word 0 ; number of displayable list entries
+
+;-misc
+testvar         .word 0,0,0,0
+;menu system
+listsel_sel         .byt 0
+listsel_step        .byt 0
+listsel_max         .byt 0
+listsel_pickbutton  .byt 0
+listsel_dirty       .byt 0
+listsel_backup      .byt 0
+fav_top             .byt 0      ; favorites scroll: index of the first visible entry
+fav_visible         .byt 0      ; favorites scroll: rows on screen (min(count, FAV_VISMAX))
+fav_row_cnt         .byt 0      ; favorites scroll: favsel_draw_rows loop counter (temp)
+ips_idx_tmp         .byt 0      ; IPS menu: loop counter / result temp
+
+screen_dma_disable  .word 0
+
+;----------hdma tables in WRAM (must be stable when cartridge is cut off)
+hdma_pal
+  .byt 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+  .byt 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+  .byt 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+  .byt 0,0,0,0,0,0,0
+hdma_cg_addr
+  .byt 0
+  .byt 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+  .byt 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+  .byt 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+  .byt 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+  .byt 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+  .byt 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+  .byt 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+  .byt 0
+  .byt 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+  .byt 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+  .byt 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+  .byt 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+  .byt 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+  .byt 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+  .byt 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+  .byt 0
+hdma_mode       .byt 0,0,0,0,0
+hdma_bg1scroll
+  .byt 0
+  .byt 0,0,0,0
+  .byt 0
+  .byt 0,0,0,0
+  .byt 0
+  .byt 0,0,0,0
+  .byt 0
+  .byt 0,0,0,0
+  .byt 0
+hdma_bg2scroll
+  .byt 0
+  .byt 0,0
+  .byt 0
+  .byt 0,0
+  .byt 0
+  .byt 0,0
+  .byt 0
+  .byt 0,0
+  .byt 0
+hdma_math
+  .byt 0
+  .byt 0,0
+  .byt 0
+  .byt 0,0
+hdma_math_upperborder
+  .byt 0
+  .byt 0,0
+hdma_math_selection
+  .byt 0
+  .byt 0,0
+hdma_math_lowerborder
+  .byt 0
+  .byt 0,0
+  .byt 0
+  .byt 0,0
+  .byt 0
+  .byt 0,0
+  .byt 0
+
+hdma_window
+  .byt 0
+  .byt 0,0
+  .byt 0
+  .byt 0,0
+  .byt 0
+  .byt 0,0
+  .byt 0
+  .byt 0,0
+  .byt 0
+  .byt 0,0
+  .byt 0
+  .byt 0,0
+  .byt 0
+  .byt 0,0
+  .byt 0
+  .byt 0,0
+  .byt 0
+; dirlog format:
+; dirstart_addr  2
+; dirstart_bank  1
+; dirptr_addr  2
+; dirptr_bank  1
+; menu_sel  2
+; total    8 bytes
+dirlog
+  .word  0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+  .word  0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+  .word  0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+  .word  0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+  .word  0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+  .word  0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+
+direntry_fits
+  .byt  0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+  .byt  0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+direntry_xscroll_state
+  .word  0
+direntry_xscroll
+  .word  0
+direntry_xscroll_wait
+  .word  0
+current_dir
+  .word 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+  .word 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+  .word 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+  .word 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+  .word 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+  .word 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+  .word 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+  .word 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+infloop         .byt 0,0  ; to be filled w/ 80 FE
+tgt_bright      .byt 0
+cur_bright      .byt 0
+menu_brightness .byt 0
+;-- pad
+pad_b           .byt 0
+pad_y           .byt 0
+pad_select      .byt 0
+pad_start       .byt 0
+pad_up          .byt 0
+pad_down        .byt 0
+pad_left        .byt 0
+pad_right       .byt 0
+pad_a           .byt 0
+pad_x           .byt 0
+pad_l           .byt 0
+pad_r           .byt 0
+mainmenu_active .byt 0
+library_mode        .byt 0    ; 0=FAT browser, 1=metadata Library, 2=all releases (Versions) for one GameDB group
+library_search_mode .byt 0    ; inline Library search editor active
+library_search_char .byt "A"  ; current character appended by A while search editor is active
+library_search_charbuf .byt "A",0
+library_meta_last_sel .byt $ff
+library_meta_last_bank .byt $ff
+library_meta_last_dirptr .word $ffff
+egg_shown       .byt 0
+
+;------------------------
+snes_system_config
+  .word 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+window_stack_head .word 0
+dbg_ptr         .word 0
+fade_speed      .byt 0
+fade_count      .byt 0
+idle_count      .word 0
+
+;-- cheat menu (see snes/cheatmenu.a65)
+cm_total        .word 0     ; total cheat count (16-bit, capped at 512 in r15)
+cm_visible      .word 0     ; rows currently drawn (1..CHEATS_PER_SCREEN). High byte always 0.
+cm_top          .word 0     ; index of first visible record. 16-bit, supports 0..511.
+cm_sel          .word 0     ; cursor offset within visible rows (0..cm_visible-1). High byte always 0.
+cm_tmp          .word 0     ; row counter for redraw. High byte always 0.
+cm_record_offs  .word 0     ; 16-bit offset within base bank
+cm_record_bank  .byt 0      ; bank byte for current record
+;-- horizontal description scroll, mirrors filesel direntry_xscroll
+cm_xscroll       .byt 0     ; current scroll offset of the SELECTED row (0..N)
+cm_xscroll_state .byt 0     ; $00 = idle, $01 = forward (right), $FF = backward
+cm_xscroll_wait  .byt 0     ; frame countdown before next scroll step
+cm_fits          .byt 0,0,0,0,0,0,0,0,0,0 ; per-row print_over flag from last description draw
+cm_fits_idx      .byt 0     ; cm_fits[] write index used during a redraw pass
+;-- r16: source of the current cheat menu session, so the LOAD/SAVE
+;-- wrappers know whether to address the file via FILESEL_CWD (filesel
+;-- context) or via favorite-index (favorites context).
+cm_source        .byt 0     ; $00 = filesel, $01 = favorite, $02 = recent
+cm_fav_idx       .byt 0     ; favorite list index for cm_source=$01
+cm_rec_idx       .byt 0     ; recent list index for cm_source=$02
+
+;-- delete-confirmation dialog (see confirm_delete in filesel.a65)
+confirm_sel         .byt 0   ; current option: $00 = No (default), $01 = Yes
+confirm_prompt_addr .word 0  ; prompt-line string pointer (resolved by hiprint)
+confirm_prompt_bank .byt 0
+confirm_name_addr   .word 0  ; file-name string pointer ($00 bank -> blank line)
+confirm_name_bank   .byt 0
+
+;----------cover preview state (8bpp BG1 cover in the header band)
+cover_dirty            .byt 0    ; 1 if selection changed and a (re)load is needed
+cover_debounce         .byt 0    ; frames remaining before firing the request
+cover_request_pending  .byt 0    ; 1 while a CMD_LOAD_COVER is in flight
+cover_timeout          .word 0   ; frames left before abandoning a stuck request
+cover_last_sel         .word 0   ; last filesel_sel a cover was requested for
+cover_loaded           .byt 0    ; 1 if a real cover is currently shown
+cover_w                .byt 0    ; staged cover width  in 16x16 sprites (from C9 meta)
+cover_h                .byt 0    ; staged cover height in 16x16 sprites (from C9 meta)
+cover_npal             .byt 0    ; staged cover palette count (from C9 meta)
+cover_ty               .byt 0    ; logo tilemap write scratch: row counter
+cover_char             .word 0   ; logo tilemap write scratch: running char number
+cover_tilebytes        .word 0   ; OBJ tile DMA length  = h_spr*1024
+cover_palbytes         .word 0   ; OBJ palette DMA length = n_palettes*32
+cover_halfbytes        .word 0   ; half the tile DMA (h*512) - split across 2 VBlanks
+cover_chunk2_vram      .word 0   ; VRAM word addr of the 2nd tile chunk ($2000 + h*256)
+cover_nspr             .byt 0    ; sprite count = w_spr*h_spr
+cover_x0               .byt 0    ; left X of the cover grid = 248 - w*16
+cover_yrow             .byt 0    ; OAM build scratch: Y of the current sprite row
+cover_tilerow          .byt 0    ; OAM build scratch: base tile of the row (sy*32)
+cover_scr              .byt 0    ; OAM build scratch
+cover_sx               .byt 0    ; OAM build scratch: sprite column
+cover_sy               .byt 0    ; OAM build scratch: sprite row
+cover_src_base         .word 0   ; small resample: C9 byte offset of the current block's top-left tile
+cover_loff             .word 0   ; small resample: C9 byte offset of the current source (left) byte
+cover_tmp              .byt 0    ; small resample: packed left nibble scratch
+listcover_active       .byt 0    ; 1 while a Recent/Favorite list is open (enables the per-frame hook)
+listcover_which        .byt 0    ; 0 = recent (CMD_LOAD_COVER_RECENT), 1 = favorite (CMD_LOAD_COVER_FAVORITE)
+listcover_lastsel      .byt 0    ; last listsel_sel a cover was requested for (debounce)
+
+;----------language switch redraw bookkeeping
+menu_drawn_lang        .byt 0    ; language the current show_menu window was drawn in
+mainmenu_relang        .byt 0    ; set when the language changed -> main menu re-shows
+
+;----------pre-boot game info screen (snes/gameinfo.a65). DirectColor mode-3 takeover.
+; Text is written into a BG2 tilemap buffer (WINDOW_STACK_BASE) as char codes; the
+; [dp],y string reads reuse longptr (< $100).
+gi_result       .byt 0     ; input loop result: 0 = play, 1 = cancel
+gi_col          .byt 0     ; text: current column
+gi_row          .byt 0     ; text: current row
+gi_max          .word 0    ; text: max chars for the current field
+gi_dy           .byt 0     ; desc wrap: current output row
+gi_done         .byt 0     ; desc wrap: 1 once the end of the string is reached
+gi_ls           .word 0    ; desc wrap: current line start index
+gi_pos          .word 0    ; desc wrap: scan position
+gi_lastsp       .word 0    ; desc wrap: last space index ($ffff = none)
+gi_hdma_mode    .byt 0,0,0,0,0,0,0  ; WRAM HDMA ch3 BGMODE table (like the menu's hdma_mode;
+                                    ; HDMA must read its table from WRAM, not ROM)
+gi_cover_y0     .byt 0     ; .cov-in-band: top Y of the OBJ cover grid (vert-centered in band)
+gi_desc_full    .byt 0     ; desc view: 0 = normal screen, 1 = full-description (Y) mode
+gi_desc_top     .byt 0     ; desc draw: first text row (GIB_DESC_R0 normal / GIB_FULL_R0 full)
+gi_desc_scroll  .word 0    ; full mode: wrapped-line scroll offset
+gi_desc_skip    .word 0    ; desc draw: wrapped lines to skip before drawing (= scroll)
+gi_desc_lines   .word 0    ; full mode: total wrapped lines (for the scroll clamp)
+gi_query_cmd    .byt 0     ; MCU command for the info query (GAME_INFO / _RECENT / _FAVORITE)
+gi_query_fill   .byt 0     ; 1 = fill MCU_PARAM from the browser selection; 0 = caller preset it (list index)
+gi_fmv_period   .byt 0     ; FMV: gin_loop iterations between frame advances (= 60/fps - 2, >=1)
+gi_fmv_delay    .byt 0     ; FMV: iterations left until the next frame advance (down-counter)
+gi_fmv_buf      .byt 0     ; FMV double-buffer: 0 = tile set A shown, 1 = set B shown
+gi_fmv_dst_vram .word 0    ; FMV advance: inactive set VRAM word base (DMA dest)
+gi_fmv_dst_char .word 0    ; FMV advance: inactive set first tile char (band tilemap box base)
+gi_nav_dir       .byt 0     ; in-panel game nav: 0 = next (down), 1 = prev (up)
+gi_nav_save_sel  .word 0    ; in-panel game nav: restore-on-clamp snapshot of filesel_sel
+gi_nav_save_ptr  .word 0    ; in-panel game nav: restore-on-clamp snapshot of dirptr_addr
+gi_nav_save_bank .word 0    ; in-panel game nav: restore-on-clamp snapshot of dirptr_bank
+gi_nav_idbefore  .word 0    ; in-panel game nav: entry id (dirptr_addr + filesel_sel*4) before a step
+gi_desc_rl       .byt 0     ; desc draw: active last text row (GIB_NORM_DESC_RL normal / GIB_DESC_RL full)
+
+; fork: scratch for bgm_clear_aram_for_launch (game-launch ARAM clear, issue #3).
+; Written BEFORE backup_wram so they survive the warm reset; both sit low in the
+; data segment, well inside the backup_wram window ($7E:0000-$1FFF).
+gh_cmd_bak             .byt 0    ; the launch command byte, kept across the warm reset
+mcuparam_bak           .byt 0,0,0,0,0,0,0,0,0,0,0,0 ; MCU_PARAM (12B) across the warm reset
+
+gi_desc_ext_on  .byt 0     ; 1 = GI_DESC_EXT holds the full description (set on Y after CMD_GI_DESC_FULL); cleared on screen entry/reload
+gi_sb_thumb     .word 0    ; Y-mode scrollbar: thumb height in cells (1..GIB_FULL_ROWS)
+gi_sb_pos       .word 0    ; Y-mode scrollbar: thumb top cell (0..H-thumb)
+gi_sb_end       .word 0    ; Y-mode scrollbar: thumb bottom cell, exclusive (pos+thumb)
+gi_sb_max       .word 0    ; Y-mode scrollbar: max scroll = gi_desc_lines - GIB_FULL_ROWS
+gi_sb_i         .byt 0     ; Y-mode scrollbar: current row counter (0..GIB_FULL_ROWS-1)
+;----------list scrollbar (Recents/Favorites windows: listsel_scrollbar) ----------
+lsb_vis         .byt 0     ; list scrollbar: visible rows (H) -- input
+lsb_top         .byt 0     ; list scrollbar: first visible entry / viewport top -- input
+lsb_col         .byt 0     ; list scrollbar: draw column (window_x + window_w - 2)
+lsb_i           .byt 0     ; list scrollbar: row loop counter (0..H-1)
+lsb_h           .word 0    ; list scrollbar: H (16-bit copy of lsb_vis)
+lsb_n           .word 0    ; list scrollbar: N = listsel_max (total entries, 16-bit)
+lsb_topw        .word 0    ; list scrollbar: top (16-bit copy of lsb_top)
+lsb_thumb       .word 0    ; list scrollbar: thumb height in cells (1..H)
+lsb_pos         .word 0    ; list scrollbar: thumb top cell (0..H-thumb)
+lsb_end         .word 0    ; list scrollbar: thumb bottom cell, exclusive (pos+thumb)
+lsb_max         .word 0    ; list scrollbar: max scroll = N - H
+;----------settings-menu scrolling viewport (show_menu / menu_select_noinit) ----------
+menu_top           .byt 0  ; settings menu: first visible entry (viewport top; 0 = at the top / no scroll)
+menu_vis           .byt 0  ; settings menu: visible entry rows = min(numentries, MENU_VISMAX)
+menu_scroll_active .byt 0  ; settings menu: 1 = scrolling viewport active (show_menu overflow); 0 = plain list (recents/patch) -> original no-scroll behaviour
+;----------patch selector (snes/patch.a65: patchsel_navigate) ----------
+; Own viewport vars rather than menu_top/menu_vis: opening the per-patch context
+; menu runs show_menu, which clobbers those, and the selection has to survive it.
+pat_top         .byt 0     ; patch selector: first visible row (0 = "[No patch]")
+pat_visible     .byt 0     ; patch selector: rows on screen = min(num+1, PATCHSEL_VISMAX)
+pat_row_cnt     .byt 0     ; patch selector: patchsel_draw_rows loop counter (temp)
+pat_row_idx     .byt 0     ; patch selector: absolute entry index while drawing (temp)
+pat_slot        .word 0    ; patch selector: 16-bit scratch for the idx*IPS_NAME_LEN address math
+pat_flags_tmp   .byt 0     ; patch selector: flags byte of the row being edited (temp)
+pat_mode_tmp    .byt 0     ; patch selector: header-mode nibble of that row (temp)
+pat_name_addr   .word 0    ; patch selector: file-entry address of the selected ROM (name at +6).
+pat_name_bank   .byt 0     ; patch selector: its bank. NOT dirent_addr/dirent_bank -- those are the
+                           ; browser's and get rewritten by every repaint between the PLAY press and
+                           ; the dialog, which showed another entry's bytes as the ROM name.
+modal_src       .word 0    ; show_modal_msg: caller's message pointer (push_window clobbers print_src)
+modal_bank      .byt 0     ; show_modal_msg: caller's message bank
+exr_ok          .byt 0     ; export_result_check: 1 = the export succeeded (latched before EXPORT_RESULT is cleared)
+patchsel_dirty  .byt 0     ; patch selector: 1 = a header mode changed -> persist the sidecar on exit
+patchsel_save_xy .word 0   ; patch selector: window_x/window_y saved across the context menu
+patchsel_save_wh .word 0   ; patch selector: window_w/window_h saved across the context menu
+
+;----------browser position restore (filesel_nav_last / filesel_nav_restore) ----------
+; Shared by the theme/BGM browser restore AND by the post-export "land on the new ROM"
+; nav: both mean "pre-select the file even though CFG_ENABLE_RST_TO_MENU would not".
+; Zeroed in coldboot as well as written by each caller -- filesel_nav_last is ALSO
+; reached from the plain reset-to-menu path, which never writes it, and clear_wram
+; fills this segment with $55 (not 0), so a first-boot read would force the select.
+fnl_force_rom   .byt 0     ; 1 = pre-select the staged file regardless of CFG_ENABLE_RST_TO_MENU
+
+;----------game info from the browser context menu (ShowGameInfo == 2) ----------
+; Raised by gi_ctx_request (snes/contextdata.a65) while the context menu is still open;
+; read and consumed by filesel_key_y once show_menu has closed, and by gms_noinfo to tell
+; a context request apart from the normal pre-boot auto-show. Appended at the END of the
+; segment on purpose: vars here are laid out in sequence, so inserting one mid-file shifts
+; every address after it -- harmless for the relocatable ones, but gh_cmd_bak/mcuparam_bak
+; above are documented as having to stay inside the backup_wram window ($7E:0000-$1FFF).
+; Re-armed to 0 at the top of filesel_key_y on EVERY Y press rather than once in coldboot:
+; clear_wram fills this segment with $55 (not 0), so a gate read before its first write
+; would fire spuriously, and re-arming per press also keeps a stale raise from leaking
+; into the next context menu.
+gi_ctx_pending  .byt 0     ; 1 = the context menu asked for this ROM's info screen
+
+;----------System Information renderer (snes/sysinfo_render.a65, bank $C1) ----------
+; The MCU publishes binary VALUES in SYSINFO_BLK and the menu formats the 13 lines
+; from localized templates. All of these are written before they are read on every
+; render pass, so the $55 clear_wram fill can never be observed -- except si_nomagic,
+; which show_sysinfo explicitly clears when the screen opens (si_render_reset).
+; Appended at the END of the segment: vars here are laid out in sequence, so
+; inserting one mid-file would shift every address after it.
+si_linebuf      .byt 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+                .byt 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+                .byt 0     ; 41 B: the 40 columns being composed, plus one byte of slack.
+                           ;   hiprint reads ONE byte past print_count to fill print_over
+                           ;   (ui.a65), so the slack keeps that read inside the buffer. Its
+                           ;   value does not matter (it can be the $55 clear_wram left, and
+                           ;   nothing on this screen looks at print_over) -- only that the
+                           ;   read lands on our own storage.
+si_nomagic      .byt 0     ; render passes with no SI2 magic, saturating at SI_GRACE_FRAMES
+si_row          .byt 0     ; layout row being drawn (0..12; 13 = the model row at y+13)
+si_flags        .byt 0     ; cached SYSINFO_BLK flags byte for this pass
+si_col          .word 0    ; output column while composing si_linebuf (0..40)
+si_off          .word 0    ; SYSINFO_BLK offset of the field being formatted
+si_param        .word 0    ; format parameter of the field being formatted
+si_acc          .word 0,0  ; 32-bit dividend of the decimal formatter
+si_rem          .word 0    ; ...and the remainder of one divide-by-10 step
+si_dig          .byt 0,0,0,0,0,0,0,0,0,0,0,0  ; digits produced, least significant first
+si_nd           .word 0    ; how many of si_dig are valid
+;----------cheat menu window title (snes/sysinfo_render.a65: cm_compose_title) ----------
+; "Cheats for " (localized) + the ROM basename the firmware left in CHEAT_TITLE.
+cm_title_buf    .byt 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+                .byt 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+_END            .byt 0

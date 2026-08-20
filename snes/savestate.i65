@@ -1,0 +1,95 @@
+//  Savestate code variables defaults
+// #define SS_INPUT_SAVE #$2010	; select + r
+// #define SS_INPUT_LOAD #$2020 ; select + l
+// #define SS_INPUT_COMPARE #$2000 ; select
+
+//  temporary state machine variable
+#define CS_SAVE_REQ   $FE1000
+#define CS_LOAD_REQ   $FE1001
+#define CS_SAVE_INPUT $FE1002
+#define CS_LOAD_INPUT $FE1004
+// Was CS_INPUT_NEXT (the pad staged on entry and copied into CS_INPUT_CUR further
+// down).  The handler no longer needs that hop -- the fast reject keeps the pad in A
+// -- so the word now holds the INVERTED pad of the current entry, which turns every
+// "are all bits of this combo held" test into a single AND with a zero result instead
+// of a load/and/cmp triple.  X and Y cannot be used for this: the hook runs before the
+// game's ISR has saved anything, so only A and P (pushed by the nmihook stub) may be
+// destroyed.
+#define CS_PAD_INV    $FE1006
+#define CS_INPUT_CUR  $FE1008
+#define CS_INPUT_PREV $FE100A
+#define CS_STATE      $FE100C
+#define SS_DIAG_REJECT $FF0C00
+// Pad breadcrumbs of the partial-sample gate (ss_input), one word each, cleared
+// per game load by ss_init.  SS_DIAG_PARTIAL = the last stub sample the gate
+// proved to be a mid-fill auto-joypad read (pad >> k); written UPSTREAM of the
+// fast reject, because a shifted pad has lost the mask bits the reject tests and
+// would otherwise never get there.  SS_DIAG_WHOLE = the last COMPLETE pad that
+// also carried a mask bit, i.e. the last value the save/load/overlay matcher was
+// allowed to see.  Read by USB after a failed combo attempt: a WHOLE that carries
+// the gesture means complete pads reach the matcher in that scene; a PARTIAL that
+// is a right-shifted copy of the gesture (X+R -> $0001 ten bits in) with WHOLE
+// still $0000 means the scene never produces one on its own and the bounded wait
+// is what has to deliver it.
+// $FF0C00/01 is the reject counter + the resume-watchdog breadcrumb; the area now
+// runs to $FF0C07 (see SS_FILL_TICK), which is where the next allocation starts.
+#define SS_DIAG_WHOLE   $FF0C02
+#define SS_DIAG_PARTIAL $FF0C04
+// Throttle counter of the bounded auto-joypad fill wait in ss_input: it is bumped
+// on every entry whose stub sample is PROVEN mid-fill and only the entry that
+// wraps it to zero is allowed to wait.  Read/written 16-bit (the high byte at
+// $FF0C07 stays zero), cleared per game load by ss_init like the breadcrumbs.
+#define SS_FILL_TICK    $FF0C06
+// One entry in four may pay the wait: the counter is MASKED, not compared, so
+// this is (period - 1) and the period must stay a power of two.  A gesture is
+// held for many frames and one complete sample is enough for the matcher, so a
+// period of four costs at most ~67ms of latency.
+#define SS_FILL_MASK    $0003
+// Iteration cap of that wait, ~15 cycles each => ~300 cycles, about 7 auto-joypad
+// bit periods (~44 cycles each).  Yoshi's Island mid-level needs ~4 of them, i.e.
+// ~12 iterations.  Blowing the cap drops the frame exactly like refusing the
+// sample did before, so this bounds cost only, never correctness.
+#define SS_FILL_SPIN    $0014
+#define CS_DELAY      $FE100E
+#define CS_SLOT       $FE100F
+#define CS_SLOT_INPUT $FE1010
+#define CS_CTRL       $FE1012
+#define CS_FIXES      $FE1014
+// CS_SA1_LOAD: nonzero = the SA-1 restore block below load_dma_regs_start runs
+// (LOAD path only; on SAVE the SA-1 never left the frozen capture state, so
+// rewriting it is pure risk).  Lives in the free byte after CS_CTRL: the fix
+// CODE from savestate_fixes.yml is emitted from $FE1014 (CS_FIXES) upward, so
+// anything at/above $FE1014 gets clobbered by it (learned the hard way).
+#define CS_SA1_LOAD   $FE1013
+
+#define SS_CODE       $FC0000 ; should be unused
+#define SS_DATA       $FC2000 ; should be unused
+#define SS_RETURN     $002C04
+
+#define MCU_CMD       $002A00
+#define SNES_CMD      $002A02
+#define MCU_PARAM     $002A04
+
+// =======
+//  LOROM
+// =======
+// lorom
+
+//  Savestate code variables
+#define SS_BANK $C0C0 // (LSB is irrelevant, padding for PEA)
+
+// #define SRAM_WRAM_7E0000 $710000
+// #define SRAM_WRAM_7E8000 $720000
+// #define SRAM_WRAM_7F0000 $730000
+// #define SRAM_WRAM_7F8000 $740000
+// #define SRAM_VRAM_0000 $750000
+// #define SRAM_VRAM_8000 $760000
+#define SRAM_DMA_BANK $F41000
+#define SRAM_PPU_BANK $F45000
+#define SRAM_OTH_BANK $F45080
+// #define SRAM_CGRAM $772000
+// #define SRAM_OAM $772200
+// #define SRAM_VALIDITY $774000
+#define SRAM_SAVED_SP $F46000
+// #define SRAM_VM_RETURN $774006
+#define SRAM_SAVED_40 $F46002

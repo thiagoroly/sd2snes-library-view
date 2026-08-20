@@ -1,0 +1,93 @@
+--- a/snes/filesel.a65
++++ b/snes/filesel.a65
+@@ -290,9 +290,13 @@
+   lda #^space64
+   sta @print_bank
+   ldx #!space64
+-  stx @print_src
+-  stz @print_pal
+-  stz @print_x
++  rep #$20 : .al
++  txa
++  sta @print_src
++  sep #$20 : .as
++  lda #$00
++  sta @print_pal
++  sta @print_x
+   lda #$40
+   sta @print_count
+   lda #$1b
+@@ -323,9 +327,13 @@
+   lda #^space64
+   sta @print_bank
+   ldx #!space64
+-  stx @print_src
+-  stz @print_pal
+-  stz @print_x
++  rep #$20 : .al
++  txa
++  sta @print_src
++  sep #$20 : .as
++  lda #$00
++  sta @print_pal
++  sta @print_x
+   lda #$40
+   sta @print_count
+   lda #$1b
+@@ -2392,12 +2400,14 @@
+   rep #$20 : .al
+   lda #!text_statusbar_versions
+   bra +++
+-++ lda #^text_statusbar_library
++++ sep #$20 : .as
++  lda #^text_statusbar_library
+   sta @print_bank
+   rep #$20 : .al
+   lda #!text_statusbar_library
+   bra +++
+-+ lda #^text_statusbar_keys
+++ sep #$20 : .as
++  lda #^text_statusbar_keys
+   sta @print_bank
+   rep #$20 : .al
+   lda #!text_statusbar_keys
+@@ -3864,7 +3874,8 @@
+   sta @FILESEL_CWD+6
+   lda #$59
+   sta @FILESEL_CWD+7
+-  stz @FILESEL_CWD+8
++  lda #$00
++  sta @FILESEL_CWD+8
+   jsr cover_sync_before_cmd
+   jsr cover_menu_off
+   jsr filesel_request_filelist
+@@ -3953,7 +3964,8 @@
+   lda #$4f : sta @FILESEL_CWD+6   ; O
+   lda #$4e : sta @FILESEL_CWD+7   ; N
+   lda #$53 : sta @FILESEL_CWD+8   ; S
+-  stz @FILESEL_CWD+9
++  lda #$00
++  sta @FILESEL_CWD+9
+   rts
+ 
+ library_versions_request:
+@@ -4057,7 +4069,8 @@
+   lda #$41 : sta @FILESEL_CWD+5
+   lda #$52 : sta @FILESEL_CWD+6
+   lda #$59 : sta @FILESEL_CWD+7
+-  stz @FILESEL_CWD+8
++  lda #$00
++  sta @FILESEL_CWD+8
+   jsr library_refresh
+   rts
+ 
+@@ -4089,7 +4102,8 @@
+   sta @LIBRARY_SEARCH
+   lda #$2f
+   sta @FILESEL_CWD
+-  stz @FILESEL_CWD+1
++  lda #$00
++  sta @FILESEL_CWD+1
+   rep #$20 : .al
+   lda #!dirlog
+   sta dirlog_idx

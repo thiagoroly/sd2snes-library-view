@@ -1,0 +1,1815 @@
+; menu entry structure:
+
+; HEADER SIZE: 4 bytes
+; HEADER:
+; 1 byte   line spacing for menu display
+; 3 bytes  long pointer to menu window title
+
+; ENTRY SIZE: 23 bytes
+; ENTRIES:
+; 1 byte   entry type (see below)
+; 3 bytes  long pointer to menu entry text
+; 3 bytes  long pointer to routine / submenu structure / preset table
+; 1 byte   data type of parameter (see below)
+; 3 bytes  long pointer to parameter value (of data type above)
+; 3 bytes  long pointer to text description of item
+; Function pointers: (address - 1!)
+; 3 bytes  long pointer to change-hook function (called whenever the value is changed during selection; no return value)
+; 3 bytes  long pointer to post-hook function (called when the value is set; no return value)
+; 3 bytes  long pointer to isEnabled function (return: c=0: enabled, c=1: disabled)
+
+; entry types:
+; 00  termination
+; 01  function call
+; 02  submenu
+; 03  value setting
+; 04  function call where the menu should be closed upon return
+
+; data types:
+; 00  no parameter
+; 01  unsigned char
+; 02  unsigned short
+; 03  string literal (C type string)
+; 04  multiple choice (key-value table - 8-bit key)
+; 05  multiple choice (key-value table - 16-bit key)
+; 06  file select
+; 07  date
+
+; parameter is displayed when data type is not 0
+
+; preset table/value:
+; data types 01,02: two 16-bit values - (min, max)
+; data type     03: one 16-bit value  - max string length
+; data type  04,05: table of tuples of entries
+;                   1. 16-bit setting value (type 04 only uses low byte)
+;                   2. 24-bit pointer to C string of value
+;                   (val=$ffff terminates)
+; data type     06: 3 bytes - long pointer to file path
+;                   1 byte - file type mask
+; data type     07: not used
+
+#include "memmap.i65"
+
+menu_enttab_mm:
+; HEADER
+ .byt  1              ; listsel_step=1
+ .word !text_mainmenu ; window title
+ .byt  ^text_mainmenu ; for this menu
+; ENTRIES
+ .byt  MTYPE_FUNC_CLOSE
+ .word !text_mm_library
+ .byt  ^text_mm_library
+ .word !select_library_view-1
+ .byt  ^select_library_view-1
+ .byt  0
+ .byt  0,0,0
+ .word !mdesc_mm_library
+ .byt  ^mdesc_mm_library
+ .byt  0,0,0
+ .byt  0,0,0
+ .byt  0,0,0
+
+ .byt  MTYPE_FUNC
+ .word !text_mm_last
+ .byt  ^text_mm_last
+ .word !select_last_file-1
+ .byt  ^select_last_file-1
+ .byt  0
+ .byt  0,0,0
+ .word !mdesc_mm_last
+ .byt  ^mdesc_mm_last
+ .byt  0,0,0
+ .byt  0,0,0
+ .byt  0,0,0
+
+ .byt  MTYPE_FUNC
+ .word !text_mm_favorites
+ .byt  ^text_mm_favorites
+ .word !select_favorite_file-1
+ .byt  ^select_favorite_file-1
+ .byt  0
+ .byt  0,0,0
+ .word !mdesc_mm_favorites
+ .byt  ^mdesc_mm_favorites
+ .byt  0,0,0
+ .byt  0,0,0
+ .byt  0,0,0
+
+ .byt  MTYPE_FUNC
+ .word !mtext_mm_sysinfo
+ .byt  ^mtext_mm_sysinfo
+ .word !show_sysinfo-1
+ .byt  ^show_sysinfo-1
+ .byt  0
+ .byt  0,0,0
+ .word !mdesc_mm_sysinfo
+ .byt  ^mdesc_mm_sysinfo
+ .byt  0,0,0
+ .byt  0,0,0
+ .byt  0,0,0
+
+ .byt  MTYPE_SUBMENU
+ .word !mtext_mm_cfg
+ .byt  ^mtext_mm_cfg
+ .word !menu_enttab_cfg
+ .byt  ^menu_enttab_cfg
+ .byt  0
+ .byt  0,0,0
+ .word !mdesc_mm_cfg
+ .byt  ^mdesc_mm_cfg
+ .byt  0,0,0
+ .byt  0,0,0
+ .byt  0,0,0
+
+ .byt  MTYPE_VALUE
+ .word !text_mm_language
+ .byt  ^text_mm_language
+ .word !kv_language
+ .byt  ^kv_language
+ .byt  OPTTYPE_KVBYTE
+ .word !CFG_LANGUAGE
+ .byt  ^CFG_LANGUAGE
+ .word !mdesc_mm_language
+ .byt  ^mdesc_mm_language
+ .word !(mfunc_chg_language-1)
+ .byt  ^(mfunc_chg_language-1)
+ .byt  0,0,0
+ .byt  0,0,0
+
+ .byt  0
+
+menu_enttab_cfg:
+; HEADER
+ .byt 1               ; listsel_step=1
+ .word !mtext_mm_cfg
+ .byt ^mtext_mm_cfg
+; ENTRIES
+ ;.byt MTYPE_SUBMENU
+ ;.word !test_mtext_title
+ ;.byt ^test_mtext_title
+ ;.word !menu_enttab_test
+ ;.byt ^menu_enttab_test
+ ;.byt 0
+ ;.byt 0,0,0
+
+ .byt  MTYPE_FUNC
+ .word !mtext_cfg_time
+ .byt  ^mtext_cfg_time
+ .word !rtc_init-1
+ .byt  ^rtc_init
+ .byt  0
+ .byt  0,0,0
+ .word !mdesc_cfg_time
+ .byt  ^mdesc_cfg_time
+ .byt  0,0,0
+ .byt  0,0,0
+ .byt  0,0,0
+
+ .byt  MTYPE_SUBMENU
+ .word !mtext_cfg_bsx
+ .byt  ^mtext_cfg_bsx
+ .word !menu_enttab_bsx
+ .byt  ^menu_enttab_bsx
+ .byt  0
+ .byt  0,0,0
+ .word !mdesc_cfg_bsx
+ .byt  ^mdesc_cfg_bsx
+ .byt  0,0,0
+ .byt  0,0,0
+ .byt  0,0,0
+
+ .byt  MTYPE_SUBMENU
+ .word !mtext_cfg_browser
+ .byt  ^mtext_cfg_browser
+ .word !menu_enttab_browser
+ .byt  ^menu_enttab_browser
+ .byt  0
+ .byt  0,0,0
+ .word !mdesc_cfg_browser
+ .byt  ^mdesc_cfg_browser
+ .byt  0,0,0
+ .byt  0,0,0
+ .byt  0,0,0
+
+ .byt  MTYPE_SUBMENU
+ .word !mtext_cfg_chip
+ .byt  ^mtext_cfg_chip
+ .word !menu_enttab_chip
+ .byt  ^menu_enttab_chip
+ .byt  0
+ .byt  0,0,0
+ .word !mdesc_cfg_chip
+ .byt  ^mdesc_cfg_chip
+ .byt  0,0,0
+ .byt  0,0,0
+ .byt  0,0,0
+
+ .byt  MTYPE_SUBMENU
+ .word !mtext_cfg_sgb
+ .byt  ^mtext_cfg_sgb
+ .word !menu_enttab_sgb
+ .byt  ^menu_enttab_sgb
+ .byt  0
+ .byt  0,0,0
+ .word !mdesc_cfg_sgb
+ .byt  ^mdesc_cfg_sgb
+ .byt  0,0,0
+ .byt  0,0,0
+ .byt  0,0,0
+
+ .byt  MTYPE_SUBMENU
+ .word !mtext_cfg_ingame
+ .byt  ^mtext_cfg_ingame
+ .word !menu_enttab_ingame
+ .byt  ^menu_enttab_ingame
+ .byt  0
+ .byt  0,0,0
+ .word !mdesc_cfg_ingame
+ .byt  ^mdesc_cfg_ingame
+ .byt  0,0,0
+ .byt  0,0,0
+ .byt  0,0,0
+
+ .byt  MTYPE_SUBMENU
+ .word !mtext_cfg_savestates
+ .byt  ^mtext_cfg_savestates
+ .word !menu_enttab_savestates
+ .byt  ^menu_enttab_savestates
+ .byt  0
+ .byt  0,0,0
+ .word !mdesc_cfg_savestates
+ .byt  ^mdesc_cfg_savestates
+ .byt  0,0,0
+ .byt  0,0,0
+ .byt  0,0,0
+
+ .byt  MTYPE_SUBMENU
+ .word !mtext_cfg_scic
+ .byt  ^mtext_cfg_scic
+ .word !menu_enttab_scic
+ .byt  ^menu_enttab_scic
+ .byt  0
+ .byt  0,0,0
+ .word !mdesc_cfg_scic
+ .byt  ^mdesc_cfg_scic
+ .byt  0,0,0
+ .byt  0,0,0
+ .byt  0,0,0
+
+ .byt  MTYPE_SUBMENU
+ .word !mtext_cfg_patch
+ .byt  ^mtext_cfg_patch
+ .word !menu_enttab_patch
+ .byt  ^menu_enttab_patch
+ .byt  0
+ .byt  0,0,0
+ .word !mdesc_cfg_patch
+ .byt  ^mdesc_cfg_patch
+ .byt  0,0,0
+ .byt  0,0,0
+ .byt  0,0,0
+
+ .byt 0
+
+; ---- Patch Options submenu (IPS/BPS soft-patching) ----
+menu_enttab_patch:
+; HEADER
+ .byt  1
+ .word !mtext_cfg_patch
+ .byt  ^mtext_cfg_patch
+; ENTRIES
+ .byt  MTYPE_VALUE
+ .word !mtext_patch_verify
+ .byt  ^mtext_patch_verify
+ .word !kv_onoff
+ .byt  ^kv_onoff
+ .byt  OPTTYPE_KVBYTE
+ .word !CFG_PATCH_VERIFY_INTEGRITY
+ .byt  ^CFG_PATCH_VERIFY_INTEGRITY
+ .word !mdesc_patch_verify
+ .byt  ^mdesc_patch_verify
+ .byt  0,0,0
+ .byt  0,0,0
+ .byt  0,0,0
+
+ .byt  MTYPE_VALUE
+ .word !mtext_patch_clearppu
+ .byt  ^mtext_patch_clearppu
+ .word !kv_onoff
+ .byt  ^kv_onoff
+ .byt  OPTTYPE_KVBYTE
+ .word !CFG_CLEAR_PPU_ON_BOOT
+ .byt  ^CFG_CLEAR_PPU_ON_BOOT
+ .word !mdesc_patch_clearppu
+ .byt  ^mdesc_patch_clearppu
+ .byt  0,0,0
+ .byt  0,0,0
+ .byt  0,0,0
+
+ .byt 0
+
+; ---- Game Info submenu (pre-boot info screen options) ----
+menu_enttab_gameinfo:
+; HEADER
+ .byt  1
+ .word !mtext_browser_gameinfo
+ .byt  ^mtext_browser_gameinfo
+; ENTRIES
+ .byt  MTYPE_VALUE
+ .word !mtext_gameinfo_enable
+ .byt  ^mtext_gameinfo_enable
+ .word !kv_gameinfo_mode
+ .byt  ^kv_gameinfo_mode
+ .byt  OPTTYPE_KVBYTE
+ .word !CFG_SHOW_GAME_INFO
+ .byt  ^CFG_SHOW_GAME_INFO
+ .word !mdesc_browser_gameinfo
+ .byt  ^mdesc_browser_gameinfo
+ .byt  0,0,0
+ .byt  0,0,0
+ .byt  0,0,0
+
+ .byt  MTYPE_VALUE
+ .word !mtext_browser_gameinfo_video
+ .byt  ^mtext_browser_gameinfo_video
+ .word !kv_onoff
+ .byt  ^kv_onoff
+ .byt  OPTTYPE_KVBYTE
+ .word !CFG_GAME_INFO_VIDEO
+ .byt  ^CFG_GAME_INFO_VIDEO
+ .word !mdesc_browser_gameinfo_video
+ .byt  ^mdesc_browser_gameinfo_video
+ .byt  0,0,0
+ .byt  0,0,0
+ .word !(mfunc_isenabled_gameinfo-1)        ; grey when Game Info is off
+ .byt  ^(mfunc_isenabled_gameinfo-1)
+
+ .byt  MTYPE_VALUE
+ .word !mtext_browser_gameinfo_music
+ .byt  ^mtext_browser_gameinfo_music
+ .word !kv_onoff
+ .byt  ^kv_onoff
+ .byt  OPTTYPE_KVBYTE
+ .word !CFG_GAME_INFO_MUSIC
+ .byt  ^CFG_GAME_INFO_MUSIC
+ .word !mdesc_browser_gameinfo_music
+ .byt  ^mdesc_browser_gameinfo_music
+ .byt  0,0,0
+ .byt  0,0,0
+ .word !(mfunc_isenabled_gameinfo_music-1)  ; grey when Game Info OR Show video is off
+ .byt  ^(mfunc_isenabled_gameinfo_music-1)
+
+ .byt 0
+
+menu_enttab_bsx:
+; HEADER
+ .byt  1
+ .word !mtext_cfg_bsx
+ .byt  ^mtext_cfg_bsx
+; ENTRIES
+ .byt  MTYPE_VALUE
+ .word !mtext_bsx_timesource
+ .byt  ^mtext_bsx_timesource
+ .word !kv_bsx_timesource
+ .byt  ^kv_bsx_timesource
+ .byt  OPTTYPE_KVBYTE
+ .word !CFG_BSX_USE_USERTIME
+ .byt  ^CFG_BSX_USE_USERTIME
+ .word !mdesc_bsx_timesource
+ .byt  ^mdesc_bsx_timesource
+ .byt  0,0,0
+ .byt  0,0,0
+ .byt  0,0,0
+
+ .byt  MTYPE_VALUE
+ .word !mtext_bsx_time
+ .byt  ^mtext_bsx_time
+ .word 0
+ .byt  0
+ .byt  OPTTYPE_TIME
+ .word !CFG_BSX_TIME
+ .byt  ^CFG_BSX_TIME
+ .word !mdesc_bsx_time
+ .byt  ^mdesc_bsx_time
+ .byt  0,0,0
+ .byt  0,0,0
+ .byt  0,0,0
+
+ .byt 0
+
+
+menu_enttab_library:
+; HEADER
+ .byt 1
+ .word !mtext_library_options
+ .byt ^mtext_library_options
+; ENTRIES
+ .byt MTYPE_VALUE
+ .word !mtext_library_group
+ .byt ^mtext_library_group
+ .word !kv_onoff
+ .byt ^kv_onoff
+ .byt OPTTYPE_KVBYTE
+ .word !CFG_LIBRARY_GROUP_REGIONAL
+ .byt ^CFG_LIBRARY_GROUP_REGIONAL
+ .word !mdesc_library_group
+ .byt ^mdesc_library_group
+ .byt 0,0,0
+ .byt 0,0,0
+ .byt 0,0,0
+
+ .byt MTYPE_VALUE
+ .word !mtext_library_revision
+ .byt ^mtext_library_revision
+ .word !kv_library_revision
+ .byt ^kv_library_revision
+ .byt OPTTYPE_KVBYTE
+ .word !CFG_LIBRARY_REVISION_PREF
+ .byt ^CFG_LIBRARY_REVISION_PREF
+ .word !mdesc_library_revision
+ .byt ^mdesc_library_revision
+ .byt 0,0,0
+ .byt 0,0,0
+ .byt 0,0,0
+
+ .byt MTYPE_VALUE
+ .word !mtext_library_region1
+ .byt ^mtext_library_region1
+ .word !kv_library_region
+ .byt ^kv_library_region
+ .byt OPTTYPE_KVBYTE
+ .word !CFG_LIBRARY_REGION_PREF_1
+ .byt ^CFG_LIBRARY_REGION_PREF_1
+ .word !mdesc_library_region
+ .byt ^mdesc_library_region
+ .byt 0,0,0
+ .byt 0,0,0
+ .byt 0,0,0
+
+ .byt MTYPE_VALUE
+ .word !mtext_library_region2
+ .byt ^mtext_library_region2
+ .word !kv_library_region
+ .byt ^kv_library_region
+ .byt OPTTYPE_KVBYTE
+ .word !CFG_LIBRARY_REGION_PREF_2
+ .byt ^CFG_LIBRARY_REGION_PREF_2
+ .word !mdesc_library_region
+ .byt ^mdesc_library_region
+ .byt 0,0,0
+ .byt 0,0,0
+ .byt 0,0,0
+
+ .byt MTYPE_VALUE
+ .word !mtext_library_region3
+ .byt ^mtext_library_region3
+ .word !kv_library_region
+ .byt ^kv_library_region
+ .byt OPTTYPE_KVBYTE
+ .word !CFG_LIBRARY_REGION_PREF_3
+ .byt ^CFG_LIBRARY_REGION_PREF_3
+ .word !mdesc_library_region
+ .byt ^mdesc_library_region
+ .byt 0,0,0
+ .byt 0,0,0
+ .byt 0,0,0
+
+ .byt MTYPE_VALUE
+ .word !mtext_library_region4
+ .byt ^mtext_library_region4
+ .word !kv_library_region
+ .byt ^kv_library_region
+ .byt OPTTYPE_KVBYTE
+ .word !CFG_LIBRARY_REGION_PREF_4
+ .byt ^CFG_LIBRARY_REGION_PREF_4
+ .word !mdesc_library_region
+ .byt ^mdesc_library_region
+ .byt 0,0,0
+ .byt 0,0,0
+ .byt 0,0,0
+
+ .byt MTYPE_VALUE
+ .word !mtext_library_sort1
+ .byt ^mtext_library_sort1
+ .word !kv_library_sort_field
+ .byt ^kv_library_sort_field
+ .byt OPTTYPE_KVBYTE
+ .word !CFG_LIBRARY_SORT_FIELD_1
+ .byt ^CFG_LIBRARY_SORT_FIELD_1
+ .word !mdesc_library_sort
+ .byt ^mdesc_library_sort
+ .byt 0,0,0
+ .byt 0,0,0
+ .byt 0,0,0
+
+ .byt MTYPE_VALUE
+ .word !mtext_library_sortdir1
+ .byt ^mtext_library_sortdir1
+ .word !kv_library_sort_dir
+ .byt ^kv_library_sort_dir
+ .byt OPTTYPE_KVBYTE
+ .word !CFG_LIBRARY_SORT_DIR_1
+ .byt ^CFG_LIBRARY_SORT_DIR_1
+ .word !mdesc_library_sortdir
+ .byt ^mdesc_library_sortdir
+ .byt 0,0,0
+ .byt 0,0,0
+ .byt 0,0,0
+
+ .byt MTYPE_VALUE
+ .word !mtext_library_sort2
+ .byt ^mtext_library_sort2
+ .word !kv_library_sort_field
+ .byt ^kv_library_sort_field
+ .byt OPTTYPE_KVBYTE
+ .word !CFG_LIBRARY_SORT_FIELD_2
+ .byt ^CFG_LIBRARY_SORT_FIELD_2
+ .word !mdesc_library_sort
+ .byt ^mdesc_library_sort
+ .byt 0,0,0
+ .byt 0,0,0
+ .byt 0,0,0
+
+ .byt MTYPE_VALUE
+ .word !mtext_library_sortdir2
+ .byt ^mtext_library_sortdir2
+ .word !kv_library_sort_dir
+ .byt ^kv_library_sort_dir
+ .byt OPTTYPE_KVBYTE
+ .word !CFG_LIBRARY_SORT_DIR_2
+ .byt ^CFG_LIBRARY_SORT_DIR_2
+ .word !mdesc_library_sortdir
+ .byt ^mdesc_library_sortdir
+ .byt 0,0,0
+ .byt 0,0,0
+ .byt 0,0,0
+
+ .byt MTYPE_VALUE
+ .word !mtext_library_sort3
+ .byt ^mtext_library_sort3
+ .word !kv_library_sort_field
+ .byt ^kv_library_sort_field
+ .byt OPTTYPE_KVBYTE
+ .word !CFG_LIBRARY_SORT_FIELD_3
+ .byt ^CFG_LIBRARY_SORT_FIELD_3
+ .word !mdesc_library_sort
+ .byt ^mdesc_library_sort
+ .byt 0,0,0
+ .byt 0,0,0
+ .byt 0,0,0
+
+ .byt MTYPE_VALUE
+ .word !mtext_library_sortdir3
+ .byt ^mtext_library_sortdir3
+ .word !kv_library_sort_dir
+ .byt ^kv_library_sort_dir
+ .byt OPTTYPE_KVBYTE
+ .word !CFG_LIBRARY_SORT_DIR_3
+ .byt ^CFG_LIBRARY_SORT_DIR_3
+ .word !mdesc_library_sortdir
+ .byt ^mdesc_library_sortdir
+ .byt 0,0,0
+ .byt 0,0,0
+ .byt 0,0,0
+
+ .byt MTYPE_VALUE
+ .word !mtext_library_sort4
+ .byt ^mtext_library_sort4
+ .word !kv_library_sort_field
+ .byt ^kv_library_sort_field
+ .byt OPTTYPE_KVBYTE
+ .word !CFG_LIBRARY_SORT_FIELD_4
+ .byt ^CFG_LIBRARY_SORT_FIELD_4
+ .word !mdesc_library_sort
+ .byt ^mdesc_library_sort
+ .byt 0,0,0
+ .byt 0,0,0
+ .byt 0,0,0
+
+ .byt MTYPE_VALUE
+ .word !mtext_library_sortdir4
+ .byt ^mtext_library_sortdir4
+ .word !kv_library_sort_dir
+ .byt ^kv_library_sort_dir
+ .byt OPTTYPE_KVBYTE
+ .word !CFG_LIBRARY_SORT_DIR_4
+ .byt ^CFG_LIBRARY_SORT_DIR_4
+ .word !mdesc_library_sortdir
+ .byt ^mdesc_library_sortdir
+ .byt 0,0,0
+ .byt 0,0,0
+ .byt 0,0,0
+
+ .byt MTYPE_VALUE
+ .word !mtext_library_sort5
+ .byt ^mtext_library_sort5
+ .word !kv_library_sort_field
+ .byt ^kv_library_sort_field
+ .byt OPTTYPE_KVBYTE
+ .word !CFG_LIBRARY_SORT_FIELD_5
+ .byt ^CFG_LIBRARY_SORT_FIELD_5
+ .word !mdesc_library_sort
+ .byt ^mdesc_library_sort
+ .byt 0,0,0
+ .byt 0,0,0
+ .byt 0,0,0
+
+ .byt MTYPE_VALUE
+ .word !mtext_library_sortdir5
+ .byt ^mtext_library_sortdir5
+ .word !kv_library_sort_dir
+ .byt ^kv_library_sort_dir
+ .byt OPTTYPE_KVBYTE
+ .word !CFG_LIBRARY_SORT_DIR_5
+ .byt ^CFG_LIBRARY_SORT_DIR_5
+ .word !mdesc_library_sortdir
+ .byt ^mdesc_library_sortdir
+ .byt 0,0,0
+ .byt 0,0,0
+ .byt 0,0,0
+
+ .byt MTYPE_VALUE
+ .word !mtext_library_sort6
+ .byt ^mtext_library_sort6
+ .word !kv_library_sort_field
+ .byt ^kv_library_sort_field
+ .byt OPTTYPE_KVBYTE
+ .word !CFG_LIBRARY_SORT_FIELD_6
+ .byt ^CFG_LIBRARY_SORT_FIELD_6
+ .word !mdesc_library_sort
+ .byt ^mdesc_library_sort
+ .byt 0,0,0
+ .byt 0,0,0
+ .byt 0,0,0
+
+ .byt MTYPE_VALUE
+ .word !mtext_library_sortdir6
+ .byt ^mtext_library_sortdir6
+ .word !kv_library_sort_dir
+ .byt ^kv_library_sort_dir
+ .byt OPTTYPE_KVBYTE
+ .word !CFG_LIBRARY_SORT_DIR_6
+ .byt ^CFG_LIBRARY_SORT_DIR_6
+ .word !mdesc_library_sortdir
+ .byt ^mdesc_library_sortdir
+ .byt 0,0,0
+ .byt 0,0,0
+ .byt 0,0,0
+
+ .byt 0
+
+menu_enttab_browser:
+; HEADER
+ .byt  1
+ .word !mtext_cfg_browser
+ .byt  ^mtext_cfg_browser
+; ENTRIES
+ .byt MTYPE_SUBMENU
+ .word !mtext_library_options
+ .byt ^mtext_library_options
+ .word !menu_enttab_library
+ .byt ^menu_enttab_library
+ .byt 0
+ .byt 0,0,0
+ .word !mdesc_library_options
+ .byt ^mdesc_library_options
+ .byt 0,0,0
+ .byt 0,0,0
+ .byt 0,0,0
+
+ .byt  MTYPE_VALUE
+ .word !mtext_browser_sort
+ .byt  ^mtext_browser_sort
+ .word !kv_yesno
+ .byt  ^kv_yesno
+ .byt  OPTTYPE_KVBYTE
+ .word !CFG_SORT_DIRECTORIES
+ .byt  ^CFG_SORT_DIRECTORIES
+ .word !mdesc_browser_sort
+ .byt  ^mdesc_browser_sort
+ .byt  0,0,0
+ .byt  0,0,0
+ .byt  0,0,0
+
+ .byt  MTYPE_VALUE
+ .word !mtext_browser_hide_ext
+ .byt  ^mtext_browser_hide_ext
+ .word !kv_yesno
+ .byt  ^kv_yesno
+ .byt  OPTTYPE_KVBYTE
+ .word !CFG_HIDE_EXTENSIONS
+ .byt  ^CFG_HIDE_EXTENSIONS
+ .word !mdesc_browser_hide_ext
+ .byt  ^mdesc_browser_hide_ext
+ .byt  0,0,0
+ .byt  0,0,0
+ .byt  0,0,0
+
+ .byt  MTYPE_VALUE
+ .word !mtext_browser_screensaver
+ .byt  ^mtext_browser_screensaver
+ .word !kv_onoff
+ .byt  ^kv_onoff
+ .byt  OPTTYPE_KVBYTE
+ .word !CFG_ENABLE_SCREENSAVER
+ .byt  ^CFG_ENABLE_SCREENSAVER
+ .word !mdesc_browser_screensaver
+ .byt  ^mdesc_browser_screensaver
+ .byt  0,0,0
+ .byt  0,0,0
+ .byt  0,0,0
+
+ .byt MTYPE_VALUE
+ .word !mtext_browser_ledbright
+ .byt  ^mtext_browser_ledbright
+ .word !kv_led_bright
+ .byt  ^kv_led_bright
+ .byt  OPTTYPE_KVBYTE
+ .word !CFG_LED_BRIGHTNESS
+ .byt  ^CFG_LED_BRIGHTNESS
+ .word !mdesc_browser_ledbright
+ .byt  ^mdesc_browser_ledbright
+ .word !(mfunc_chg_ledbright-1)
+ .byt  ^(mfunc_chg_ledbright-1)
+ .byt  0,0,0
+ .byt  0,0,0
+
+ .byt  MTYPE_VALUE
+ .word !mtext_browser_showcov
+ .byt  ^mtext_browser_showcov
+ .word !kv_cover_size
+ .byt  ^kv_cover_size
+ .byt  OPTTYPE_KVBYTE
+ .word !CFG_SHOW_COVERS
+ .byt  ^CFG_SHOW_COVERS
+ .word !mdesc_browser_showcov
+ .byt  ^mdesc_browser_showcov
+ .byt  0,0,0
+ .byt  0,0,0
+ .byt  0,0,0
+
+ .byt  MTYPE_VALUE
+ .word !mtext_browser_covlists
+ .byt  ^mtext_browser_covlists
+ .word !kv_yesno
+ .byt  ^kv_yesno
+ .byt  OPTTYPE_KVBYTE
+ .word !CFG_COVERS_IN_LISTS
+ .byt  ^CFG_COVERS_IN_LISTS
+ .word !mdesc_browser_covlists
+ .byt  ^mdesc_browser_covlists
+ .byt  0,0,0
+ .byt  0,0,0
+ .word !(mfunc_isenabled_covers-1)
+ .byt  ^(mfunc_isenabled_covers-1)
+
+ .byt  MTYPE_VALUE
+ .word !mtext_browser_menumusic
+ .byt  ^mtext_browser_menumusic
+ .word !kv_onoff
+ .byt  ^kv_onoff
+ .byt  OPTTYPE_KVBYTE
+ .word !CFG_ENABLE_MENU_MUSIC
+ .byt  ^CFG_ENABLE_MENU_MUSIC
+ .word !mdesc_browser_menumusic
+ .byt  ^mdesc_browser_menumusic
+ .byt  0,0,0
+ .byt  0,0,0
+ .byt  0,0,0
+
+ .byt  MTYPE_VALUE
+ .word !mtext_browser_menusfx
+ .byt  ^mtext_browser_menusfx
+ .word !kv_onoff
+ .byt  ^kv_onoff
+ .byt  OPTTYPE_KVBYTE
+ .word !CFG_ENABLE_MENU_SFX
+ .byt  ^CFG_ENABLE_MENU_SFX
+ .word !mdesc_browser_menusfx
+ .byt  ^mdesc_browser_menusfx
+ .byt  0,0,0
+ .byt  0,0,0
+ .byt  0,0,0
+
+ .byt  MTYPE_SUBMENU
+ .word !mtext_browser_gameinfo
+ .byt  ^mtext_browser_gameinfo
+ .word !menu_enttab_gameinfo
+ .byt  ^menu_enttab_gameinfo
+ .byt  0
+ .byt  0,0,0
+ .word !mdesc_cfg_gameinfo
+ .byt  ^mdesc_cfg_gameinfo
+ .byt  0,0,0
+ .byt  0,0,0
+ .byt  0,0,0
+
+; .byt  MTYPE_VALUE
+; .word !mtext_browser_screensaver_timeout
+; .byt  ^mtext_browser_screensaver_timeout
+; .word !kv_screensaver_timeout
+; .byt  ^kv_screensaver_timeout
+; .byt  OPTTYPE_KVBYTE
+; .word !CFG_SCREENSAVER_TIMEOUT
+; .byt  ^CFG_SCREENSAVER_TIMEOUT
+; .word !mdesc_browser_screensaver_timeout
+; .byt  ^mdesc_browser_screensaver_timeout
+; .byt  0,0,0
+; .byt  0,0,0
+; .byt  0,0,0
+
+ .byt  MTYPE_VALUE
+ .word !mtext_browser_sortfav
+ .byt  ^mtext_browser_sortfav
+ .word !kv_onoff
+ .byt  ^kv_onoff
+ .byt  OPTTYPE_KVBYTE
+ .word !CFG_SORT_FAVORITES
+ .byt  ^CFG_SORT_FAVORITES
+ .word !mdesc_browser_sortfav
+ .byt  ^mdesc_browser_sortfav
+ .byt  0,0,0
+ .byt  0,0,0
+ .byt  0,0,0
+
+ .byt  MTYPE_FUNC
+ .word !mtext_browser_restoretheme
+ .byt  ^mtext_browser_restoretheme
+ .word !restore_theme-1
+ .byt  ^restore_theme
+ .byt  0
+ .byt  0,0,0
+ .word !mdesc_browser_restoretheme
+ .byt  ^mdesc_browser_restoretheme
+ .byt  0,0,0
+ .byt  0,0,0
+ .byt  0,0,0
+
+ .byt  MTYPE_FUNC
+ .word !mtext_browser_restoreclassic
+ .byt  ^mtext_browser_restoreclassic
+ .word !restore_classic_theme-1
+ .byt  ^restore_classic_theme
+ .byt  0
+ .byt  0,0,0
+ .word !mdesc_browser_restoreclassic
+ .byt  ^mdesc_browser_restoreclassic
+ .byt  0,0,0
+ .byt  0,0,0
+ .byt  0,0,0
+
+ .byt  MTYPE_FUNC
+ .word !mtext_browser_restoremusic
+ .byt  ^mtext_browser_restoremusic
+ .word !restore_music-1
+ .byt  ^restore_music-1
+ .byt  0
+ .byt  0,0,0
+ .word !mdesc_browser_restoremusic
+ .byt  ^mdesc_browser_restoremusic
+ .byt  0,0,0
+ .byt  0,0,0
+ .byt  0,0,0
+
+ .byt 0
+
+menu_enttab_chip:
+; HEADER
+ .byt 1
+ .word !mtext_cfg_chip
+ .byt  ^mtext_cfg_chip
+; ENTRIES
+ .byt  MTYPE_VALUE
+ .word !mtext_chip_cx4_speed
+ .byt  ^mtext_chip_cx4_speed
+ .word !kv_cx4_speed
+ .byt  ^kv_cx4_speed
+ .byt  OPTTYPE_KVBYTE
+ .word !CFG_CX4_SPEED
+ .byt  ^CFG_CX4_SPEED
+ .word !mdesc_chip_cx4_speed
+ .byt  ^mdesc_chip_cx4_speed
+ .byt  0,0,0
+ .byt  0,0,0
+ .byt  0,0,0
+
+ .byt  MTYPE_VALUE
+ .word !mtext_chip_gsu_speed
+ .byt  ^mtext_chip_gsu_speed
+ .word !kv_gsu_speed
+ .byt  ^kv_gsu_speed
+ .byt  OPTTYPE_KVBYTE
+ .word !CFG_GSU_SPEED
+ .byt  ^CFG_GSU_SPEED
+ .word !mdesc_chip_gsu_speed
+ .byt  ^mdesc_chip_gsu_speed
+ .byt  0,0,0
+ .byt  0,0,0
+ .byt  0,0,0
+
+ .byt  MTYPE_VALUE
+ .word !mtext_chip_msu1_volume_boost
+ .byt  ^mtext_chip_msu1_volume_boost
+ .word !kv_volume_boost
+ .byt  ^kv_volume_boost
+ .byt  OPTTYPE_KVBYTE
+ .word !CFG_MSU_VOLUME_BOOST
+ .byt  ^CFG_MSU_VOLUME_BOOST
+ .word !mdesc_chip_msu1_volume_boost
+ .byt  ^mdesc_chip_msu1_volume_boost
+ .byt  0,0,0
+ .byt  0,0,0
+ .byt  0,0,0
+
+ .byt 0
+
+menu_enttab_sgb:
+; HEADER
+ .byt 1
+ .word !mtext_cfg_sgb
+ .byt  ^mtext_cfg_sgb
+; ENTRIES
+
+ .byt  MTYPE_VALUE
+ .word !mtext_sgb_enable_hooks
+ .byt  ^mtext_sgb_enable_hooks
+ .word !kv_onoff
+ .byt  ^kv_onoff
+ .byt  OPTTYPE_KVBYTE
+ .word !CFG_SGB_ENABLE_INGAMEHOOK
+ .byt  ^CFG_SGB_ENABLE_INGAMEHOOK
+ .word !mdesc_sgb_enable_hooks
+ .byt  ^mdesc_sgb_enable_hooks
+ .byt  0,0,0
+ .byt  0,0,0
+ .byt  0,0,0
+
+ .byt  MTYPE_VALUE
+ .word !mtext_sgb_enable_state
+ .byt  ^mtext_sgb_enable_state
+ .word !kv_onoff
+ .byt  ^kv_onoff
+ .byt  OPTTYPE_KVBYTE
+ .word !CFG_SGB_ENABLE_STATE
+ .byt  ^CFG_SGB_ENABLE_STATE
+ .word !mdesc_sgb_enable_state
+ .byt  ^mdesc_sgb_enable_state
+ .byt  0,0,0
+ .byt  0,0,0
+ .byt  0,0,0
+
+ .byt  MTYPE_VALUE
+ .word !mtext_sgb_enh_override
+ .byt  ^mtext_sgb_enh_override
+ .word !kv_enabledisable
+ .byt  ^kv_enabledisable
+ .byt  OPTTYPE_KVBYTE
+ .word !CFG_SGB_ENH_OVERRIDE
+ .byt  ^CFG_SGB_ENH_OVERRIDE
+ .word !mdesc_sgb_enh_override
+ .byt  ^mdesc_sgb_enh_override
+ .byt  0,0,0
+ .byt  0,0,0
+ .byt  0,0,0
+
+ .byt  MTYPE_VALUE
+ .word !mtext_sgb_spr_increase
+ .byt  ^mtext_sgb_spr_increase
+ .word !kv_onoff
+ .byt  ^kv_onoff
+ .byt  OPTTYPE_KVBYTE
+ .word !CFG_SGB_SPR_INCREASE
+ .byt  ^CFG_SGB_SPR_INCREASE
+ .word !mdesc_sgb_spr_increase
+ .byt  ^mdesc_sgb_spr_increase
+ .byt  0,0,0
+ .byt  0,0,0
+ .byt  0,0,0
+
+ .byt  MTYPE_VALUE
+ .word !mtext_sgb_clock
+ .byt  ^mtext_sgb_clock
+ .word !kv_sgb_clock
+ .byt  ^kv_sgb_clock
+ .byt  OPTTYPE_KVBYTE
+ .word !CFG_SGB_CLOCK_FIX
+ .byt  ^CFG_SGB_CLOCK_FIX
+ .word !mdesc_sgb_clock
+ .byt  ^mdesc_sgb_clock
+ .byt  0,0,0
+ .byt  0,0,0
+ .byt  0,0,0
+
+ .byt  MTYPE_VALUE
+ .word !mtext_sgb_volume_boost
+ .byt  ^mtext_sgb_volume_boost
+ .word !kv_volume_boost
+ .byt  ^kv_volume_boost
+ .byt  OPTTYPE_KVBYTE
+ .word !CFG_SGB_VOLUME_BOOST
+ .byt  ^CFG_SGB_VOLUME_BOOST
+ .word !mdesc_sgb_volume_boost
+ .byt  ^mdesc_sgb_volume_boost
+ .byt  0,0,0
+ .byt  0,0,0
+ .byt  0,0,0
+
+ .byt  MTYPE_VALUE
+ .word !mtext_sgb_bios
+ .byt  ^mtext_sgb_bios
+ .word !opt_1_to_2
+ .byt  ^opt_1_to_2
+ .byt  OPTTYPE_BYTE
+ .word !CFG_SGB_BIOS_VERSION
+ .byt  ^CFG_SGB_BIOS_VERSION
+ .word !mdesc_sgb_bios
+ .byt  ^mdesc_sgb_bios
+ .byt  0,0,0
+ .byt  0,0,0
+ .byt  0,0,0
+
+ .byt 0
+
+menu_enttab_ingame:
+; HEADER
+ .byt 1
+ .word !mtext_cfg_ingame
+ .byt  ^mtext_cfg_ingame
+; ENTRIES
+
+ .byt  MTYPE_VALUE
+ .word !mtext_ingame_autosave
+ .byt  ^mtext_ingame_autosave
+ .word !kv_onoff
+ .byt  ^kv_onoff
+ .byt  OPTTYPE_KVBYTE
+ .word !CFG_ENABLE_AUTOSAVE
+ .byt  ^CFG_ENABLE_AUTOSAVE
+ .word !mdesc_ingame_autosave
+ .byt  ^mdesc_ingame_autosave
+ .byt  0,0,0
+ .byt  0,0,0
+ .byt  0,0,0
+
+ .byt  MTYPE_VALUE
+ .word !mtext_ingame_autosave_msu1
+ .byt  ^mtext_ingame_autosave_msu1
+ .word !kv_onoff
+ .byt  ^kv_onoff
+ .byt  OPTTYPE_KVBYTE
+ .word !CFG_ENABLE_AUTOSAVE_MSU1
+ .byt  ^CFG_ENABLE_AUTOSAVE_MSU1
+ .word !mdesc_ingame_autosave_msu1
+ .byt  ^mdesc_ingame_autosave_msu1
+ .byt  0,0,0
+ .byt  0,0,0
+ .word !(mfunc_isenabled_autosave-1)
+ .byt  ^(mfunc_isenabled_autosave-1)
+
+ .byt  MTYPE_VALUE
+ .word !mtext_ingame_cheats
+ .byt  ^mtext_ingame_cheats
+ .word !kv_yesno
+ .byt  ^kv_yesno
+ .byt  OPTTYPE_KVBYTE
+ .word !CFG_ENABLE_CHEATS
+ .byt  ^CFG_ENABLE_CHEATS
+ .word !mdesc_ingame_cheats
+ .byt  ^mdesc_ingame_cheats
+ .byt  0,0,0
+ .byt  0,0,0
+ .byt  0,0,0
+
+ .byt  MTYPE_VALUE
+ .word !mtext_ingame_shortreset
+ .byt  ^mtext_ingame_shortreset
+ .word !kv_rst_to_menu
+ .byt  ^kv_rst_to_menu
+ .byt  OPTTYPE_KVBYTE
+ .word !CFG_ENABLE_RST_TO_MENU
+ .byt  ^CFG_ENABLE_RST_TO_MENU
+ .word !mdesc_ingame_shortreset
+ .byt  ^mdesc_ingame_shortreset
+ .byt  0,0,0
+ .byt  0,0,0
+ .byt  0,0,0
+
+ .byt  MTYPE_VALUE
+ .word !mtext_ingame_enable
+ .byt  ^mtext_ingame_enable
+ .word !kv_onoff
+ .byt  ^kv_onoff
+ .byt  OPTTYPE_KVBYTE
+ .word !CFG_ENABLE_INGAME_HOOK
+ .byt  ^CFG_ENABLE_INGAME_HOOK
+ .word !mdesc_ingame_enable
+ .byt  ^mdesc_ingame_enable
+ .byt  0,0,0
+ .byt  0,0,0
+ .byt  0,0,0
+
+ .byt  MTYPE_VALUE
+ .word !mtext_ingame_buttons
+ .byt  ^mtext_ingame_buttons
+ .word !kv_onoff
+ .byt  ^kv_onoff
+ .byt  OPTTYPE_KVBYTE
+ .word !CFG_ENABLE_INGAME_BUTTONS
+ .byt  ^CFG_ENABLE_INGAME_BUTTONS
+ .word !mdesc_ingame_buttons
+ .byt  ^mdesc_ingame_buttons
+ .byt  0,0,0
+ .byt  0,0,0
+ .word !(mfunc_isenabled_hooks-1)
+ .byt  ^(mfunc_isenabled_hooks-1)
+
+ .byt  MTYPE_VALUE
+ .word !mtext_ingame_cheat_overlay
+ .byt  ^mtext_ingame_cheat_overlay
+ .word !kv_onoff
+ .byt  ^kv_onoff
+ .byt  OPTTYPE_KVBYTE
+ .word !CFG_ENABLE_CHEAT_OVERLAY
+ .byt  ^CFG_ENABLE_CHEAT_OVERLAY
+ .word !mdesc_ingame_cheat_overlay
+ .byt  ^mdesc_ingame_cheat_overlay
+ .byt  0,0,0
+ .byt  0,0,0
+ .word !(mfunc_isenabled_hooks-1)
+ .byt  ^(mfunc_isenabled_hooks-1)
+
+ .byt  MTYPE_VALUE
+ .word !mtext_ingame_game_manual
+ .byt  ^mtext_ingame_game_manual
+ .word !kv_onoff
+ .byt  ^kv_onoff
+ .byt  OPTTYPE_KVBYTE
+ .word !CFG_ENABLE_GAME_MANUAL
+ .byt  ^CFG_ENABLE_GAME_MANUAL
+ .word !mdesc_ingame_game_manual
+ .byt  ^mdesc_ingame_game_manual
+ .byt  0,0,0
+ .byt  0,0,0
+ .word !(mfunc_isenabled_hooks-1)
+ .byt  ^(mfunc_isenabled_hooks-1)
+
+ .byt  MTYPE_VALUE
+ .word !mtext_ingame_holdoff
+ .byt  ^mtext_ingame_holdoff
+ .word !kv_onoff
+ .byt  ^kv_onoff
+ .byt  OPTTYPE_KVBYTE
+ .word !CFG_ENABLE_HOOK_HOLDOFF
+ .byt  ^CFG_ENABLE_HOOK_HOLDOFF
+ .word !mdesc_ingame_holdoff
+ .byt  ^mdesc_ingame_holdoff
+ .byt  0,0,0
+ .byt  0,0,0
+ .word !(mfunc_isenabled_hooks-1)
+ .byt  ^(mfunc_isenabled_hooks-1)
+
+ .byt  MTYPE_VALUE
+ .word !mtext_ingame_regionpatch
+ .byt  ^mtext_ingame_regionpatch
+ .word !kv_onoff
+ .byt  ^kv_onoff
+ .byt  OPTTYPE_KVBYTE
+ .word !CFG_R213F_OVERRIDE
+ .byt  ^CFG_R213F_OVERRIDE
+ .word !mdesc_ingame_regionpatch
+ .byt  ^mdesc_ingame_regionpatch
+ .byt  0,0,0
+ .byt  0,0,0
+ .byt  0,0,0
+
+ .byt  MTYPE_VALUE
+ .word !mtext_ingame_1chiptransientfixes
+ .byt  ^mtext_ingame_1chiptransientfixes
+ .word !kv_onoff
+ .byt  ^kv_onoff
+ .byt  OPTTYPE_KVBYTE
+ .word !CFG_1CHIP_TRANSIENT_FIXES
+ .byt  ^CFG_1CHIP_TRANSIENT_FIXES
+ .word !mdesc_ingame_1chiptransientfixes
+ .byt  ^mdesc_ingame_1chiptransientfixes
+ .byt  0,0,0
+ .byt  0,0,0
+ .byt  0,0,0
+
+ .byt  MTYPE_VALUE
+ .word !mtext_scic_buscompat
+ .byt  ^mtext_scic_buscompat
+ .word !kv_onoff
+ .byt  ^kv_onoff
+ .byt  OPTTYPE_KVBYTE
+ .word !CFG_BUS_COMPAT
+ .byt  ^CFG_BUS_COMPAT
+ .word !mdesc_scic_buscompat
+ .byt  ^mdesc_scic_buscompat
+ .byt  0,0,0
+ .byt  0,0,0
+ .byt  0,0,0
+
+ .byt MTYPE_VALUE
+ .word !mtext_ingame_brightlimit
+ .byt  ^mtext_ingame_brightlimit
+ .word !kv_bright_limit
+ .byt  ^kv_bright_limit
+ .byt  OPTTYPE_KVBYTE
+ .word !CFG_BRIGHTNESS_LIMIT
+ .byt  ^CFG_BRIGHTNESS_LIMIT
+ .word !mdesc_ingame_brightlimit
+ .byt  ^mdesc_ingame_brightlimit
+ .word !(mfunc_chg_brightness-1)
+ .byt  ^(mfunc_chg_brightness-1)
+ .byt  0,0,0
+ .byt  0,0,0
+
+ .byt  MTYPE_VALUE
+ .word !mtext_ingame_resetpatch
+ .byt  ^mtext_ingame_resetpatch
+ .word !kv_onoff
+ .byt  ^kv_onoff
+ .byt  OPTTYPE_KVBYTE
+ .word !CFG_RESET_PATCH
+ .byt  ^CFG_RESET_PATCH
+ .word !mdesc_ingame_resetpatch
+ .byt  ^mdesc_ingame_resetpatch
+ .byt  0,0,0
+ .byt  0,0,0
+ .byt  0,0,0
+
+ .byt 0
+
+menu_enttab_savestates:
+; HEADER
+ .byt 1
+ .word !mtext_cfg_savestates
+ .byt  ^mtext_cfg_savestates
+; ENTRIES
+ .byt  MTYPE_VALUE
+ .word !mtext_ingame_savestate
+ .byt  ^mtext_ingame_savestate
+ .word !kv_savestates
+ .byt  ^kv_savestates
+ .byt  OPTTYPE_KVBYTE
+ .word !CFG_ENABLE_INGAME_SAVESTATE
+ .byt  ^CFG_ENABLE_INGAME_SAVESTATE
+ .word !mdesc_ingame_savestate
+ .byt  ^mdesc_ingame_savestate
+ .byt  0,0,0
+ .byt  0,0,0
+ .byt  0,0,0
+
+ .byt  MTYPE_VALUE
+ .word !mtext_savestate_slots
+ .byt  ^mtext_savestate_slots
+ .word !kv_onoff
+ .byt  ^kv_onoff
+ .byt  OPTTYPE_KVBYTE
+ .word !CFG_ENABLE_SAVESTATE_SLOTS
+ .byt  ^CFG_ENABLE_SAVESTATE_SLOTS
+ .word !mdesc_savestate_slots
+ .byt  ^mdesc_savestate_slots
+ .byt  0,0,0
+ .byt  0,0,0
+ .word !(mfunc_isenabled_savestate-1)
+ .byt  ^(mfunc_isenabled_savestate-1)
+
+ .byt  MTYPE_VALUE
+ .word !mtext_loadstate_delay
+ .byt  ^mtext_loadstate_delay
+ .word !opt_0_to_30
+ .byt  ^opt_0_to_30
+ .byt  OPTTYPE_BYTE
+ .word !CFG_LOADSTATE_DELAY
+ .byt  ^CFG_LOADSTATE_DELAY
+ .word !mdesc_loadstate_delay
+ .byt  ^mdesc_loadstate_delay
+ .byt  0,0,0
+ .byt  0,0,0
+ .word !(mfunc_isenabled_savestate-1)
+ .byt  ^(mfunc_isenabled_savestate-1)
+
+ .byt 0
+
+menu_enttab_scic:
+; HEADER
+ .byt 1
+ .word !mtext_cfg_scic
+ .byt  ^mtext_cfg_scic
+; ENTRIES
+ .byt  MTYPE_VALUE
+ .word !mtext_scic_enable
+ .byt  ^mtext_scic_enable
+ .word !kv_yesno
+ .byt  ^kv_yesno
+ .byt  OPTTYPE_KVBYTE
+ .word !CFG_PAIR_MODE_ALLOWED
+ .byt  ^CFG_PAIR_MODE_ALLOWED
+ .word !mdesc_scic_enable
+ .byt  ^mdesc_scic_enable
+ .byt  0,0,0
+ .byt  0,0,0
+ .byt  0,0,0
+
+ .byt  MTYPE_VALUE
+ .word !mtext_scic_vmode_menu
+ .byt  ^mtext_scic_vmode_menu
+ .word !kv_vmode_noauto
+ .byt  ^kv_vmode_noauto
+ .byt  OPTTYPE_KVBYTE
+ .word !CFG_VIDMODE_MENU
+ .byt  ^CFG_VIDMODE_MENU
+ .word !mdesc_scic_vmode_menu
+ .byt  ^mdesc_scic_vmode_menu
+ .byt  0,0,0
+ .byt  0,0,0
+ .word !(mfunc_isenabled_scic-1)
+ .byt  ^(mfunc_isenabled_scic-1)
+
+ .byt  MTYPE_VALUE
+ .word !mtext_scic_vmode_game
+ .byt  ^mtext_scic_vmode_game
+ .word !kv_vmode
+ .byt  ^kv_vmode
+ .byt  OPTTYPE_KVBYTE
+ .word !CFG_VIDMODE_GAME
+ .byt  ^CFG_VIDMODE_GAME
+ .word !mdesc_scic_vmode_game
+ .byt  ^mdesc_scic_vmode_game
+ .byt  0,0,0
+ .byt  0,0,0
+ .word !(mfunc_isenabled_scic-1)
+ .byt  ^(mfunc_isenabled_scic-1)
+
+ .byt 0
+
+menu_enttab_filesel_context_file:
+; HEADER
+ .byt  1              ; listsel_step=1
+ .word !text_filesel_selected_file ; window title
+ .byt  ^text_filesel_selected_file ; for this menu
+; ENTRIES
+; The 5 entry rows live in ctxrows_file.i65 so the ShowGameInfo == 2 variant in
+; contextdata.a65 ($C1) can include the SAME source instead of copying them.
+; Add/remove a row THERE, not here -- both tables pick it up automatically.
+#include "ctxrows_file.i65"
+
+ .byt  0
+
+menu_enttab_recent_context:
+; HEADER
+ .byt  1              ; listsel_step=1
+ .word !text_filesel_selected_file ; window title
+ .byt  ^text_filesel_selected_file ; for this menu
+; ENTRIES
+; The 6 entry rows live in ctxrows_recent.i65 -- shared with the ShowGameInfo == 2
+; variant in contextdata.a65 ($C1). Edit the rows there.
+#include "ctxrows_recent.i65"
+
+ .byt  0
+
+; ---- per-patch context menu, opened with Y on the patch selector ----
+; The "Header mode" entry edits PATCH_HDR_SEL, a scratch byte patchsel_contextmenu
+; seeds from (and folds back into) the patch's packed flags byte, so the generic
+; MTYPE_VALUE machinery never has to know that layout.  It greys out on a .bps row
+; (mfunc_isenabled_patch_hdr): BPS encodes its sizes explicitly, so there is no
+; header convention to choose.
+menu_enttab_patch_context:
+; HEADER
+ .byt  1              ; listsel_step=1
+ .word !text_filesel_selected_file ; window title
+ .byt  ^text_filesel_selected_file ; for this menu
+; ENTRIES
+ .byt  MTYPE_VALUE
+ .word !mtext_patch_header_mode
+ .byt  ^mtext_patch_header_mode
+ .word !kv_patch_hdrmode
+ .byt  ^kv_patch_hdrmode
+ .byt  OPTTYPE_KVBYTE
+ .word !PATCH_HDR_SEL
+ .byt  ^PATCH_HDR_SEL
+ .word !mdesc_patch_header_mode
+ .byt  ^mdesc_patch_header_mode
+ .byt  0,0,0
+ .byt  0,0,0
+ .word !(mfunc_isenabled_patch_hdr-1)
+ .byt  ^(mfunc_isenabled_patch_hdr-1)
+
+ .byt  MTYPE_FUNC_CLOSE
+ .word !mtext_patch_create_rom
+ .byt  ^mtext_patch_create_rom
+ .word !patch_create_rom-1
+ .byt  ^patch_create_rom-1
+ .byt  0
+ .byt  0,0,0
+ .word !mdesc_patch_create_rom
+ .byt  ^mdesc_patch_create_rom
+ .byt  0,0,0
+ .byt  0,0,0
+ .word !(mfunc_isenabled_patch_export-1)   ; greyed on the Mk.II (no export handler)
+ .byt  ^(mfunc_isenabled_patch_export-1)
+ .byt  0
+
+menu_enttab_filesel_context_spc:
+; HEADER
+ .byt  1              ; listsel_step=1
+ .word !text_filesel_selected_file ; window title
+ .byt  ^text_filesel_selected_file ; for this menu
+; ENTRIES
+ .byt  MTYPE_FUNC_CLOSE
+ .word !text_filesel_set_as_bgm
+ .byt  ^text_filesel_set_as_bgm
+ .word !set_selected_spc_as_bgm-1
+ .byt  ^set_selected_spc_as_bgm-1
+ .byt  0
+ .byt  0,0,0
+ .word !mdesc_filesel_set_as_bgm
+ .byt  ^mdesc_filesel_set_as_bgm
+ .byt  0,0,0
+ .byt  0,0,0
+ .byt  0,0,0
+
+ .byt  MTYPE_FUNC_CLOSE
+ .word !text_filesel_context_delete_file
+ .byt  ^text_filesel_context_delete_file
+ .word !delete_selected_file-1
+ .byt  ^delete_selected_file-1
+ .byt  0
+ .byt  0,0,0
+ .word !mdesc_filesel_context_delete_file
+ .byt  ^mdesc_filesel_context_delete_file
+ .byt  0,0,0
+ .byt  0,0,0
+ .byt  0,0,0
+ .byt  0
+
+menu_enttab_filesel_context_skin:
+; HEADER
+ .byt  1              ; listsel_step=1
+ .word !text_filesel_selected_file ; window title
+ .byt  ^text_filesel_selected_file ; for this menu
+; ENTRIES
+; Themes (.thm) have no save file -> Delete only (no "Delete save").
+ .byt  MTYPE_FUNC_CLOSE
+ .word !text_filesel_context_delete_file
+ .byt  ^text_filesel_context_delete_file
+ .word !delete_selected_file-1
+ .byt  ^delete_selected_file-1
+ .byt  0
+ .byt  0,0,0
+ .word !mdesc_filesel_context_delete_file
+ .byt  ^mdesc_filesel_context_delete_file
+ .byt  0,0,0
+ .byt  0,0,0
+ .byt  0,0,0
+ .byt  0
+
+menu_enttab_filesel_favorites_context:
+; HEADER
+ .byt  1              ; listsel_step=1
+ .word !text_filesel_selected_file ; window title
+ .byt  ^text_filesel_selected_file ; for this menu
+; ENTRIES
+; The 5 entry rows live in ctxrows_favorites.i65 -- shared with the ShowGameInfo == 2
+; variant in contextdata.a65 ($C1). Edit the rows there.
+#include "ctxrows_favorites.i65"
+
+ .byt  0
+
+; dead code removed: mfunc_set_bsx_time was unreferenced.
+ .as
+ .byt 0,0,0,0,0,0,0,0   ; 8
+ .byt 0,0,0,0,0,0,0,0   ; 8
+ .byt 0                 ; 1  -> 17 bytes
+
+mfunc_isenabled_always:
+  sec
+  rtl
+
+mfunc_isenabled_never:
+  clc
+  rtl
+
+mfunc_isenabled_hooks:
+  lda @CFG_ENABLE_INGAME_HOOK
+  eor #$ff
+  ror
+  rtl
+
+; Game Info sub-option greying. ShowGameInfo is now 0/1/2 (off / on / context), so
+; the eor/ror trick used by the 0/1 toggles above would flag value 2 as OFF -> branch
+; on != 0 instead, like mfunc_isenabled_covers below. Note that "context" still opens
+; the info screen (from the file context menu), it only drops the auto-show before
+; boot, so the Video/Music children stay enabled in that mode.
+; Carry set = drawn disabled.
+;
+; The music child needs Game Info != 0 AND Show video != 0 (the .pcm only plays
+; alongside the clip), so it tests the video flag and then FALLS THROUGH into the
+; ShowGameInfo test, sharing both epilogues with mfunc_isenabled_gameinfo.
+mfunc_isenabled_gameinfo_music:
+  lda @CFG_GAME_INFO_VIDEO
+  beq mfunc_isenabled_gi_grey  ; no video -> no video music
+mfunc_isenabled_gameinfo:
+  lda @CFG_SHOW_GAME_INFO
+  bne mfunc_isenabled_gi_on    ; on (1) or context (2) -> the info screen exists
+mfunc_isenabled_gi_grey:
+  sec                          ; game info off -> grey the sub-option
+  rtl
+mfunc_isenabled_gi_on:
+  clc
+  rtl
+
+; dead code removed: mfunc_isdisabled_hooks was an unreferenced inverse of
+; mfunc_isenabled_hooks.  4 bytes zero-filled to keep menu-binary alignment
+; (was 8; the pair of predicates above grew when they stopped using eor/ror).
+ .byt 0,0,0,0           ; 4 bytes total
+
+; Grey the "Favorites/Recents" sub-option whenever Show covers is Off. ShowCovers
+; holds 0/1/2 (off/large/small), so the eor/ror trick used above (assumes 0/1)
+; would mis-flag value 2 -> branch on != 0 instead. Carry set = drawn disabled.
+mfunc_isenabled_covers:
+  lda @CFG_SHOW_COVERS
+  bne mfunc_isenabled_covers_on
+  sec                        ; covers off -> grey the sub-option
+  rtl
+mfunc_isenabled_covers_on:
+  clc                        ; covers on (large/small) -> enabled
+  rtl
+
+mfunc_isenabled_savestate:
+  lda @CFG_ENABLE_INGAME_SAVESTATE
+  and @CFG_ENABLE_INGAME_HOOK
+  eor #$ff
+  ror
+  rtl
+
+mfunc_isenabled_scic:
+  lda @CFG_PAIR_MODE_ALLOWED
+  and @ST_PAIRMODE
+  eor #$ff
+  ror
+  rtl
+
+mfunc_isenabled_autosave:
+  lda @CFG_ENABLE_AUTOSAVE
+  eor #$ff
+  ror
+  rtl
+
+mfunc_chg_brightness:
+  sta @tgt_bright
+  sta @menu_brightness
+  rtl
+
+mfunc_chg_ledbright:
+  sta @CFG_LED_BRIGHTNESS
+  lda #CMD_LED_BRIGHTNESS
+- sta @MCU_CMD
+  cmp @SNES_CMD
+  bne -
+  rtl
+
+mfunc_chg_language:
+  ; A = new language (fired on each kv8 scroll). Switch the menu's active language
+  ; live; persistence is handled by the dialog commit (writes CFG_LANGUAGE + sends
+  ; SAVE_CFG), and show_menu re-shows the main menu when cur_lang != menu_drawn_lang.
+  sta @cur_lang
+  rtl
+
+kv_language:
+.word $0000, !text_lang_en : .byt ^text_lang_en
+.word $0001, !text_lang_ptbr : .byt ^text_lang_ptbr
+.word $0002, !text_lang_es : .byt ^text_lang_es
+.word $0003, !text_lang_de : .byt ^text_lang_de
+.word $0004, !text_lang_fr : .byt ^text_lang_fr
+.word $0005, !text_lang_it : .byt ^text_lang_it
+.word $ffff
+
+kv_bsx_timesource:
+.word $0000, !text_rtc : .byt ^text_rtc
+.word $0001, !text_custom : .byt ^text_custom
+.word $ffff
+
+kv_onoff:
+.word $0000, !text_off : .byt ^text_off
+.word $0001, !text_on : .byt ^text_on
+.word $ffff
+
+; Copier-header convention of one IPS patch, edited through PATCH_HDR_SEL.
+; Values match PATCH_HDR_AUTO/HEADERED/HEADERLESS >> PATCH_FLAG_HDR_SHIFT.
+kv_patch_hdrmode:
+.word $0000, !text_patch_hdrsel_auto : .byt ^text_patch_hdrsel_auto
+.word $0001, !text_patch_hdrsel_on : .byt ^text_patch_hdrsel_on
+.word $0002, !text_patch_hdrsel_off : .byt ^text_patch_hdrsel_off
+.word $ffff
+
+; cover size: 1=large (legacy "on"), 2=small (half, 8x8 sprites), 0=off. Cycle
+; order large->small->off; CFG default is 1 so an existing "ShowCovers: true"
+; config (parsed to 1) shows "Large".
+kv_cover_size:
+.word $0001, !text_cover_large : .byt ^text_cover_large
+.word $0002, !text_cover_small : .byt ^text_cover_small
+.word $0000, !text_off : .byt ^text_off
+.word $ffff
+
+; ShowGameInfo is tri-state: 0 = off, 1 = on (auto-show before boot), 2 = context
+; (no auto-show; the info screen is reachable from the file context menu instead).
+; Listed in NUMERIC order, unlike kv_cover_size above: that one is reordered so the
+; "value not in the table -> fall back to the first row" sanitize lands on a sane
+; default, but here cfg_load clamps ShowGameInfo into 0..2, so every stored value is
+; always present in the table and that fallback is unreachable. With nothing to gain
+; from reordering, keep the shape of kv_onoff / kv_patch_hdrmode and let the scroll
+; order read Off -> On -> Context.
+kv_gameinfo_mode:
+.word $0000, !text_off : .byt ^text_off
+.word $0001, !text_on : .byt ^text_on
+.word $0002, !text_gameinfo_context : .byt ^text_gameinfo_context
+.word $ffff
+
+kv_rst_to_menu:
+.word $0000, !text_off : .byt ^text_off
+.word $0001, !text_on : .byt ^text_on
+.word $0002, !text_nav_folder : .byt ^text_nav_folder
+.word $0003, !text_nav_rom : .byt ^text_nav_rom
+.word $ffff
+
+kv_enabledisable:
+.word $0000, !text_enabled : .byt ^text_enabled
+.word $0001, !text_disabled : .byt ^text_disabled
+.word $ffff
+
+kv_yesno:
+.word $0000, !text_no : .byt ^text_no
+.word $0001, !text_yes : .byt ^text_yes
+.word $ffff
+
+kv_vmode:
+.word $0002, !text_auto : .byt ^text_auto
+kv_vmode_noauto:
+.word $0001, !text_50Hz : .byt ^text_50Hz
+.word $0000, !text_60Hz : .byt ^text_60Hz
+.word $ffff
+
+kv_cx4_speed:
+.word $0000, !text_normal : .byt ^text_normal
+.word $0001, !text_fast : .byt ^text_fast
+.word $ffff
+
+kv_gsu_speed:
+.word $0000, !text_normal : .byt ^text_normal
+.word $0001, !text_fast : .byt ^text_fast
+.word $ffff
+
+kv_sgb_clock:
+.word $0000, !text_sgb_clock1 : .byt ^text_sgb_clock1
+.word $0001, !text_sgb_clock2 : .byt ^text_sgb_clock2
+.word $ffff
+
+kv_screensaver_timeout:
+.word $0001, !text_1min : .byt ^text_1min
+.word $0002, !text_2min : .byt ^text_2min
+.word $0003, !text_3min : .byt ^text_3min
+.word $0004, !text_4min : .byt ^text_4min
+.word $0005, !text_5min : .byt ^text_5min
+.word $000a, !text_10min : .byt ^text_10min
+.word $000f, !text_15min : .byt ^text_15min
+.word $0014, !text_20min : .byt ^text_20min
+.word $001e, !text_30min : .byt ^text_30min
+.word $002d, !text_45min : .byt ^text_45min
+.word $003c, !text_60min : .byt ^text_60min
+.word $ffff
+
+kv_volume_boost:
+.word $0000, !text_off : .byt ^text_off
+.word $0001, !text_3_5db : .byt ^text_3_5db
+.word $0002, !text_6db : .byt ^text_6db
+.word $0003, !text_9_5db : .byt ^text_9_5db
+.word $0004, !text_12db : .byt ^text_12db
+.word $ffff
+
+kv_bright_limit:
+.word $0008, !text_minus7 : .byt ^text_minus7
+.word $0009, !text_minus6 : .byt ^text_minus6
+.word $000a, !text_minus5 : .byt ^text_minus5
+.word $000b, !text_minus4 : .byt ^text_minus4
+.word $000c, !text_minus3 : .byt ^text_minus3
+.word $000d, !text_minus2 : .byt ^text_minus2
+.word $000e, !text_minus1 : .byt ^text_minus1
+.word $000f, !text_off : .byt ^text_off
+.word $ffff
+
+kv_savestates:
+.word $0000, !text_off : .byt ^text_off
+.word $0001, !text_on : .byt ^text_on
+;.word $0001, !text_on_p1 : .byt ^text_on_p1
+;.word $0002, !text_on_p2 : .byt ^text_on_p2
+.word $ffff
+
+opt_0_to_30:
+.word $0000, $001E
+
+opt_1_to_2:
+.word $0001, $0002
+
+kv_led_bright:
+.word $0000, !text_off : .byt ^text_off
+.word $0001, !text_1 : .byt ^text_1
+.word $0002, !text_2 : .byt ^text_2
+.word $0003, !text_3 : .byt ^text_3
+.word $0004, !text_4 : .byt ^text_4
+.word $0005, !text_5 : .byt ^text_5
+.word $0006, !text_6 : .byt ^text_6
+.word $0007, !text_7 : .byt ^text_7
+.word $0008, !text_8 : .byt ^text_8
+.word $0009, !text_9 : .byt ^text_9
+.word $000a, !text_10 : .byt ^text_10
+.word $000b, !text_11 : .byt ^text_11
+.word $000c, !text_12 : .byt ^text_12
+.word $000d, !text_13 : .byt ^text_13
+.word $000e, !text_14 : .byt ^text_14
+.word $000f, !text_15_max : .byt ^text_15_max
+.word $ffff
+
+menu_enttab_test:
+; HEADER
+ .byt 1
+ .word !test_mtext_title
+ .byt  ^test_mtext_title
+; ENTRIES
+ .byt  MTYPE_VALUE
+ .word !test_mtext_entry_byte
+ .byt  ^test_mtext_entry_byte
+ .word !test_mtext_entry_byte_ptab
+ .byt  ^test_mtext_entry_byte_ptab
+ .byt  OPTTYPE_BYTE
+ .word $F000
+ .byt  $7F
+ .byt  MTYPE_VALUE
+ .word !test_mtext_entry_word
+ .byt  ^test_mtext_entry_word
+ .word !test_mtext_entry_word_ptab
+ .byt  ^test_mtext_entry_word_ptab
+ .byt  OPTTYPE_WORD
+ .word $F001
+ .byt  $7F
+ .byt  MTYPE_VALUE
+ .word !test_mtext_entry_string
+ .byt  ^test_mtext_entry_string
+ .word $0008
+ .byt  0
+ .byt  OPTTYPE_STRING
+ .word $F003
+ .byt  $7F
+ .byt  MTYPE_VALUE
+ .word !test_mtext_entry_kvbyte
+ .byt  ^test_mtext_entry_kvbyte
+ .word !test_mtext_entry_kvbyte_ptab
+ .byt  ^test_mtext_entry_kvbyte_ptab
+ .byt  OPTTYPE_KVBYTE
+ .word $F00B
+ .byt  $7F
+ .byt  MTYPE_VALUE
+ .word !test_mtext_entry_kvword
+ .byt  ^test_mtext_entry_kvword
+ .word !test_mtext_entry_kvword_ptab
+ .byt  ^test_mtext_entry_kvword_ptab
+ .byt  OPTTYPE_KVWORD
+ .word $F00C
+ .byt  $7F
+ .byt  MTYPE_VALUE
+ .word !test_mtext_entry_file
+ .byt  ^test_mtext_entry_file
+ .word !test_mtext_entry_file_path
+ .byt  ^test_mtext_entry_file_path
+ .byt  OPTTYPE_FILESEL
+ .word $F00E
+ .byt  $7F
+
+ .byt 0
+
+test_mtext_title              .byt "Test Menu", 0
+test_mtext_entry_byte         .byt "Byte Select", 0
+test_mtext_entry_word         .byt "Word Select", 0
+test_mtext_entry_string       .byt "String Select", 0
+test_mtext_entry_kvbyte       .byt "8bit Key-Value Select", 0
+test_mtext_entry_kvword       .byt "16bit Key-Value Select", 0
+test_mtext_entry_file         .byt "File Select", 0
+test_mtext_entry_byte_ptab    .word $000e, $00e9
+test_mtext_entry_word_ptab    .word $0052, $fecd
+test_mtext_entry_kvbyte_ptab  .word $0000, !text_on : .byt ^text_on
+                              .word $0003, !text_off : .byt ^text_off
+                              .word $0001, !text_yes : .byt ^text_yes
+                              .word $000e, !text_no : .byt ^text_no
+                              .word $0004, !text_fast : .byt ^text_fast
+                              .word $ffff
+
+test_mtext_entry_kvword_ptab  .word $10f0, !text_50Hz : .byt ^text_50Hz
+                              .word $20e3, !text_60Hz : .byt ^text_60Hz
+                              .word $0008, !text_normal : .byt ^text_normal
+                              .word $0133, !text_rtc : .byt ^text_rtc
+                              .word $010a, !text_auto : .byt ^text_auto
+                              .word $ffff
+
+test_mtext_entry_file_path    .byt TYPE_IPS : .word !rootdir : .byt ^rootdir

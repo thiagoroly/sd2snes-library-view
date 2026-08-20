@@ -1,0 +1,232 @@
+#ifndef _CFG_H
+#define _CFG_H
+
+#include <stdint.h>
+#include <stdbool.h>
+
+#define CFG_FILE ("/sd2snes/config.yml")
+#define LAST_FILE ((const uint8_t*)"/sd2snes/lastgame.cfg")
+#define FAVORITES_FILE     ((const uint8_t*)"/sd2snes/favorites.cfg")
+#define AUTOBOOT_FILE      ((const uint8_t*)"/sd2snes/autoboot.cfg")
+
+/* Per-list caps for the recent/favorite game lists (listed_game_cap() in cfg.c
+   picks one by filename).  MAX_LISTED_GAMES = max of the two: it sizes the shared
+   on-stack scratch buffers (fntmp[][256], write_indices[]) in cfg.c, and the SNES
+   SRAM mirror regions (LAST_GAME / FAVORITE_GAMES) must hold this many 256-byte
+   entries -- keep memmap.i65 in lockstep when raising it. */
+#define MAX_RECENT_GAMES    10
+#define MAX_FAVORITE_GAMES  20
+#define MAX_LISTED_GAMES    20
+
+#define CFG_VIDMODE_MENU                 ("VideoModeMenu")
+#define CFG_VIDMODE_GAME                 ("VideoModeGame")
+#define CFG_PAIR_MODE_ALLOWED            ("PairModeAllowed")
+#define CFG_BSX_USE_USERTIME             ("BSXUseUsertime")
+#define CFG_BSX_TIME                     ("BSXTime")
+#define CFG_R213F_OVERRIDE               ("R213fOverride")
+#define CFG_ENABLE_INGAME_HOOK           ("EnableIngameHook")
+#define CFG_ENABLE_INGAME_BUTTONS        ("EnableIngameButtons")
+#define CFG_ENABLE_HOOK_HOLDOFF          ("EnableHookHoldoff")
+#define CFG_ENABLE_SCREENSAVER           ("EnableScreensaver")
+#define CFG_SCREENSAVER_TIMEOUT          ("ScreensaverTimeout")
+#define CFG_SORT_DIRECTORIES             ("SortDirectories")
+#define CFG_HIDE_EXTENSIONS              ("HideExtensions")
+#define CFG_CX4_SPEED                    ("Cx4Speed")
+#define CFG_GSU_SPEED                    ("GSUSpeed")
+#define CFG_SKIN_NAME                    ("SkinName")
+#define CFG_CONTROL_TYPE                 ("ControlType")
+#define CFG_MSU_VOLUME_BOOST             ("MSUVolumeBoost")
+#define CFG_1CHIP_TRANSIENT_FIXES        ("1CHIPTransientFixes")
+#define CFG_BRIGHTNESS_LIMIT             ("BrightnessLimit")
+#define CFG_ENABLE_RST_TO_MENU           ("ShortReset2Menu")
+#define CFG_LED_BRIGHTNESS               ("LEDBrightness")
+#define CFG_ENABLE_CHEATS                ("EnableCheats")
+#define CFG_RESET_PATCH                  ("ResetPatch")
+#define CFG_ENABLE_INGAME_SAVESTATE      ("EnableIngameSavestate")
+#define CFG_LOADSTATE_DELAY              ("LoadstateDelay")
+#define CFG_ENABLE_SAVESTATE_SLOTS       ("EnableSavestateSlots")
+#define CFG_INGAME_BUTTONS_SAVE_STATE    ("IngameButtonsSaveState")
+#define CFG_INGAME_BUTTONS_LOAD_STATE    ("IngameButtonsLoadState")
+#define CFG_INGAME_BUTTONS_CHANGE_STATE  ("IngameButtonsChangeState")
+#define CFG_INGAME_BUTTONS_MENU          ("IngameButtonsMenu")
+// TODO #define CFG_INGAME_BUTTONS_SAVESTATES_EXCLUSIVE
+#define CFG_SGB_ENABLE_INGAME_HOOK       ("SGBEnableIngameHook")
+#define CFG_SGB_ENABLE_STATE             ("SGBEnableState")
+#define CFG_SGB_VOLUME_BOOST             ("SGBVolumeBoost")
+#define CFG_SGB_ENH_OVERRIDE             ("SGBEnhOverride")
+#define CFG_SGB_SPR_INCREASE             ("SGBSprIncrease")
+#define CFG_SGB_CLOCK_FIX                ("SGBClockFix")
+#define CFG_SGB_BIOS_VERSION             ("SGBBiosVersion")
+#define CFG_ENABLE_AUTOSAVE              ("EnableAutoSave")
+#define CFG_ENABLE_AUTOSAVE_MSU1         ("EnableMSU1AutoSave")
+#define CFG_SHOW_COVERS                  ("ShowCovers")
+#define CFG_LANGUAGE                     ("Language")
+#define CFG_PATCH_VERIFY_INTEGRITY       ("PatchVerifyIntegrity")
+#define CFG_ENABLE_MENU_MUSIC            ("EnableMenuMusic")
+#define CFG_COVERS_IN_LISTS              ("ShowCoversInLists")
+#define CFG_ENABLE_MENU_SFX              ("EnableMenuSFX")
+#define CFG_ENABLE_WIFI                  ("EnableWifi")
+#define CFG_MENU_MUSIC_FILE              ("MenuMusicFile")
+#define CFG_SORT_FAVORITES               ("SortFavorites")
+#define CFG_SHOW_GAME_INFO               ("ShowGameInfo")
+#define CFG_GAME_INFO_VIDEO              ("GameInfoVideo")
+#define CFG_GAME_INFO_MUSIC             ("GameInfoMusic")
+#define CFG_ENABLE_CHEAT_OVERLAY         ("EnableCheatOverlay")
+#define CFG_ENABLE_BPS_COPIER            ("EnableBpsCopier")
+#define CFG_CLEAR_PPU_ON_BOOT            ("ClearPpuOnBoot")
+#define CFG_BUS_COMPAT                   ("BusCompat")
+#define CFG_ENABLE_GAME_MANUAL           ("EnableGameManual")
+#define CFG_LIBRARY_GROUP_REGIONAL      ("LibraryGroupRegionalVariants")
+#define CFG_LIBRARY_REVISION_PREF       ("LibraryRevisionPreference")
+#define CFG_LIBRARY_REGION_PREF_1       ("LibraryRegionPriority1")
+#define CFG_LIBRARY_REGION_PREF_2       ("LibraryRegionPriority2")
+#define CFG_LIBRARY_REGION_PREF_3       ("LibraryRegionPriority3")
+#define CFG_LIBRARY_REGION_PREF_4       ("LibraryRegionPriority4")
+#define CFG_LIBRARY_SORT_FIELD_1          ("LibrarySortField1")
+#define CFG_LIBRARY_SORT_FIELD_2          ("LibrarySortField2")
+#define CFG_LIBRARY_SORT_FIELD_3          ("LibrarySortField3")
+#define CFG_LIBRARY_SORT_FIELD_4          ("LibrarySortField4")
+#define CFG_LIBRARY_SORT_FIELD_5          ("LibrarySortField5")
+#define CFG_LIBRARY_SORT_FIELD_6          ("LibrarySortField6")
+#define CFG_LIBRARY_SORT_DIR_1            ("LibrarySortDirection1")
+#define CFG_LIBRARY_SORT_DIR_2            ("LibrarySortDirection2")
+#define CFG_LIBRARY_SORT_DIR_3            ("LibrarySortDirection3")
+#define CFG_LIBRARY_SORT_DIR_4            ("LibrarySortDirection4")
+#define CFG_LIBRARY_SORT_DIR_5            ("LibrarySortDirection5")
+#define CFG_LIBRARY_SORT_DIR_6            ("LibrarySortDirection6")
+
+#define CFG_MENU_COMBO_MIN_BUTTONS       (3)
+
+typedef enum {
+  VIDMODE_60 = 0,
+  VIDMODE_50,
+  VIDMODE_AUTO
+} cfg_vidmode_t;
+
+typedef struct __attribute__ ((__packed__)) _cfg_block {
+  uint8_t  vidmode_menu;            /* menu video mode */
+  uint8_t  vidmode_game;            /* game video mode */
+  uint8_t  pair_mode_allowed;       /* use pair mode if available */
+  uint8_t  bsx_use_usertime;        /* use user defined time for BS */
+  uint8_t  bsx_time[12];            /* user setting for BS time (in S-RTC format)*/
+  uint8_t  r213f_override;          /* override register 213f bit 4 */
+  uint8_t  enable_ingame_hook;      /* enable hook routines */
+  uint8_t  enable_ingame_buttons;   /* enable in-game buttons in hook routines */
+  uint8_t  enable_hook_holdoff;     /* enable temp hook disable after reset */
+  uint8_t  enable_screensaver;      /* enable screen saver */
+  uint16_t screensaver_timeout;     /* screensaver activate timeout in frames */
+  uint8_t  sort_directories;        /* sort directories (slower) (default: on) */
+  uint8_t  hide_extensions;         /* hide file extensions (default: off) */
+  uint8_t  cx4_speed;               /* Cx4 speed (0: original, 1: no waitstates */
+  uint8_t  skin_name[128];          /* file name of selected skin */
+  uint8_t  control_type;            /* control type (0: A=OK, B=Cancel; 1: A=Cancel, B=OK) */
+  uint8_t  msu_volume_boost;        /* volume boost (0: none; 1=+3.5dB; 2=+6dB; 3=+9dB; 4=+12dB) */
+  uint8_t  onechip_transient_fixes; /* override register 2100 bits 3-0 */
+  uint8_t  brightness_limit;        /* limit brightness set by register 2100 */
+  uint8_t  gsu_speed;               /* GSU speed (0: original, 1: no waitstates */
+  uint8_t  reset_to_menu;           /* Go back to menu on short reset (0=off, 1=on, 2=folder, 3=rom) */
+  uint8_t  led_brightness;          /* LED brightness (0..15) */
+  uint8_t  enable_cheats;           /* initial cheat enable state */
+  uint8_t  reset_patch;             /* enable reset patch */
+  uint8_t  enable_ingame_savestate; /* enable in-game savestates */
+  uint8_t  loadstate_delay;         /* load state delay (frames) */
+  uint8_t  enable_savestate_slots;  /* enable savestate slots (select+dpad to change) */
+  uint16_t ingame_buttons_savestate; /* save state buttons */
+  uint16_t ingame_buttons_loadstate; /* load state buttons */
+  uint16_t ingame_buttons_changestate; /* change slot state buttons + dpad */
+  uint8_t  sgb_enable_ingame_hook;  /* SGB enable hook routines */
+  uint8_t  sgb_enable_state;        /* SGB enable save states if present */
+  uint8_t  sgb_volume_boost;        /* SGB volume boost (0: none; 1=+3.5dB; 2=+6dB; 3=+9dB; 4=+12dB) */
+  uint8_t  sgb_enh_override;        /* SGB override (disable) the SGB enhancements */
+  uint8_t  sgb_spr_increase;        /* SGB increase number of supported visible sprites */
+  uint8_t  sgb_clock_fix;           /* SGB timing/clock (true: original/sgb2, false: snes/sgb1) */
+  uint8_t  sgb_bios_version;        /* SGB bios firmware version (defined number loads: sgbX_boot.bin and sgbX_snes.bin) */
+  uint8_t  show_tribute;            /* reserved: keeps cfg_t aligned with the menu's CFG offset map (CFG_SHOW_TRIBUTE @ $B3) */
+  uint8_t  enable_autosave;         /* enable automatic saving when SRAM contents change */
+  uint8_t  enable_autosave_msu1;    /* enable opportunistic auto saving when SRAM contents change for MSU1 games */
+  uint8_t  show_covers;             /* per-ROM cover preview (Game.cov) in the browser (0: off, 1: large, 2: small) */
+  uint8_t  language;                /* menu/firmware language (0: English, 1: Portugues BR, 2: Spanish, 3: German, 4: French, 5: Italian) */
+  uint8_t  patch_verify_integrity;  /* CFG @ $B8: re-read+CRC the patched ROM after IPS/BPS (slow) */
+  uint8_t  enable_menu_music;       /* CFG @ $B9: play background menu music (bgm_name if it is an absolute path, else /sd2snes/menu.spc) */
+  uint8_t  covers_in_lists;         /* CFG @ $BA: also show covers in the Recent/Favorite lists (sub-option of show_covers) */
+  uint8_t  enable_menu_sfx;         /* CFG @ $BB: menu navigation sound effects (MSU-1 DAC, /sd2snes/sfx_*.pcm) */
+  uint8_t  bgm_name[128];           /* CFG @ $BC: full SD path of the chosen background-music .spc ("" = use /sd2snes/menu.spc fallback) */
+  uint8_t  sort_favorites;          /* CFG @ $13C: show the Favorites list alphabetically (display-only; the .cfg keeps recency order) */
+  uint8_t  enable_cheat_overlay;    /* CFG @ $13D: in-game menu (pause via the combo armed from ingame_buttons_menu below, default L+R+Y+Left, to toggle cheats live). This byte carries the user toggle only; the per-core gate is core_has_snapshot in savestate.c, which installs the handler carrying the probe. It runs on base, DSP1-4, SA-1, GSU, OBC1, S-DD1 and CX4 -- only SPC7110 and SGB still lack the machinery it reuses. */
+  uint8_t  show_game_info;          /* CFG @ $13E: pre-boot game info screen (cover/screenshot/metadata). 0 = off, 1 = on (auto-show before boot), 2 = context (no auto-show; the ROM's Y context menu gains a "Game info" entry instead). A ROM with no /sd2snes/info entry is NOT skipped: it still gets a filename title, "-" fields and its sibling .cov (gameinfo_load always reports OK on every config; GAMEINFO_STATUS_NONE is unreachable). */
+  uint8_t  enable_wifi;             /* CFG @ $13F: RESERVED WiFi companion master switch (0=off). No ESP link in this branch; placed here (NOT $BD: that overlapped bgm_name @ $BC) so the future Companion port has no cfg-offset drift. */
+  uint8_t  game_info_video;         /* CFG @ $140: play the animated .fmv clip on the game info screen (off -> static .gss snapshot) */
+  uint8_t  game_info_music;         /* CFG @ $141: play the clip's .pcm soundtrack (only while the .fmv clip is shown; requires game_info_video) */
+  uint8_t  enable_bps_copier;       /* CFG @ $142: apply BPS via the FPGA copier (fast) instead of byte-by-byte. Only LoROM/HiROM, no special chip, and output+source-backup fit below the menu; everything else falls back to byte-by-byte. Default ON (hardware-validated; the core probe falls back safely on cores without the copier). */
+  uint8_t  clear_ppu_on_boot;       /* CFG @ $143: zero VRAM/CGRAM/OAM right before booting a PATCHED ROM, so a romhack that draws its intro without initializing the PPU boots clean (no leftover menu tiles) on real hardware. Only fires when an IPS/BPS patch was applied this load (all launch paths); armed MCU-side via SRAM_PPU_CLEAR_GATE_ADDR. Default OFF. */
+  uint8_t  bus_compat;              /* CFG @ $144: bus-timing compat mode. ON restores the pre-1.11.1 (56dd166-reverted) pulse-end-strobe time sharing -> releases the cart databus EARLIER, avoiding bus contention on timing-sensitive 1-CHIP consoles (fixes games that hang or glitch there, e.g. DKC — the Nintendo-logo freeze is just the easiest repro; = v1.11.0 behavior). Default OFF (the wider window mrehkopf reverted TO, which most units need). Drives FPGA featurebits[13] via fpga_set_features. */
+  uint8_t  enable_game_manual;      /* CFG @ $145: in-game MANUAL tab. ON -> at game load manual_stage_meta probes /sd2snes/info/<C>/<stem>.man (same bucket as the game-info assets) and, if valid, the in-game viewer can page through it (staged a page at a time via SNES_CMD_MANUAL_S1PAGE / SNES_CMD_MANUAL_ZPAGE). Default ON; off -> the tab shows "not found". */
+  uint8_t  enable_sram_slots;       /* CFG @ $146: multi-slot battery SRAM -- ALWAYS ON since 2.15 (the EnableSramSlots YAML flag and menu toggle were retired; the byte stays at $146 for CFG offset stability and is forced to 1). The in-game SAVES tab selects an active slot (deferred: applies on the next game load), saves route to <stem>.srm (slot 1) / <stem>.0N.srm (slots 2-4) via the /sd2snes/saves/<stem>.slot sidecar. The live session slot is IMMUTABLE (set once at game load) so an in-game switch can never misroute an autosave. */
+  uint16_t ingame_buttons_menu;     /* CFG @ $147: pad combo that opens the in-game menu. Default $4230 =
+     L+R+Y+Left. YAML only (no menu entry); the UI strings keep showing the default. Sanitised by
+     cfg_check_menu_combo() in cfg.c -- a 0 mask would match every mid-frame IRQ. Armed at game load by
+     cheat_program(), not savestate_set_inputs() (that one skips overlay-only mode). */
+  uint8_t  library_group_regional;  /* CFG @ $149: collapse GameDB regional releases into one logical game. */
+  uint8_t  library_revision_pref;   /* CFG @ $14A: 0 latest normal revision, 1 original/Rev 0. */
+  uint8_t  library_region_pref[4];  /* CFG @ $14B..$14E: explicit leading precedence; 0=U,1=J,2=E,3=W. Other GameDB buckets follow deterministically. */
+  uint8_t  library_sort_field[6];   /* CFG @ $14F..$154: 0 none, 1 name, 2 genre, 3 year, 4 developer, 5 players, 6 special chip. */
+  uint8_t  library_sort_dir[6];     /* CFG @ $155..$15A: 0 ascending, 1 descending. */
+} cfg_t;
+
+int cfg_save(void);
+int cfg_load(void);
+
+int cfg_validity_check_listed_games(const uint8_t *listfilename);
+int cfg_add_listed_game(const uint8_t *listfilename, uint8_t *fn, bool evict_oldest);
+int cfg_add_listed_game_patched(const uint8_t *listfilename, uint8_t *fn, const char *patch_basename, bool evict_oldest);
+int cfg_remove_listed_game(const uint8_t *listfilename, uint8_t index_to_remove);
+/* Map an on-screen list index back to the favorites.cfg file index.  Favorites are
+   sorted at display time only (the file keeps insertion order, so the toggle is
+   reversible); cfg_dump_listed_games_for_snes records the permutation so by-index
+   ops resolve the entry the user sees.  Identity for recents / when sort is off. */
+uint8_t listed_game_resolve_index(const uint8_t *listfile, uint8_t menu_idx);
+int cfg_get_listed_game(const uint8_t *listfilename, uint8_t *fn, uint8_t index);
+int cfg_get_listed_game_raw(const uint8_t *listfilename, uint8_t *fn, uint8_t index);
+int cfg_parse_patch_entry(char *entry, char *patchpath, int size);
+uint8_t cfg_dump_listed_games_for_snes(const uint8_t *listfilename, uint32_t address, uint8_t write_lastdir);
+
+uint8_t cfg_is_autoboot_enabled(void);
+int cfg_get_autoboot_rom(uint8_t *fn);
+int cfg_set_autoboot_rom(const uint8_t *fn);
+int cfg_clr_autoboot_rom(void);
+
+void cfg_load_to_menu(void);
+void cfg_get_from_menu(void);
+
+void cfg_set_vidmode_menu(cfg_vidmode_t vidmode);
+cfg_vidmode_t cfg_get_vidmode_menu(void);
+
+void cfg_set_vidmode_game(cfg_vidmode_t vidmode);
+cfg_vidmode_t cfg_get_vidmode_game(void);
+
+void cfg_set_num_recent_games(uint8_t);
+uint8_t cfg_get_num_recent_games(void);
+
+void cfg_set_pair_mode_allowed(uint8_t);
+uint8_t cfg_is_pair_mode_allowed(void);
+
+void cfg_set_r213f_override(uint8_t);
+uint8_t cfg_is_r213f_override_enabled(void);
+
+void cfg_set_onechip_transient_fixes(uint8_t);
+uint8_t cfg_is_onechip_transient_fixes(void);
+
+void cfg_set_brightness_limit(uint8_t);
+uint8_t cfg_get_brightness_limit(void);
+
+void cfg_set_reset_to_menu(uint8_t);
+uint8_t cfg_is_reset_to_menu(void);
+
+void cfg_buttons_bits2string(uint16_t bits, char *out);
+uint16_t cfg_buttons_string2bits(char *str);
+
+uint8_t cfg_is_msu1_autosave_enabled(void);
+
+int cfg_get_stringvalue(const char *key, char *target, size_t count);
+
+#endif

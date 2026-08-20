@@ -1,0 +1,2475 @@
+.link page $c0
+
+#include "memmap.i65"
+#include "dma.i65"
+#include "stack.i65"
+
+#define MENU_NUM_DATA_TYPES $07
+
+; ---- description box (mdesc_* of the selected menu item) ----
+; The box hugs the text: width = longest wrapped line + 4, aligned under the menu
+; (desc_box_x = menu window_x), wrapped at desc_iw = DESC_RIGHT - x - 3.
+#define DESC_RIGHT        $3d       ; rightmost usable column (61, edge of greyed area)
+#define DESC_TOPROW       $09       ; first usable row (just below the header)
+#define DESC_BOTROW       $1a       ; last usable row (26, above the blank row + status bar/clock)
+#define MAX_DESC_LINES    $06       ; cap on description lines (and box height)
+
+mainmenu:
+  sep #$20 : .as
+  rep #$10 : .xl
+  lda #$02
+  sta window_x
+  lda #$09
+  sta window_y
+  lda #60
+  sta window_w
+  lda #18
+  sta window_h
+  jsr push_window
+  jsr window_greyout
+  lda #$01
+  sta mainmenu_active
+  stz egg_shown
+mainmenu_reshow:
+  sep #$20 : .as
+  stz mainmenu_relang        ; cleared each pass; set by show_menu on a language change
+  lda #$06
+  sta window_x
+  lda #$0b
+  sta window_y
+  phb
+    lda #^menu_enttab_mm
+    pha
+    plb
+    ldx #!menu_enttab_mm
+    jsr show_menu
+  plb
+  lda mainmenu_relang        ; language switched -> reopen the menu fresh (new widths)
+  beq +
+  jsr filesel_statusbar      ; refresh the (visible, un-greyed) browser statusbar now,
+  bra mainmenu_reshow        ; so it follows the new language together with the menu
++ stz mainmenu_active
+  jsr pop_window
+  rts
+
+filesel_contextmenu_file:
+  sep #$20 : .as
+  rep #$10 : .xl
+  lda #$02
+  sta window_x
+  lda #$09
+  sta window_y
+  lda #60
+  sta window_w
+  lda #18
+  sta window_h
+  jsr push_window
+  jsr window_greyout
+  lda #$06
+  sta window_x
+  lda #$0b
+  sta window_y
+; ShowGameInfo == 2 (context) picks the $C1 table variant that carries the "Game info"
+; row; every other mode keeps the plain $C0 table, so the row is absent rather than greyed.
+  lda @CFG_SHOW_GAME_INFO
+  cmp #$02
+  beq fcf_gi_table
+  lda #^menu_enttab_filesel_context_file
+  ldx #!menu_enttab_filesel_context_file
+  bra fcf_show
+fcf_gi_table:
+  lda #^menu_enttab_filesel_context_file_gi
+  ldx #!menu_enttab_filesel_context_file_gi
+fcf_show:
+  phb                        ; A = table bank, X = table offset (show_menu takes the bank
+    pha                      ; from the DBR it is called with: `phb : pla : sta w_menu_bank`)
+    plb
+    jsr show_menu
+  plb
+  jsr pop_window
+  rts
+
+filesel_contextmenu_spc:
+  sep #$20 : .as
+  rep #$10 : .xl
+  lda #$02
+  sta window_x
+  lda #$09
+  sta window_y
+  lda #60
+  sta window_w
+  lda #18
+  sta window_h
+  jsr push_window
+  jsr window_greyout
+  lda #$06
+  sta window_x
+  lda #$0b
+  sta window_y
+  phb
+    lda #^menu_enttab_filesel_context_spc
+    pha
+    plb
+    ldx #!menu_enttab_filesel_context_spc
+    jsr show_menu
+  plb
+  jsr pop_window
+  rts
+
+filesel_contextmenu_skin:
+  sep #$20 : .as
+  rep #$10 : .xl
+  lda #$02
+  sta window_x
+  lda #$09
+  sta window_y
+  lda #60
+  sta window_w
+  lda #18
+  sta window_h
+  jsr push_window
+  jsr window_greyout
+  lda #$06
+  sta window_x
+  lda #$0b
+  sta window_y
+  phb
+    lda #^menu_enttab_filesel_context_skin
+    pha
+    plb
+    ldx #!menu_enttab_filesel_context_skin
+    jsr show_menu
+  plb
+  jsr pop_window
+  rts
+
+filesel_favorites_contextmenu:
+  sep #$20 : .as
+  rep #$10 : .xl
+  lda #$02
+  sta window_x
+  lda #$09
+  sta window_y
+  lda #60
+  sta window_w
+  lda #18
+  sta window_h
+  jsr push_window
+  jsr window_greyout
+  lda #$06
+  sta window_x
+  lda #$0b
+  sta window_y
+; ShowGameInfo == 2 (context) picks the $C1 table variant that carries the "Game info"
+; row; every other mode keeps the plain $C0 table, so the row is absent rather than greyed.
+  lda @CFG_SHOW_GAME_INFO
+  cmp #$02
+  beq ffc_gi_table
+  lda #^menu_enttab_filesel_favorites_context
+  ldx #!menu_enttab_filesel_favorites_context
+  bra ffc_show
+ffc_gi_table:
+  lda #^menu_enttab_filesel_favorites_context_gi
+  ldx #!menu_enttab_filesel_favorites_context_gi
+ffc_show:
+  phb                        ; A = table bank, X = table offset (show_menu takes the bank
+    pha                      ; from the DBR it is called with: `phb : pla : sta w_menu_bank`)
+    plb
+    jsr show_menu
+  plb
+  jsr pop_window
+  rts
+
+filesel_recent_contextmenu:
+  sep #$20 : .as
+  rep #$10 : .xl
+  lda #$02
+  sta window_x
+  lda #$09
+  sta window_y
+  lda #60
+  sta window_w
+  lda #18
+  sta window_h
+  jsr push_window
+  jsr window_greyout
+  lda #$06
+  sta window_x
+  lda #$0b
+  sta window_y
+; ShowGameInfo == 2 (context) picks the $C1 table variant that carries the "Game info"
+; row; every other mode keeps the plain $C0 table, so the row is absent rather than greyed.
+  lda @CFG_SHOW_GAME_INFO
+  cmp #$02
+  beq frc_gi_table
+  lda #^menu_enttab_recent_context
+  ldx #!menu_enttab_recent_context
+  bra frc_show
+frc_gi_table:
+  lda #^menu_enttab_recent_context_gi
+  ldx #!menu_enttab_recent_context_gi
+frc_show:
+  phb                        ; A = table bank, X = table offset (show_menu takes the bank
+    pha                      ; from the DBR it is called with: `phb : pla : sta w_menu_bank`)
+    plb
+    jsr show_menu
+  plb
+  jsr pop_window
+  rts
+
+; menu_select:
+; helper routine to select a list entry
+; window and list items must be printed in advance
+; used variables:
+;
+; window_x, window_y, window_w, window_h: for select bar setup
+; listsel_max: number of list entries to select from
+; listsel_step: spacing between list entries (y text lines)
+; listsel_pickbutton: if 00, only allow button A to select an item,
+;                     if 01, allow button A and Y to select an item
+;
+; return value: index of selected item in A,
+;               or #$FF if no item was selected
+;               listsel_pickbutton = 00 if button A was used,
+;               listsel_pickbutton = 01 if button Y was used,
+;               listsel_pickbutton = FF if button B (cancel) was used
+menu_select:
+  php
+  sep #$20 : rep #$10 : .as : .xl
+  stz listsel_sel
+  lda #$00                   ; fork: menu_select (init) is used by non-scrolling lists (patch) ->
+  sta menu_scroll_active     ; keep the original no-scroll behaviour (no viewport, no scrollbar)
+  bra +
+menu_select_noinit:
+  php
+  sep #$20 : rep #$10 : .as : .xl
++
+  lda window_x
+  inc
+  inc
+  sta bar_xl
+  lda window_w
+  sec
+  sbc #$04
+  sta bar_wl
+  jsr menu_select_barpos     ; fork: bar_yl = window_y + (listsel_sel - menu_top)*step (menu_top=0 when not scrolling)
+
+menu_select_loop1
+  lda isr_done
+  beq menu_select_loop1
+  stz isr_done
+  jsr printtime
+  jsr read_pad
+  lda listcover_active       ; Recent/Favorite cover-on-highlight (no-op elsewhere)
+  beq mslc_skip
+  jsr listcover_update
+mslc_skip:
+  lda mainmenu_active
+  beq menu_select_no_egg
+  lda egg_shown
+  bne menu_select_no_egg
+  lda pad_select
+  beq menu_select_no_egg
+  rep #$20 : .al
+  lda @$004218
+  and #$0420
+  cmp #$0420
+  sep #$20 : .as
+  bne menu_select_no_egg
+  lda #$01
+  sta egg_shown
+  jsr show_easter_egg
+menu_select_no_egg
+  lda pad_up
+  bne menu_select_up
+  lda pad_down
+  bne menu_select_down
+  lda pad_a
+  bne menu_select_button_a
+  lda pad_y
+  bne menu_select_button_y
+  lda pad_b
+  bne menu_select_button_b
+  bra menu_select_loop1
+menu_select_up
+  lda listsel_sel
+  beq menu_select_loop1
+  jsr snd_fx_cursor          ; (A/X/Y preserved)
+  dec listsel_sel
+  lda menu_scroll_active     ; fork: scrolling viewport?
+  beq msel_up_barmove        ; no -> plain bar move (original behaviour)
+  lda listsel_sel
+  cmp menu_top
+  bcs msel_up_barmove        ; selection still within the viewport -> just move the bar
+  dec menu_top               ; scrolled above the top row -> move the viewport up + repaint
+  jsr show_menu_scroll_repaint
+  jsr menu_select_barpos
+  jsr menu_desc_redraw
+  bra menu_select_loop1
+msel_up_barmove:
+  lda bar_yl
+  sec
+  sbc listsel_step
+  sta bar_yl
+  jsr menu_desc_redraw       ; update the description (self-gated; no-op off-menu)
+  bra menu_select_loop1
+menu_select_down
+  lda listsel_sel
+  inc
+  cmp listsel_max
+  beq menu_select_loop1
+  jsr snd_fx_cursor          ; (A/X/Y preserved)
+  inc listsel_sel
+  lda menu_scroll_active     ; fork: scrolling viewport?
+  beq msel_dn_barmove        ; no -> plain bar move (original behaviour)
+  lda listsel_sel
+  sec
+  sbc menu_top
+  cmp menu_vis
+  bcc msel_dn_barmove        ; selection still within the viewport -> just move the bar
+  inc menu_top               ; scrolled past the bottom row -> move the viewport down + repaint
+  jsr show_menu_scroll_repaint
+  jsr menu_select_barpos
+  jsr menu_desc_redraw
+  bra menu_select_loop1
+msel_dn_barmove:
+  lda bar_yl
+  clc
+  adc listsel_step
+  sta bar_yl
+  jsr menu_desc_redraw       ; update the description (self-gated; no-op off-menu)
+  bra menu_select_loop1
+menu_select_button_a ; always allow button a
+  jsr snd_fx_confirm
+  lda #$00
+  sta listsel_pickbutton
+  lda listsel_sel
+  bra menu_select_exit
+menu_select_button_y ; check if we should allow button y
+  lda listsel_pickbutton
+  cmp #$01
+  bne menu_select_loop1
+  jsr snd_fx_confirm
+  lda #$01
+  sta listsel_pickbutton
+  lda listsel_sel
+  bra menu_select_exit
+menu_select_button_b ; cancel
+  jsr snd_fx_back
+  lda #$ff
+  sta listsel_pickbutton
+menu_select_exit
+  plp
+  rts
+
+; ------------------------------------------------------------------
+; fork: menu_select_barpos -- bar_yl = window_y + (listsel_sel - top)*listsel_step,
+; where top = menu_top when the scrolling viewport is active (menu_scroll_active) and
+; 0 otherwise (making it byte-identical to the original bar_yl formula for the
+; non-scrolling lists: recents and the patch/preset selectors). Called at the start of
+; menu_select_noinit and after each viewport scroll. Uses the HW multiplier
+; ($211b/$2134), so DB must map $2000-$5FFF to registers -- already required by every
+; menu_select_noinit caller. Entry .as; preserves P; clobbers A (dead after).
+; ------------------------------------------------------------------
+menu_select_barpos:
+  php
+  sep #$20 : .as
+  lda menu_scroll_active
+  beq msbp_plain
+  lda listsel_sel            ; scrolling -> on-screen row = selection - viewport top
+  sec
+  sbc menu_top
+  bra msbp_mul
+msbp_plain:
+  lda listsel_sel            ; not scrolling -> selection maps straight to a row
+msbp_mul:
+  sta $211b
+  stz $211b
+  lda listsel_step
+  sta $211c
+  lda window_y
+  clc
+  adc $2134
+  sta bar_yl
+  plp
+  rts
+
+
+;==================================================================
+; Description box: show the mdesc_* of the currently selected item
+; in a borderless-title window one row below the menu window. The
+; box auto-sizes to the word-wrapped text and is clamped to the
+; space left below the menu (truncated with an ellipsis if needed).
+;
+; Lifecycle is tied LIFO around the menu window (its own push/pop):
+;   show_menu: draw_window(menu) -> menu_desc_setup (push+draw)
+;   Up/Down  : menu_desc_redraw  (pop -> push+draw)   [gated]
+;   A->child : menu_desc_erase (pop) ... child ... menu_desc_setup
+;   B (exit) : menu_desc_erase (pop) -> pop_window(menu)
+; menu_desc_on is 0 for callers of menu_select that do NOT go through
+; show_menu (file browser, patch selector) -> they never draw a box.
+;==================================================================
+
+;------------------------------------------------------------------
+; menu_desc_setup: X = menu struct addr, A = menu struct bank (8-bit).
+; Remember the menu base, compute the box geometry from the current
+; menu window (window_y/window_h), set menu_desc_on and draw the box
+; for the current selection. Entry .as/.xl. (A/X/Y not preserved; the
+; menu loop reloads them. DP unchanged: menu_desc_draw saves/restores.)
+;------------------------------------------------------------------
+menu_desc_setup:
+  php
+  sta @desc_menu_ptr+2        ; bank (DBR low-RAM mirror -> WRAM)
+  phx
+  rep #$20 : .al
+  pla                        ; X (addr)
+  sta @desc_menu_ptr
+  sep #$20 : .as
+  jsr menu_desc_compute      ; -> desc_box_y, desc_lmax, menu_desc_on
+  lda @menu_desc_on
+  bne +
+  stz !menu_desc_shown       ; no room -> nothing on screen / pushed
+  plp
+  rts
++ jsr menu_desc_draw
+  plp
+  rts
+
+;------------------------------------------------------------------
+; menu_desc_compute: measure the menu window and the free rows above/below it.
+; Sets desc_box_x, desc_iw, desc_menu_top/bot, desc_avail_above/below, desc_lmax
+; and menu_desc_on (0 when neither side has >= 3 rows). The actual top row is chosen
+; later in menu_desc_draw (below if the box fits, else above). Entry/exit .as.
+;------------------------------------------------------------------
+menu_desc_compute:
+  php
+  sep #$20 : .as
+  lda @window_x              ; align the box under the menu
+  sta @desc_box_x
+  lda #DESC_RIGHT            ; interior wrap width for this x position
+  sec
+  sbc @window_x
+  sec
+  sbc #$03
+  sta @desc_iw
+  stz !desc_iw+1
+; menu top / bottom rows
+  lda @window_y
+  sta @desc_menu_top
+  clc
+  adc @window_h
+  dec                        ; menu_bottom = window_y + window_h - 1
+  sta @desc_menu_bot
+; rows free below (menu_bot+1 .. DESC_BOTROW) and above (DESC_TOPROW .. menu_top-1)
+  lda #DESC_BOTROW
+  sec
+  sbc @desc_menu_bot         ; DESC_BOTROW - menu_bot
+  bcs +
+  lda #$00                   ; menu past the bottom -> none below
++ sta @desc_avail_below
+  lda @desc_menu_top
+  sec
+  sbc #DESC_TOPROW           ; menu_top - DESC_TOPROW
+  bcs +
+  lda #$00
++ sta @desc_avail_above
+; lmax = max(below, above) - 2 ; menu_desc_on if that max >= 3
+  lda @desc_avail_below
+  cmp @desc_avail_above
+  bcs +
+  lda @desc_avail_above
++ cmp #$03
+  bcc mdc_off
+  sec
+  sbc #$02
+  cmp #MAX_DESC_LINES+1
+  bcc +
+  lda #MAX_DESC_LINES        ; clamp
++ sta @desc_lmax
+  lda #$01
+  sta @menu_desc_on
+  plp
+  rts
+mdc_off:
+  stz !menu_desc_on
+  plp
+  rts
+
+;------------------------------------------------------------------
+; menu_desc_erase: remove the description box (restore the greyed
+; backdrop). Preserves A (the selection result at the choke point)
+; and all other state.
+;------------------------------------------------------------------
+menu_desc_erase:
+  php
+  sep #$20 : .as
+  pha
+  lda @menu_desc_shown
+  beq mde_done
+  lda @listsel_sel           ; pop_window restores list state from the popped
+  pha                        ; element; preserve the live selection across the
+  lda @listsel_step          ; backdrop-only pop of the description box
+  pha
+  lda @listsel_max
+  pha
+  lda @desc_box_h            ; pop_window uses the global window_h as its BG1 row
+  sta @window_h              ; counter -> match the popped box height (not the menu's)
+  jsr pop_window
+  pla
+  sta @listsel_max
+  pla
+  sta @listsel_step
+  pla
+  sta @listsel_sel
+  stz !menu_desc_shown
+mde_done:
+  pla
+  plp
+  rts
+
+;------------------------------------------------------------------
+; menu_desc_redraw: erase + draw, for an in-loop selection change.
+; Self-gated on menu_desc_on (0 for non-menu lists -> no-op). Preserves
+; P; clobbers A/X/Y (the menu loop reloads them).
+;------------------------------------------------------------------
+menu_desc_redraw:
+  php
+  sep #$20 : .as
+  lda @menu_desc_on
+  beq mdr_skip
+  jsr menu_desc_erase
+  jsr menu_desc_draw
+mdr_skip:
+  plp
+  rts
+
+;------------------------------------------------------------------
+; menu_desc_draw: draw the box for the current selection (listsel_sel)
+; using the menu base in desc_menu_ptr. Reads the mdesc long pointer
+; at offset listsel_sel*MENU_ENTRY_SIZE + 15 (header 4 + desc +11).
+; A null pointer -> no box. Preserves P and DP; sets DP=0 internally.
+;------------------------------------------------------------------
+menu_desc_draw:
+  php
+  phd
+  sep #$20 : .as
+  lda @menu_desc_on
+  bne +
+  pld
+  plp
+  rts
++ rep #$30 : .al : .xl
+  pea $0000
+  pld                        ; DP=0 for [desc_ptr]/[desc_menu_ptr]
+; --- locate the mdesc long pointer for the selected entry ---
+  sep #$20 : .as
+  lda @listsel_sel
+  sta $211b
+  stz $211b
+  lda #MENU_ENTRY_SIZE
+  sta $211c
+  rep #$20 : .al
+  lda $2134                  ; listsel_sel * MENU_ENTRY_SIZE
+  clc
+  adc #$000f                 ; + 15 -> desc field of that entry
+  tay
+  lda [desc_menu_ptr],y      ; mdesc address
+  sta @print_src
+  bne mdd_have
+; null pointer -> no description for this item
+  sep #$20 : .as
+  stz !menu_desc_shown
+  jmp mdd_exit
+mdd_have:
+  iny
+  iny
+  sep #$20 : .as
+  lda [desc_menu_ptr],y      ; mdesc bank
+  sta @print_bank
+  jsr resolve_str            ; localize -- mdesc_* are per-language dispatch tables in $C1; this resolve is load-bearing
+  rep #$20 : .al
+  lda @print_src
+  sta @desc_ptr
+  sep #$20 : .as
+  lda @print_bank
+  sta @desc_ptr+2
+; --- word-wrap into the line table (single pass) ---
+  stz !nlines
+  stz !desc_trunc
+  rep #$20 : .al
+  stz !dl_idx
+  stz !desc_maxllen          ; track the longest line -> box hugs the text
+mdd_wrap:
+  sep #$20 : .as
+  lda @nlines
+  cmp @desc_lmax
+  bcs mdd_wrap_cap           ; reached the line cap
+  rep #$30 : .al : .xl
+  jsr desc_next_line         ; -> dl_start, dl_llen, dl_idx, dl_eos
+  sep #$20 : .as
+  lda @nlines
+  rep #$30 : .al : .xl
+  and #$00ff
+  asl
+  tax
+  lda @dl_start
+  sta @desc_ln_start,x
+  lda @dl_llen
+  sta @desc_ln_len,x
+  cmp @desc_maxllen          ; keep the longest line (A still = dl_llen)
+  bcc mdw_skipmax
+  sta @desc_maxllen
+mdw_skipmax:
+  sep #$20 : .as
+  inc !nlines
+  rep #$20 : .al
+  lda @dl_eos
+  beq mdd_wrap               ; more text -> next line
+  bra mdd_wrap_done          ; end of string
+mdd_wrap_cap:
+  rep #$20 : .al
+  lda @dl_eos                ; did the last stored line end the string?
+  bne mdd_wrap_done
+  sep #$20 : .as
+  lda #$01
+  sta @desc_trunc            ; more text remains -> truncate last line
+mdd_wrap_done:
+  sep #$20 : .as
+; box height = wrapped lines + 2 borders
+  lda @nlines
+  clc
+  adc #$02
+  sta @desc_box_h
+; --- choose vertical placement: below the menu if it fits, else above it ---
+  cmp @desc_avail_below      ; box_h <= rows free below ?
+  beq mdd_below
+  bcc mdd_below
+; place ABOVE (box_h <= avail_above guaranteed: lmax capped to max(above,below))
+  lda @desc_avail_above
+  cmp @desc_box_h
+  beq mdd_above_nogap        ; exact fit -> no gap row
+  lda @desc_menu_top         ; with a 1-row gap above the menu
+  sec
+  sbc @desc_box_h
+  dec
+  bra mdd_yset
+mdd_above_nogap:
+  lda @desc_menu_top
+  sec
+  sbc @desc_box_h
+  bra mdd_yset
+mdd_below:
+  lda @desc_avail_below
+  cmp @desc_box_h
+  beq mdd_below_nogap        ; exact fit -> no gap row
+  lda @desc_menu_bot         ; with a 1-row gap below the menu
+  clc
+  adc #$02
+  bra mdd_yset
+mdd_below_nogap:
+  lda @desc_menu_bot
+  inc
+mdd_yset:
+  sta @desc_box_y
+; --- save the menu geometry, set the description box geometry ---
+  lda @window_x
+  sta @desc_save_xy
+  lda @window_y
+  sta @desc_save_xy+1
+  lda @window_w
+  sta @desc_save_wh
+  lda @window_h
+  sta @desc_save_wh+1
+  lda @desc_box_x            ; align under the menu
+  sta @window_x
+  lda @desc_box_y
+  sta @window_y
+  lda @desc_maxllen          ; width hugs the longest line (+ 2 borders + 2 pad)
+  clc
+  adc #$04
+  sta @window_w
+  lda @desc_box_h            ; box height (lines + 2 borders)
+  sta @window_h
+  lda #^text_empty           ; empty title -> plain box
+  sta @window_tbank
+  rep #$20 : .al
+  lda #!text_empty
+  sta @window_taddr
+  sep #$20 : .as
+  jsr push_window            ; save the backdrop under the box footprint
+  jsr draw_window
+  jsr window_greyout         ; recolor the box to the dimmed palette (border + bg)
+; --- render the wrapped lines ---
+  stz !desc_li
+mdd_render:
+  lda @desc_li
+  cmp @nlines
+  bcs mdd_render_done
+  rep #$30 : .al : .xl
+  lda @desc_li
+  and #$00ff
+  asl
+  tax
+  lda @desc_ln_start,x
+  sta @dl_start
+  lda @desc_ln_len,x
+  sta @dl_llen
+  sep #$20 : .as
+  lda @desc_li
+  inc
+  cmp @nlines                ; last line?
+  bne mdd_render_plain
+  lda @desc_trunc
+  beq mdd_render_plain
+  jsr desc_render_trunc
+  bra mdd_render_next
+mdd_render_plain:
+  jsr desc_render_line
+mdd_render_next:
+  sep #$20 : .as
+  inc !desc_li
+  bra mdd_render
+mdd_render_done:
+; --- restore the menu geometry ---
+  sep #$20 : .as
+  lda @desc_save_xy
+  sta @window_x
+  lda @desc_save_xy+1
+  sta @window_y
+  lda @desc_save_wh
+  sta @window_w
+  lda @desc_save_wh+1
+  sta @window_h
+  lda #$01
+  sta @menu_desc_shown
+mdd_exit:
+  pld                        ; restore caller DP
+  plp
+  rts
+
+;------------------------------------------------------------------
+; desc_next_line: scan one wrapped line starting at dl_idx using the
+; string at [desc_ptr]. Width = DESC_IW. Greedy break on space; a word
+; longer than the width is hard-broken. Entry/exit .al/.xl, DP=0.
+; out: dl_start, dl_llen, dl_idx (next start), dl_eos (1 at end).
+;------------------------------------------------------------------
+desc_next_line:
+  .al : .xl                  ; caller enters in 16-bit A/X/Y (no rep emitted)
+  lda @dl_idx
+  sta @dl_start
+  tay                        ; Y = read index
+  ldx #$0000                 ; X = chars on this line
+  lda #$ffff
+  sta @dl_lastsp             ; no space seen yet
+dnl_loop:
+  sep #$20 : .as
+  lda [desc_ptr],y
+  rep #$20 : .al
+  and #$00ff
+  cmp #$0002
+  bcc dnl_eos                ; char < 2 -> end of string
+  cpx !desc_iw
+  bcs dnl_full               ; line already full -> must break here
+  cmp #$0020
+  bne +
+  sty !dl_lastsp             ; remember this space
++ inx
+  iny
+  bra dnl_loop
+dnl_full:
+  cmp #$0020
+  bne dnl_full_nospace
+; boundary char is a space -> clean break of exactly DESC_IW chars
+  tya
+  sec
+  sbc @dl_start
+  sta @dl_llen
+  iny                        ; skip the space
+  sty !dl_idx
+  stz !dl_eos
+  rts
+dnl_full_nospace:
+  lda @dl_lastsp
+  cmp #$ffff
+  beq dnl_hard
+  sec
+  sbc @dl_start
+  sta @dl_llen               ; break at the last space
+  lda @dl_lastsp
+  inc
+  sta @dl_idx
+  stz !dl_eos
+  rts
+dnl_hard:
+  lda @desc_iw
+  sta @dl_llen               ; hard break at the width
+  lda @dl_start
+  clc
+  adc @desc_iw
+  sta @dl_idx
+  stz !dl_eos
+  rts
+dnl_eos:
+  tya
+  sec
+  sbc @dl_start
+  sta @dl_llen
+  sty !dl_idx
+  lda #$0001
+  sta @dl_eos
+  rts
+
+;------------------------------------------------------------------
+; desc_render_line: hiprint the substring dl_start..+dl_llen of the
+; description on row desc_box_y+1+desc_li. Entry .as, DP=0.
+;------------------------------------------------------------------
+desc_render_line:
+  rep #$20 : .al
+  lda @desc_ptr
+  clc
+  adc @dl_start
+  sta @print_src
+  sep #$20 : .as
+  lda @desc_ptr+2
+  sta @print_bank
+  lda @desc_box_x            ; text starts at box left + 2 (border + pad)
+  clc
+  adc #$02
+  sta @print_x
+  stz !print_x+1
+  lda @desc_box_y
+  clc
+  adc #$01
+  adc @desc_li
+  sta @print_y
+  stz !print_y+1
+  rep #$20 : .al
+  lda @dl_llen
+  sta @print_count
+  stz !print_pal
+  sep #$20 : .as
+  jsr hiprint
+  rts
+
+;------------------------------------------------------------------
+; desc_render_trunc: build "<first chars>" + ellipse into stringbuf
+; and hiprint it on the last line. Entry .as, DP=0.
+;------------------------------------------------------------------
+desc_render_trunc:
+  rep #$30 : .al : .xl
+  lda @desc_maxllen          ; cap = box interior - 2 (room for the ellipsis)
+  sec
+  sbc #$0002
+  sta @dl_lastsp
+  lda @dl_llen
+  cmp @dl_lastsp
+  bcc mdrt_ncap              ; dl_llen < cap -> keep it
+  lda @dl_lastsp             ; else clamp to cap
+mdrt_ncap:
+  sta @dl_lastsp             ; n = capped length (reuse as counter)
+  ldy !dl_start
+  ldx #$0000
+mdrt_copy:
+  lda @dl_lastsp
+  beq mdrt_copydone
+  sep #$20 : .as
+  lda [desc_ptr],y
+  sta @stringbuf,x
+  rep #$30 : .al : .xl
+  iny
+  inx
+  dec !dl_lastsp
+  bra mdrt_copy
+mdrt_copydone:
+  sep #$20 : .as
+  lda #$7f
+  sta @stringbuf,x           ; ellipsis (two tiles: 127, 128)
+  inx
+  lda #$80
+  sta @stringbuf,x
+  inx
+  stz !stringbuf,x           ; NUL terminator
+  rep #$20 : .al
+  lda #!stringbuf
+  sta @print_src
+  sep #$20 : .as
+  lda #^stringbuf
+  sta @print_bank
+  lda @desc_box_x            ; text starts at box left + 2 (border + pad)
+  clc
+  adc #$02
+  sta @print_x
+  stz !print_x+1
+  lda @desc_box_y
+  clc
+  adc #$01
+  adc @desc_li
+  sta @print_y
+  stz !print_y+1
+  rep #$20 : .al
+  lda @desc_maxllen          ; box interior (hiprint still stops at the NUL)
+  sta @print_count
+  stz !print_pal
+  sep #$20 : .as
+  jsr hiprint
+  rts
+
+
+.byt "SHOW_MENU"
+show_menu:
+; params:
+; x: offset of menu structure
+; db: bank of menu structure
+; local vars:
+#define _locals         $0c
+#define w_numentries    $00
+#define w_max_lbl_len   $02
+#define w_max_opt_len   $04
+#define w_title_len     $06
+#define w_menu_addr     $08
+#define w_menu_bank     $0a
+#define w_menu_top_save $0b  ; fork: parent viewport (menu_top) saved across a submenu recurse
+  AllocStack()
+; backup params
+  sep #$20 : .as
+  phb
+  pla
+  sta w_menu_bank
+  stx w_menu_addr
+  jsr menu_measure      ; determine required window dimensions
+  sep #$20 : .as
+  lda #$80
+  phb
+    pha
+    plb
+    lda #$00                   ; fork: fresh menu -> viewport starts at the top
+    sta menu_top
+    jsr show_menu_scroll_calc  ; fork: menu_vis = min(numentries, MENU_VISMAX); set menu_scroll_active
+    lda menu_vis               ; window height is sized to the clamped visible count
+    sta $211b
+    stz $211b
+    lda [w_menu_addr] ; listsel_step from menu structure
+    sta $211c
+    lda $2134
+    sec
+    sbc [w_menu_addr] ; listsel_step from menu structure
+    inc
+    inc
+    inc
+    sta window_h
+    lda w_max_lbl_len
+    clc
+    adc w_max_opt_len
+; check whether window width is limited by label+option
+; or by window title text
+    cmp w_title_len
+    bcs +
+    lda w_title_len
+    inc
+    inc
++   clc
+    adc #$04
+    ldx w_max_opt_len
+    beq +
+    inc
+    inc
+    inc
++   sta window_w
+    jsr push_window
+    lda [w_menu_addr]
+    sta listsel_step
+    stz listsel_sel
+    ldy #$0001
+    rep #$20 : .al
+    lda [w_menu_addr], y
+    sta window_taddr
+    sep #$20 : .as
+    iny
+    iny
+    lda [w_menu_addr], y
+    sta window_tbank
+    jsr draw_window
+    jsr show_menu_entries
+    lda cur_lang             ; record the language this window was drawn in
+    sta menu_drawn_lang
+    lda w_numentries
+    sta listsel_max
+    jsr show_menu_scrollbar  ; fork: draw the scroll indicator (self-gates when the list fits)
+    sep #$20 : rep #$10 : .as : .xl   ; draw the description for the initial selection
+    ldx w_menu_addr
+    lda w_menu_bank
+    jsr menu_desc_setup
+show_menu_loop:
+    stz listsel_pickbutton
+    jsr menu_select_noinit
+    jsr menu_desc_erase           ; hide the box before acting (preserves A=selection)
+    stz menu_desc_on              ; off during nested screens; re-armed by cont_reprint
+    cmp #$ff
+    beq show_menu_out
+    sta $211b
+    stz $211b
+    lda #MENU_ENTRY_SIZE
+    sta $211c
+    rep #$20 : .al
+    lda $2134
+    clc
+    adc #$04
+    tay
+    lda [w_menu_addr], y
+    and #$00ff
+    iny
+    iny
+    iny
+    iny
+    cmp #MTYPE_SUBMENU
+    beq show_menu_submenu
+    cmp #MTYPE_FUNC
+    beq show_menu_func
+    cmp #MTYPE_FUNC_CLOSE
+    beq show_menu_func_close
+    cmp #MTYPE_VALUE
+    bne show_menu_cont
+    jmp show_menu_editvalue
+show_menu_cont:
+    sep #$20 : .as
+;    jsr pop_window
+    lda mainmenu_active        ; only the main menu hosts the Language entry
+    beq show_menu_cont_reprint
+    lda cur_lang
+    cmp menu_drawn_lang
+    beq show_menu_cont_reprint
+    lda #$01                   ; language changed -> close; mainmenu reopens it fresh
+    sta mainmenu_relang
+    jmp show_menu_out
+show_menu_cont_reprint:
+    sep #$20 : .as
+    jsr show_menu_scroll_calc  ; fork: recompute menu_vis/scroll flag + reclamp menu_top (a submenu may have clobbered them)
+    jsr show_menu_entries
+    jsr show_menu_scrollbar    ; fork: redraw/clear the scroll indicator for this level
+    sep #$20 : rep #$10 : .as : .xl   ; re-arm + redraw the description for this level
+    ldx w_menu_addr
+    lda w_menu_bank
+    jsr menu_desc_setup
+    jmp show_menu_loop
+show_menu_out:
+    sep #$20 : .as
+    jsr pop_window
+  plb
+  FreeStack()
+  rts
+
+show_menu_entries:
+  php
+  sep #$20 : .as
+  rep #$10 : .xl
+  phb
+    lda w_menu_bank
+    pha
+    plb
+    ldx w_menu_addr
+    inx
+    inx
+    inx
+    inx                        ; X = &entry[0]
+    lda @menu_top              ; fork: skip menu_top entries -> first visible row is entry[menu_top]
+    beq sme_noskip
+    rep #$20 : .al
+    and #$00ff                 ; A = menu_top (high byte of the 8-bit load is stale)
+    tay                        ; Y = number of entries to skip
+    txa                        ; A = &entry[0]
+sme_skip:
+    clc
+    adc #MENU_ENTRY_SIZE
+    dey
+    bne sme_skip
+    tax                        ; X = &entry[menu_top]
+    sep #$20 : .as
+sme_noskip:
+    lda w_max_lbl_len
+    pha
+    lda w_max_opt_len
+    pha
+    jsr menu_print_entries
+    pla
+    pla
+  plb
+  plp
+  rts
+
+; ------------------------------------------------------------------
+; fork: settings-menu (show_menu) scrolling viewport helpers.
+; A menu with more entries than fit on screen (menu_enttab_ingame/_browser have 13,
+; the deepest window opens at window_y=13) shows only MENU_VISMAX rows and scrolls the
+; viewport (menu_top) as the cursor moves, with a scrollbar. Menus that fit keep
+; menu_top=0 / menu_scroll_active=0 -> byte-identical to the pre-fork renderer, and the
+; scrollbar self-gates (nothing drawn).
+; ------------------------------------------------------------------
+; show_menu_scroll_calc: (re)compute the scroll geometry for the current level.
+;   menu_vis           = min(w_numentries, MENU_VISMAX)
+;   menu_scroll_active = 1 if w_numentries > MENU_VISMAX else 0
+;   menu_top           = clamp(menu_top, 0 .. listsel_max - menu_vis)
+; Entry .as; DP = show_menu frame (reads w_numentries); DB = low-RAM mirror. Preserves P.
+; At the initial call listsel_max is still stale, but menu_top is 0 there so the clamp is
+; a no-op (the maxtop-underflow branch guards it either way).
+show_menu_scroll_calc:
+  php
+  sep #$20 : .as
+  lda w_numentries
+  cmp #MENU_VISMAX+1
+  bcc smsc_fits
+  lda #MENU_VISMAX          ; overflow -> clamp visible rows, enable scrolling
+  sta menu_vis
+  lda #$01
+  sta menu_scroll_active
+  bra smsc_clamp
+smsc_fits:
+  sta menu_vis             ; A = w_numentries (fits) -> show them all, no scrolling
+  lda #$00
+  sta menu_scroll_active
+smsc_clamp:
+  lda listsel_max          ; maxtop = listsel_max - menu_vis
+  sec
+  sbc menu_vis
+  bcc smsc_done            ; listsel_max < menu_vis (initial call) -> leave menu_top
+  cmp menu_top             ; maxtop >= menu_top ?
+  bcs smsc_done
+  sta menu_top             ; clamp the viewport into range
+smsc_done:
+  plp
+  rts
+
+; show_menu_scrollbar: wire the shared list scrollbar to the menu window.
+; lsb_vis = menu_vis, lsb_top = menu_top, N = listsel_max. listsel_scrollbar self-gates
+; (menu_vis >= listsel_max -> nothing drawn), so a menu that fits shows no bar. Entry .as;
+; DB = low-RAM mirror ($80 in show_menu, so listsel_scrollbar's WRAM accesses resolve).
+; Preserves P.
+show_menu_scrollbar:
+  php
+  sep #$20 : .as
+  lda menu_vis
+  sta lsb_vis
+  lda menu_top
+  sta lsb_top
+  jsr listsel_scrollbar
+  plp
+  rts
+
+; show_menu_scroll_repaint: repaint the visible rows + scrollbar after menu_top moved.
+; Only ever reached with menu_scroll_active=1, i.e. from within show_menu's frame
+; (DP = show_menu locals, DB = $80). Mirrors favsel_scroll_redraw.
+show_menu_scroll_repaint:
+  php
+  sep #$20 : rep #$10 : .as : .xl
+  jsr disable_screen_update
+  jsr draw_window            ; blank the menu window interior (window_* = menu window)
+  jsr show_menu_entries      ; repaint menu_vis rows starting at menu_top
+  jsr show_menu_scrollbar
+  jsr enable_screen_update
+  plp
+  rts
+
+show_menu_submenu:
+    .al
+    phy
+      jsr push_window
+      jsr window_greyout
+    ply
+    lda [w_menu_addr], y
+    tax
+    sep #$20 : .as
+    lda @window_x
+    inc
+    inc
+    sta @window_x
+    lda @window_y
+    inc
+    sta @window_y
+    iny
+    iny
+    lda menu_top               ; fork: preserve the parent's viewport across the child menu
+    sta w_menu_top_save
+    lda [w_menu_addr], y
+    phb
+      pha
+      plb
+      jsr show_menu
+    plb
+    lda w_menu_top_save        ; fork: restore the parent's viewport (the child clobbered menu_top)
+    sta menu_top
+    phy
+    jsr pop_window
+    ply
+    bra show_menu_cont
+
+show_menu_func:
+    phy
+    jsr push_window
+    jsr window_greyout
+    ply
+    phk
+    per show_menu_func_cont-1
+    rep #$20 : .al
+    lda [w_menu_addr], y
+    tax
+    sep #$20 : .as
+    iny
+    iny
+    lda [w_menu_addr], y
+    pha
+    phx
+    rtl
+show_menu_func_cont:
+    phy
+    jsr pop_window
+    ply
+    jmp show_menu_cont
+
+show_menu_func_close:
+    phy
+    jsr push_window
+    jsr window_greyout
+    ply
+    phk
+    per show_menu_func_close_cont-1
+    rep #$20 : .al
+    lda [w_menu_addr], y
+    tax
+    sep #$20 : .as
+    iny
+    iny
+    lda [w_menu_addr], y
+    pha
+    phx
+    rtl
+show_menu_func_close_cont:
+    phy
+    jsr pop_window
+    ply
+    jmp show_menu_out
+
+show_menu_editvalue:
+    phy
+      phb
+        rep #$20 : .al
+        tya
+        clc
+        adc w_menu_addr
+        sec
+        sbc #$0004 ; subtract previous Y displacement
+        tax
+        sep #$20 : .as
+        lda w_menu_bank
+        pha
+        plb
+        jsr menu_edit_value
+      plb
+    ply
+    ; Re-sync the active language from the (committed, or reverted-on-cancel) setting.
+    ; A no-op for non-language entries; for the Language entry it makes cur_lang match
+    ; CFG_LANGUAGE so show_menu_cont's relang check fires only on a real commit.
+    sep #$20 : .as
+    lda @CFG_LANGUAGE
+    cmp #$06
+    bcc +
+    lda #$00
++   sta cur_lang
+    jmp show_menu_cont
+#undef _locals
+
+; params:
+; x: offset of menu structure
+; db: bank of menu structure
+; returns:
+; number of menu entries
+; maximum menu label string length
+; maximum menu option string length
+.byt "MENU_MEASURE"
+menu_measure:
+; local variables
+#define _locals         $02
+#define w_max_kv_len    $00
+; ==== return variables (same as parameter variables at the caller)
+#define r_numentries    $00
+#define r_max_lbl_len   $02
+#define r_max_opt_len   $04
+#define r_title_len     $06
+; ==== WORKING VARIABLES ON STACK ====
+  AllocStack()           ; implies PHP : PHD : .al
+  stz StackParam(r_max_lbl_len) ; initialize variable
+  stz StackParam(r_max_opt_len) ; initialize variable
+  stz StackParam(r_numentries)
+  stz w_max_kv_len
+; ====================================
+; include window title in calculation
+  sep #$20 : .as
+  ldy !$1, x
+  lda !$3, x
+  jsr resolve_yx
+  phb
+    pha
+    plb
+    jsr strlen
+    sty StackParam(r_title_len)
+  plb
+  inx
+  inx
+  inx
+  inx ; move pointer past menu header
+  rep #$20 : .al
+menu_measure_line_loop:
+  lda !$0, x           ; read menu entry type
+  and #$00ff           ; (mask)
+  beq menu_measure_out ; termination -> exit
+  inc StackParam(r_numentries) ; entry counter
+  phb
+    sep #$20 : .as
+    ldy !$1, x         ; resolve pointer to menu entry text
+    lda !$3, x
+    jsr resolve_yx
+    pha
+    plb
+    jsr strlen
+  plb
+  lda !$0, x
+  cmp #MTYPE_SUBMENU    ; add 2 chars for '...' on sub menu entries
+  bne +
+  iny
+  iny
++ rep #$20 : .al
+  cpy StackParam(r_max_lbl_len); replace max value with
+  bmi +                        ; new length
+  sty StackParam(r_max_lbl_len); if bigger or equal.
++ jsr menu_meas_opt            ; calculate max option string length
+                               ; move to next entry.
+  cmp StackParam(r_max_opt_len)
+  bmi +
+  sta StackParam(r_max_opt_len)
++ txa
+  clc
+  adc #MENU_ENTRY_SIZE
+  tax
+  bra menu_measure_line_loop
+menu_measure_out:
+  FreeStack()
+  rts
+
+
+; **** menu_meas_opt ****
+; params:
+; =======
+; x : address of menu entry
+; db: bank of menu entry
+;
+; returns:
+; ========
+; a: calculated max parameter length for values of this entry
+menu_meas_no_set:
+  .as
+  lda #$00
+  jmp menu_meas_opt_set
+menu_meas_opt:
+  php
+    sep #$20 : .as
+  ;  lda !$4, x         ; calculate space needed to show options
+  ;  cmp #MTYPE_VALUE   ; only for "value set" entry types
+  ;  bne menu_meas_no_set
+    lda !$7, x
+    beq menu_meas_no_set ; no option
+    cmp #$01           ; uint8
+    bne menu_meas_opt_02
+    lda #$03           ; "0"-"255" - 3 chars
+    bra menu_meas_opt_set
+menu_meas_opt_02
+    cmp #$02           ; uint16
+    bne menu_meas_opt_03
+    lda #$05           ; "0"-"65535" - 5 chars
+    bra menu_meas_opt_set
+menu_meas_opt_03
+    cmp #$03           ; string (free entry)
+    bne menu_meas_opt_04
+    lda !$4, x         ; load length constraint
+    bra menu_meas_opt_set
+menu_meas_opt_04
+    cmp #$04           ; key-value (8bit)
+    beq menu_meas_opt_keyval
+    cmp #$05           ; key-value (16bit)
+    bne menu_meas_opt_06
+menu_meas_opt_keyval ; count max value length
+    ; The per-value resolve+strlen+bank-juggling lives in menu_kv_value_len so the
+    ; loop body stays tiny (all branches in short range; no out-of-range trampolines).
+    pea $0000          ; running max length (low byte at 2,s after the phb below)
+    phb
+      ldy !$4, x       ; get pointer to
+      lda !$6, x       ; key-value table
+      pha
+      plb              ; DB = kv table bank
+      rep #$20 : .al
+menu_meas_opt_nextkey
+      lda !$0, y        ; get key
+      cmp #$ffff
+      beq menu_meas_opt_keyval_done
+      iny
+      iny              ; Y -> value entry (ptr@+0, bank@+2)
+      jsr menu_kv_value_len ; kv_len_tmp = resolved value length; preserves Y/X/DB
+      sep #$20 : .as
+      lda @kv_len_tmp
+      cmp 2, s         ; compare with running max (accumulator low byte)
+      bcc menu_meas_opt_keyval_skip
+      sta 2, s         ; new max
+menu_meas_opt_keyval_skip
+      rep #$20 : .al
+      iny
+      iny
+      iny              ; Y -> next key (skip ptr+bank)
+      bra menu_meas_opt_nextkey
+menu_meas_opt_keyval_done
+    plb
+    pla
+    bra menu_meas_opt_set
+menu_meas_opt_06      ; file select (16 characters)
+    .as
+    cmp #$06
+    bne menu_meas_opt_07
+    lda #$10
+    bra menu_meas_opt_set
+menu_meas_opt_07      ; date/time select (19 characters)
+    lda #$13
+    bra menu_meas_opt_set
+menu_meas_opt_set:
+  rep #$20 : .al
+  and #$00ff
+  plp
+  rts
+#undef _locals
+
+; menu_kv_value_len: resolve a key-value option string and measure its length.
+; in : Y = pointer to the value entry (string ptr@+0, string bank@+2) in the kv table
+;      DB = kv table bank
+; out: kv_len_tmp = resolved string length (0..255)
+; preserves A, X, Y, P, DP and DB (self-contained balanced frame).
+; A is not preserved (caller reloads from kv_len_tmp); X is preserved transitively
+; by resolve_str and strlen (both phx/plx internally).
+menu_kv_value_len:
+  php
+  rep #$30 : .al : .xl
+  phy
+  phb
+  sep #$20 : .as
+  lda !$2, y           ; bank of kv value string
+  sta @print_bank
+  rep #$20 : .al
+  lda !$0, y           ; pointer to kv value string
+  sta @print_src
+  jsr resolve_str      ; language-resolve in place
+  lda @print_src
+  tay                  ; Y = resolved addr
+  sep #$20 : .as
+  lda @print_bank
+  pha
+  plb                  ; DB = resolved bank
+  jsr strlen           ; Y = length
+  rep #$20 : .al
+  tya
+  sep #$20 : .as
+  sta @kv_len_tmp      ; out-param
+  plb                  ; restore DB
+  rep #$30 : .al : .xl
+  ply
+  plp
+  rts
+
+.byt "MENU_PRINT_ENTRIES"
+menu_print_entries:
+#define _locals         $01
+; params
+; x: address of menu entry structure
+; db: bank of menu entry structure
+#define p_max_lbl_len   $01
+#define p_max_opt_len   $00
+#define w_rows_left     $00  ; fork: remaining visible rows to paint (scrolling clip)
+  AllocStack()
+  sep #$20 : .as
+  lda @menu_vis            ; fork: cap painting to the visible window (menu_vis rows)
+  sta w_rows_left
+  lda @window_y
+  inc
+  sta @print_y
+menu_print_ent_loop:
+  lda w_rows_left          ; fork: stop after menu_vis visible rows
+  bne +
+  jmp menu_print_ent_out
++ lda @window_w
+  sta @print_count
+  lda @window_x
+  inc
+  inc
+  sta @print_x
+  lda !0, x ; entry type. 0 = termination
+  bne +
+  jmp menu_print_ent_out
++ lda !1, x ; address of option name string
+  sta @print_src
+  lda !2, x ; (address cont'd)
+  sta @print_src+1
+  lda !3, x ; bank of option name string
+  sta @print_bank
+  jsr menu_check_disabled_func
+  lda #$00
+  bcc +
+  lda #$06
++ sta @print_pal
+  phx
+  jsr hiprint
+  plx
+  lda !0, x
+  cmp #MTYPE_SUBMENU
+  bne +
+  lda @print_done
+  adc @print_x
+  dec
+  sta @print_x
+  lda #<text_ellipse
+  sta @print_src
+  lda #>text_ellipse
+  sta @print_src+1
+  lda #^text_ellipse
+  sta @print_bank
+  phx
+    jsr hiprint
+  plx
++ lda StackParam(p_max_lbl_len)
+  clc
+  adc @window_x
+  adc #$05
+  sta @print_x
+  lda StackParam(p_max_opt_len)
+  sta @print_count
+  lda #^space64
+  sta @print_bank
+  rep #$20 : .al
+  lda #!space64
+  sta @print_src
+  phx
+    jsr hiprint
+  plx
+  jsr menu_print_opt_string
+  txa
+  clc
+  adc #MENU_ENTRY_SIZE
+  tax
+  sep #$20 : .as
+  lda @print_y
+  clc
+  adc @listsel_step
+  sta @print_y
+  dec w_rows_left          ; fork: one visible row consumed
+  jmp menu_print_ent_loop
+menu_print_ent_out:
+  FreeStack()
+  rts
+#undef _locals
+#undef w_rows_left
+
+.byt "MENU_PRINT_OPT_STRING"
+menu_print_opt_string_none:
+  jmp menu_print_opt_string_out
+menu_print_opt_string:
+; params
+; x: address of menu entry structure
+; db: bank of menu entry structure
+#define _locals      $0b
+#define w_entry_addr $00
+#define w_entry_bank $02
+#define w_kvpar_addr $03
+#define w_kvpar_bank $05
+#define w_kvpar_data $06
+#define w_kvtab_addr $08
+#define w_kvtab_bank $0a
+  AllocStack()
+  rep #$20 : .al
+  lda !$8, x
+  sta w_entry_addr
+  lda #!stringbuf
+  sta @print_src
+  sep #$20 : .as
+  jsr menu_check_disabled_func
+  lda #$01
+  bcc +
+  lda #$06
++ sta @print_pal
+  lda #$40
+  sta @print_count
+  lda #^stringbuf
+  sta @print_bank
+  lda !$a, x
+  sta w_entry_bank
+;  lda !$0, x
+;  cmp #MTYPE_VALUE
+;  bne menu_print_opt_string_none
+  lda !$7, x
+  beq menu_print_opt_string_none
+  cmp #$01
+  bne menu_print_opt_string_02
+  rep #$20 : .al
+  lda [w_entry_addr]
+  and #$00ff
+  phx
+    jsr bin2dec16
+    lda @print_src
+    tay
+    sep #$20 : .as
+    lda @print_bank
+    phb
+      pha
+      plb
+      jsr right_align
+    plb
+    jsr hiprint
+  plx
+  jmp menu_print_opt_string_out
+menu_print_opt_string_02:
+  .as
+  cmp #$02
+  bne menu_print_opt_string_03
+  rep #$20 : .al
+  lda [w_entry_addr]
+  phx
+    jsr bin2dec16
+    lda @print_src
+    tay
+    sep #$20 : .as
+    lda @print_bank
+    phb
+      pha
+      plb
+      jsr right_align
+    plb
+    jsr hiprint
+  plx
+  jmp menu_print_opt_string_out
+menu_print_opt_string_03:
+  .as
+  cmp #$03
+  bne menu_print_opt_string_04
+  rep #$20 : .al
+  lda !$8, x
+  sta @print_src
+  tay
+  sep #$20 : .as
+  lda !$4, x
+  sta @print_count
+  lda !$a, x
+  sta @print_bank
+  phx
+    phb
+      pha
+      plb
+      jsr right_align
+    plb
+    jsr hiprint
+  plx
+  lda @window_w
+  sta @print_count
+  jmp menu_print_opt_string_out
+menu_print_opt_string_04:
+  .as
+  cmp #$04
+  beq menu_print_opt_string_keyval
+  cmp #$05
+  bne menu_print_opt_string_06
+menu_print_opt_string_keyval:
+  lda !$a, x              ; load address
+  ldy !$8, x              ; of current setting
+  sta w_kvpar_bank
+  sty w_kvpar_addr
+  rep #$20 : .al
+  lda [w_kvpar_addr]      ; load currently set value
+  ; mask for 8-bit key!
+  phx
+    ldy !$7, x
+    sep #$10 : .xs
+    cpy #$05
+    beq +
+    and #$00ff
++   rep #$10 : .xl
+  plx
+  sta w_kvpar_data
+  lda !$4, x              ; load pointer to kvtable
+  sta w_kvtab_addr
+  sep #$20 : .as
+  lda !$6, x
+  sta w_kvtab_bank
+  phb
+    pha
+    plb
+    rep #$20 : .al
+    ldy w_kvtab_addr
+    lda w_kvpar_data
+    jsr menu_kv_lookup
+; sanitize invalid option setting
+    cpy #$ffff
+    bne +
+    ldy w_kvtab_addr      ; invalid setting -> default to first entry
++   lda !$2, y
+      sta @print_src
+      sep #$20 : .as
+      lda !$4, y
+      sta @print_bank
+      rep #$20 : .al
+      jsr resolve_str       ; resolve language BEFORE right_align (correct value position)
+      lda @print_src
+      pha                   ; save resolved addr for right-align
+      sep #$20 : .as
+      lda @print_bank
+      pha
+      plb
+    ply
+    jsr right_align
+  plb
+  phx
+    jsr hiprint
+  plx
+  jmp menu_print_opt_string_out
+menu_print_opt_string_06:
+  sep #$20 : .as
+  cmp #$06
+  bne menu_print_opt_string_07
+  lda #$41
+  sta @stringbuf
+  lda #$00
+  sta @stringbuf+1
+  jsr menu_check_disabled_func
+  lda #$02
+  bcc +
+  lda #$06
++ sta @print_pal
+  lda #$10
+  sta @print_count
+  rep #$20 : .al
+  lda #!stringbuf
+  sta @print_src
+  tay
+  sep #$20 : .as
+  lda #^stringbuf
+  sta @print_bank
+  phx
+    phb
+      pha
+      plb
+      jsr right_align
+    plb
+    jsr hiprint
+  plx
+  bra menu_print_opt_string_out
+menu_print_opt_string_07:
+  sep #$20 : .as
+  jsr menu_check_disabled_func
+  lda #$02
+  bcc +
+  lda #$06
++ sta @print_pal
+  lda #$13
+  sta @print_count
+  rep #$20 : .al
+  lda #!stringbuf
+  sta @print_src
+  tay
+  sep #$20 : .as
+  lda #^stringbuf
+  sta @print_bank
+  phx
+    phb
+      pha
+      plb
+      phy
+        lda w_entry_bank
+        ldx w_entry_addr
+        pha
+        phx
+          jsr rendertime
+        plx
+        pla
+      ply
+      jsr right_align
+    plb
+    jsr hiprint
+  plx
+menu_print_opt_string_out:
+  FreeStack()
+  rts
+
+; menu_kv_lookup
+; look for key in a kv table
+; and return address of kv entry
+; params:
+; y: address of entry table
+; db: bank of entry table
+; a: search value
+; returns:
+; y: address of table entry if found,
+;    $ffff if not found
+menu_kv_lookup:
+  php
+    rep #$30 : .xl : .al
+    pha
+-   lda !$0, y          ; compare with table key
+    cmp #$ffff          ; termination
+    beq +
+    cmp $1, s          ; compare with search value
+    beq menu_kv_lookup_out
+    iny
+    iny
+    iny
+    iny
+    iny
+    bra -
++   ldy #$ffff
+menu_kv_lookup_out:
+    pla
+  plp
+  rts
+#undef _locals
+
+; menu_edit_value
+; show a select/edit dialog depending on data type
+; and store value in location according to menu
+; entry structure
+; params:
+; db: bank of menu entry
+; x: address of menu entry
+.byt "MENU_EDIT_VALUE"
+menu_edit_value:
+; local variables (also available to callees above "#undef _locals")
+#define _locals         $11
+#define w_preset_addr   $00
+#define w_preset_bank   $02
+#define w_value_addr    $03
+#define w_value_bank    $05
+#define w_work_value    $06
+#define w_label_addr    $08
+#define w_label_bank    $0a
+#define w_value_len     $0b
+#define w_text_grey     $0d
+#define w_chgfunc_addr  $0e
+#define w_chgfunc_bank  $10
+; returns:
+; carry flag: 1=value set, 0=cancelled
+  AllocStack()
+  ; prepare work variables for sub routines
+  jsr menu_meas_opt
+  sta w_value_len
+  lda !$4, x
+  sta w_preset_addr
+  lda !$8, x
+  sta w_value_addr
+  lda !14, x
+  sta w_chgfunc_addr
+  lda #$0000 ; cleanup B for jump table offset
+  sep #$20 : .as
+  jsr menu_check_disabled_func
+  ror
+  sta w_text_grey
+  lda !$6, x
+  sta w_preset_bank
+  lda !$a, x
+  sta w_value_bank
+  lda !16, x
+  sta w_chgfunc_bank
+; adjust selection bar to highlight parameter area
+  lda @bar_xl
+  clc
+  adc @bar_wl
+  sec
+  sbc w_value_len
+  sta @bar_xl
+  lda w_value_len
+  sta @bar_wl
+  lda !$7, x ; load data type
+  cmp #MENU_NUM_DATA_TYPES+1
+  bcs menu_edit_value_out ; do not jump to undefined
+  asl ; prepare jump table pointer
+  txy ; save address of menu entry (bank is still set)
+  tax ; jump table offset
+  phx
+    lda #$01
+    jsr set_bar_color
+  plx
+  rep #$20 : .al
+  lda [w_value_addr]
+  sta w_work_value
+  jsr (menu_tab_edit_value_dialogs, x)
+  bcc +
+  jsr snd_fx_confirm   ; value set (covers EVERY dialog type; preserves carry/regs)
+  lda #CMD_SAVE_CFG
+- sta @MCU_CMD
+  cmp @SNES_CMD
+  bne -
+  lda #$0000
+  sta @MCU_CMD
+  bra menu_edit_value_skip_reset_chghook
++ jsr snd_fx_back      ; value edit cancelled (covers EVERY dialog type)
+  lda [w_value_addr]
+  sta w_work_value
+  jsr menu_check_change_hook
+menu_edit_value_skip_reset_chghook:
+  phx
+    lda #$0000
+    jsr set_bar_color
+  plx
+menu_edit_value_out:
+  FreeStack()
+  rts
+
+
+
+; **** menu value dialogs ****
+; params:
+; =======
+;   y: address of menu entry struct
+;  db: bank of menu entry struct
+;
+; returns:
+; ========
+;   c: set="value set" (call post edit hook)
+;      clear="entry cancelled"
+; the value itself is modified as a working copy and written back on demand.
+menu_value_dialog_dummy:
+  rts
+
+menu_value_dialog_u8:
+  php
+    rep #$10 : .xl
+    sep #$20 : .as
+    phb
+-     jsr waitblank
+      jsr read_pad
+      jsr printtime
+      lda @pad_up
+      bne menu_value_dialog_u8_up
+      lda @pad_down
+      bne menu_value_dialog_u8_down
+      lda @pad_left
+      bne menu_value_dialog_u8_left
+      lda @pad_right
+      bne menu_value_dialog_u8_right
+      lda @pad_b
+      bne menu_value_dialog_u8_cancel
+      lda @pad_a
+      bne menu_value_dialog_u8_set
+      lda @pad_l
+      bne menu_value_dialog_u8_l
+      lda @pad_r
+      bne menu_value_dialog_u8_r
+      bra -
+menu_value_dialog_u8_up:
+      lda w_work_value
+      ldy #$0002
+      cmp [w_preset_addr], y
+      bcc menu_value_dialog_u8_up_ok
+menu_value_dialog_u8_up_nok:
+      lda [w_preset_addr], y
+      sta w_work_value
+      bra +
+menu_value_dialog_u8_up_ok:
+      jsr snd_fx_cursor
+      inc w_work_value
+      bra +
+menu_value_dialog_u8_down:
+      lda w_work_value
+      cmp [w_preset_addr]
+      beq +
+      bcs menu_value_dialog_u8_down_ok
+menu_value_dialog_u8_down_nok:
+      lda [w_preset_addr]
+      sta w_work_value
+      bra +
+menu_value_dialog_u8_down_ok:
+      jsr snd_fx_cursor
+      dec w_work_value
+      bra +
+menu_value_dialog_u8_left:
+      jsr snd_fx_cursor
+      lda w_work_value
+      sec
+      sbc #9
+      bcs menu_value_dialog_u8_left_noclip
+      lda #$00
+menu_value_dialog_u8_left_noclip:
+      sta w_work_value
+      cmp [w_preset_addr]
+      beq +
+      bcs menu_value_dialog_u8_down_ok
+      bra menu_value_dialog_u8_down_nok
+menu_value_dialog_u8_right:
+      jsr snd_fx_cursor
+      lda w_work_value
+      clc
+      adc #9
+      bcc menu_value_dialog_u8_right_noclip
+      lda #$ff
+menu_value_dialog_u8_right_noclip:
+      sta w_work_value
+      ldy #$0002
+      cmp [w_preset_addr], y
+      beq +
+      bcc menu_value_dialog_u8_up_ok
+      bra menu_value_dialog_u8_up_nok
+menu_value_dialog_u8_l:
+      jsr snd_fx_cursor
+      lda [w_preset_addr]
+      sta w_work_value
+      bra +
+menu_value_dialog_u8_r:
+      jsr snd_fx_cursor
+      ldy #$0002
+      lda [w_preset_addr], y
+      sta w_work_value
+      bra +
+menu_value_dialog_u8_cancel:
+    plb
+  plp
+  clc
+  rts
+menu_value_dialog_u8_set:
+      lda w_work_value
+      sta [w_value_addr]
+      bra menu_value_dialog_u8_cont
+menu_value_dialog_u8_print:
++     rep #$20 : .al
+      lda w_work_value
+      and #$00ff
+      jsr bin2dec16
+      phb
+        sep #$20 : .as
+        lda #^stringbuf
+        pha
+        plb
+        ldy #!stringbuf
+        jsr right_align
+        lda bar_yl
+        inc
+        sta print_y
+        lda #$01
+        bit w_text_grey
+        bpl +
+        lda #$06
++       sta print_pal
+        jsr hiprint
+      plb
+      brl -
+menu_value_dialog_u8_cont:
+    plb
+  plp
+  sec
+  rts
+
+menu_value_dialog_u16:
+  php
+    rep #$10 : .xl
+    sep #$20 : .as
+    phb
+; adjust selection bar to highlight parameter area
+      rep #$20 : .al
+-     jsr waitblank
+      jsr read_pad
+      jsr printtime
+      lda @pad_up
+      ror
+      bcs menu_value_dialog_u16_up
+      lda @pad_down
+      ror
+      bcs menu_value_dialog_u16_down
+      lda @pad_left
+      ror
+      bcs menu_value_dialog_u16_left
+      lda @pad_right
+      ror
+      bcs menu_value_dialog_u16_right
+      lda @pad_b
+      ror
+      bcs menu_value_dialog_u16_cancel
+      lda @pad_a
+      ror
+      bcs menu_value_dialog_u16_set
+      lda @pad_l
+      ror
+      bcs menu_value_dialog_u16_l
+      lda @pad_r
+      ror
+      bcs menu_value_dialog_u16_r
+      bra -
+menu_value_dialog_u16_up:
+      lda w_work_value
+      ldy #$0002
+      cmp [w_preset_addr], y
+      bcc menu_value_dialog_u16_up_ok
+menu_value_dialog_u16_up_nok:
+      lda [w_preset_addr], y
+      sta w_work_value
+      bra +
+menu_value_dialog_u16_up_ok:
+      inc w_work_value
+      bra +
+menu_value_dialog_u16_down:
+      lda w_work_value
+      cmp [w_preset_addr]
+      beq +
+      bcs menu_value_dialog_u16_down_ok
+menu_value_dialog_u16_down_nok:
+      lda [w_preset_addr]
+      sta w_work_value
+      bra +
+menu_value_dialog_u16_down_ok:
+      dec w_work_value
+      bra +
+menu_value_dialog_u16_left:
+      lda w_work_value
+      sec
+      sbc #99
+      bcs menu_value_dialog_u16_left_noclip
+      lda #$0000
+menu_value_dialog_u16_left_noclip:
+      sta w_work_value
+      cmp [w_preset_addr]
+      beq +
+      bcs menu_value_dialog_u16_down_ok
+      bra menu_value_dialog_u16_down_nok
+menu_value_dialog_u16_right:
+      lda w_work_value
+      clc
+      adc #99
+      bcc menu_value_dialog_u16_right_noclip
+      lda #$ffff
+menu_value_dialog_u16_right_noclip:
+      sta w_work_value
+      ldy #$0002
+      cmp [w_preset_addr], y
+      beq +
+      bcc menu_value_dialog_u16_up_ok
+      bra menu_value_dialog_u16_up_nok
+menu_value_dialog_u16_l:
+      lda [w_preset_addr]
+      sta w_work_value
+      bra +
+menu_value_dialog_u16_r:
+      ldy #$0002
+      lda [w_preset_addr], y
+      sta w_work_value
+      bra +
+menu_value_dialog_u16_cancel:
+    plb
+  plp
+  clc
+  rts
+menu_value_dialog_u16_set:
+      lda w_work_value
+      sta [w_value_addr]
+      bra menu_value_dialog_u16_cont
+menu_value_dialog_u16_print:
++     rep #$20 : .al
+      lda w_work_value
+      jsr bin2dec16
+      phb
+        sep #$20 : .as
+        lda #^stringbuf
+        pha
+        plb
+        ldy #!stringbuf
+        jsr right_align
+        lda bar_yl
+        inc
+        sta print_y
+        lda #$01
+        bit w_text_grey
+        bpl +
+        lda #$06
++       sta print_pal
+        jsr hiprint
+      plb
+      rep #$20 : .al
+      brl -
+menu_value_dialog_u16_cont:
+    plb
+  plp
+  sec
+  rts
+
+menu_value_dialog_string:
+  rts
+
+menu_value_dialog_kv8:
+  php
+    phb
+      sep #$20 : .as
+      lda w_preset_bank
+      pha
+      plb
+      ldy w_preset_addr
+      rep #$20 : .al
+      lda w_work_value
+      and #$00ff
+      jsr menu_kv_lookup
+; sanitize invalid option setting
+      sep #$20 : .as
+      cpy #$ffff
+      bne menu_value_dialog_kv8_loop
+      ldy w_preset_addr
+menu_value_dialog_kv8_loop:
+      phy
+        jsr waitblank
+        jsr read_pad
+        jsr printtime
+      ply
+      lda @pad_up
+      bne menu_value_dialog_kv8_up
+      lda @pad_down
+      bne menu_value_dialog_kv8_down
+      lda @pad_a
+      bne menu_value_dialog_kv8_set
+      lda @pad_b
+      bne menu_value_dialog_kv8_cancel
+      bra menu_value_dialog_kv8_loop
+menu_value_dialog_kv8_up:
+      ldx !$5, y
+      cpx #$ffff
+      beq +
+      jsr snd_fx_cursor          ; value actually changes (A/X/Y preserved)
+      iny
+      iny
+      iny
+      iny
+      iny
+      bra +
+menu_value_dialog_kv8_down:
+      cpy w_preset_addr
+      beq +
+      jsr snd_fx_cursor          ; value actually changes (A/X/Y preserved)
+      dey
+      dey
+      dey
+      dey
+      dey
+      bra +
+menu_value_dialog_kv8_set:
+      lda !$0, y
+      sta [w_value_addr]
+      bra menu_value_dialog_kv8_cont
+menu_value_dialog_kv8_cancel:
+    plb
+  plp
+  clc
+  rts
++     lda #^space64
+      sta @print_bank
+      rep #$20 : .al
+      lda #!space64
+      sta @print_src
+      sep #$20 : .as
+      lda @bar_yl
+      inc
+      sta @print_y
+      lda @window_x
+      clc
+      adc @window_w
+      clc
+      sbc w_value_len
+      dec
+      sta @print_x
+      lda w_value_len
+      sta @print_count
+      phy
+        jsr hiprint
+      ply
+      rep #$20 : .al
+      lda !$0, y
+      and #$00ff
+      sta w_work_value
+      lda !$2, y
+      sta @print_src
+      sep #$20 : .as
+      lda !$4, y
+      sta @print_bank
+      rep #$20 : .al
+      jsr resolve_str       ; resolve before right_align (kv8 preview value position)
+      lda @print_src
+      sta w_label_addr      ; resolved addr for right_align below
+      sep #$20 : .as
+      lda #$01
+      bit w_text_grey
+      bpl +
+      lda #$06
++     sta @print_pal
+      phy
+        ldy w_label_addr
+        lda @print_bank
+        phb
+          pha
+          plb
+          jsr right_align
+          jsr hiprint
+        plb
+      ply
+      jsr menu_check_change_hook
+      brl menu_value_dialog_kv8_loop
+menu_value_dialog_kv8_cont:
+    plb
+  plp
+  sec
+  rts
+
+menu_value_dialog_kv16:
+  rts
+
+menu_value_dialog_file:
+  rts
+
+menu_value_dialog_time:
+  php
+    sep #$20 : .as
+    lda @window_x
+    clc
+    adc @window_w
+    clc
+    sbc w_value_len
+    dec
+    pha ; p_time_x
+    lda @bar_yl
+    inc
+    pha ; p_time_y
+    lda w_value_bank
+    pha
+    ldx w_value_addr
+    phx
+    jsr time_init
+    plx
+    plx
+    pla
+    bcc menu_value_dialog_time_cancel
+  plp
+  sec
+  rts
+menu_value_dialog_time_cancel:
+  plp
+  clc
+  rts
+
+menu_check_change_hook:
+  php
+  sep #$20 : .as
+  ; call function, if defined, to perform some action during value selection
+    lda w_chgfunc_addr
+    ora w_chgfunc_addr + 1
+    ora w_chgfunc_bank
+    clc
+    beq menu_check_change_hook_exit
+  ; push long return address for after function call
+    phk
+    per menu_check_change_hook_exit-1
+  ; push long address of changeHook function
+    lda w_chgfunc_bank
+    pha
+    lda w_chgfunc_addr + 1
+    pha
+    lda w_chgfunc_addr
+    pha
+    lda w_work_value
+    rtl ; call the changeHook function
+menu_check_change_hook_exit:
+  plp
+  rts
+
+
+#undef _locals
+
+menu_check_disabled_func:
+  .as
+; call function, if defined, to determine whether menu entry should be drawn as active or inactive
+  lda !20, x
+  ora !21, x
+  ora !22, x
+  clc
+  beq menu_check_disabled_func_exit
+; push long return address for after function call
+  phk
+  per menu_check_disabled_func_exit-1
+; push long address of isDisabled function
+  lda !22, x
+  pha
+  lda !21, x
+  pha
+  lda !20, x
+  pha
+  rtl ; call the isDisabled function
+menu_check_disabled_func_exit:
+  rts
+
+; jump table to different data type edit dialogs
+menu_tab_edit_value_dialogs:
+.word menu_value_dialog_dummy
+.word menu_value_dialog_u8
+.word menu_value_dialog_u16
+.word menu_value_dialog_string
+.word menu_value_dialog_kv8
+.word menu_value_dialog_kv16
+.word menu_value_dialog_file
+.word menu_value_dialog_time
+
+show_easter_egg:
+  php
+  sep #$20 : .as
+  rep #$10 : .xl
+  lda #^zero
+  sta window_tbank
+  ldx #!zero
+  stx window_taddr
+  lda @egg_win_x
+  sta window_x
+  lda @egg_win_y
+  sta window_y
+  lda @egg_win_w
+  sta window_w
+  lda @egg_win_h
+  sta window_h
+  jsr push_window
+  jsr draw_window
+  lda @egg_win_x
+  inc
+  sta print_x
+  stz print_x+1
+  lda @egg_win_y
+  inc
+  sta print_y
+  stz print_y+1
+  lda #^text_easter_egg
+  sta print_bank
+  ldx #!text_easter_egg
+  stx print_src
+  stz print_pal
+  lda #38
+  sta print_count
+  jsr hiprint
+  lda @egg_win_x
+  inc
+  sta print_x
+  stz print_x+1
+  inc print_y
+  lda #^text_easter_egg2
+  sta print_bank
+  ldx #!text_easter_egg2
+  stx print_src
+  stz print_pal
+  lda #38
+  sta print_count
+  jsr hiprint
+  ldx #$00f0
+egg_wait_loop:
+  phx
+- lda isr_done
+  beq -
+  stz isr_done
+  plx
+  dex
+  bne egg_wait_loop
+  jsr pop_window
+  plp
+  rts

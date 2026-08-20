@@ -1,0 +1,394 @@
+#!/usr/bin/env python3
+"""Generate a multilingual const_lang.a65 from the English base snes/const.a65.
+
+The menu renders strings by label. To support a runtime language switch in a
+single binary, every *localized* label (one that appears in any lang_*.py)
+is expanded into:
+
+    <label>_en   .byt <english>, 0
+    <label>_<code> .byt <translation>, 0    ; one per lang_<code>.py given on argv
+    <label>:                              ; dispatch table (the public label)
+      .word !<label>_en
+      .word !<label>_<code>                ; ... one word per language, in argv order
+
+All dispatch tables are emitted contiguously between the exported labels
+`strtab_lo` and `strtab_hi`. The menu's `resolve_str` recognises a dispatch
+table purely by address range: a pointer inside [strtab_lo, strtab_hi) is
+indexed by the active language (cur_lang * 2); any other pointer (a plain,
+language-neutral string such as "50Hz") passes through unchanged. This keeps
+menudata.a65 and every existing `!label`/`^label` reference untouched.
+
+Non-localized lines (data tables, window geometry, neutral strings) are copied
+verbatim and keep their original positions.
+
+Usage:
+    build_const.py <const.a65> <lang_*.py> [<lang_*.py> ...] -o <const_lang.a65>
+    build_const.py <const.a65> --dump-en <out.py>   # English scaffold for a new lang
+"""
+import re
+import sys
+import importlib.util
+from pathlib import Path
+
+# Font byte codes for accented glyphs. MUST match snes/font.a65 / fontedit.py.
+ACCENTS = {
+    "á": 130, "à": 131, "â": 132, "ã": 133, "é": 134, "ê": 135,
+    "í": 136, "ó": 137, "ô": 138, "õ": 139, "ú": 140, "ç": 141,
+    "Á": 142, "À": 143, "Â": 144, "Ã": 145, "É": 146, "Ê": 147,
+    "Í": 148, "Ó": 149, "Ô": 150, "Õ": 151, "Ú": 152, "Ç": 153,
+    # Spanish additions:
+    "ñ": 154, "Ñ": 155, "ü": 156, "Ü": 157, "¿": 158, "¡": 159,
+    # French additions (codes 160-165 are NOT free -- 161-223 hold other art,
+    # gameinfo reuses 160/161/176/177 for the chip icon OBJ. 224-255 are blank
+    # and unreferenced, so the French block lives there):
+    "è": 224, "ù": 225, "î": 226, "ï": 227, "ë": 228, "û": 229,
+    # Italian additions. The lowercase graves the earlier blocks never needed
+    # (à/è/ù already exist), plus the uppercase graves: Italian headers are drawn
+    # in caps by the in-game menu and "E'" is not an acceptable stand-in for "È",
+    # which opens a large share of sentences:
+    "ì": 230, "ò": 231, "È": 232, "Ì": 233, "Ò": 234, "Ù": 235,
+}
+DECODE = {v: k for k, v in ACCENTS.items()}
+
+# `LABEL  .byt  <args>` (args may contain quoted strings and raw byte values).
+LINE_RE = re.compile(r'^(\s*)(\S+)(\s+\.byt\s+)(.*)$')
+
+
+def encode_string(text):
+    """UTF-8 text (with {NNN} raw-byte placeholders) -> `.byt` argument string."""
+    pieces, cur, i = [], "", 0
+    while i < len(text):
+        ch = text[i]
+        if ch == "{":
+            end = text.index("}", i)
+            if cur:
+                pieces.append(f'"{cur}"'); cur = ""
+            pieces.append(text[i + 1:end])
+            i = end + 1
+            continue
+        if ch in ACCENTS:
+            if cur:
+                pieces.append(f'"{cur}"'); cur = ""
+            pieces.append(str(ACCENTS[ch]))
+        else:
+            cur += ch
+        i += 1
+    if cur:
+        pieces.append(f'"{cur}"')
+    pieces.append("0")
+    return ", ".join(pieces)
+
+
+def split_args(args):
+    """Split a `.byt` argument list into top-level pieces (respect quotes)."""
+    pieces, cur, in_str = [], "", False
+    for ch in args:
+        if ch == '"':
+            in_str = not in_str
+            cur += ch
+        elif ch == "," and not in_str:
+            pieces.append(cur.strip()); cur = ""
+        else:
+            cur += ch
+    if cur.strip():
+        pieces.append(cur.strip())
+    return pieces
+
+
+def decode_args(args):
+    """Inverse of encode_string: `.byt` args -> UTF-8 text with {NNN} placeholders.
+    The trailing 0 terminator is dropped."""
+    text = ""
+    for p in split_args(args):
+        if p.startswith('"') and p.endswith('"'):
+            text += p[1:-1]
+        else:
+            try:
+                n = int(p, 0)
+            except ValueError:
+                text += "{" + p + "}"
+                continue
+            if n == 0:
+                continue
+            if n in DECODE:
+                text += DECODE[n]
+            else:
+                text += "{" + str(n) + "}"
+    return text
+
+
+def load_dict(path):
+    spec = importlib.util.spec_from_file_location(Path(path).stem, path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return dict(getattr(mod, "TRANSLATIONS", {}))
+
+
+def parse_base(base_path):
+    """Return (lines, en_args). lines preserves order; en_args maps label->args."""
+    lines = base_path.read_text().splitlines()
+    en_args = {}
+    for line in lines:
+        m = LINE_RE.match(line)
+        if m:
+            en_args[m.group(2)] = m.group(4)
+    return lines, en_args
+
+
+def dump_en_scaffold(base_path, out_path, keys):
+    """Write a translation scaffold (label -> decoded English text) for `keys`."""
+    _, en_args = parse_base(base_path)
+    out = ['"""Translated strings for the sd2snes menu. Translate each value.',
+           '',
+           'Pre-seeded with the English source. Any label left in English (or removed)',
+           'falls back to English at build time. {129}=submenu icon, {127}{128}=ellipsis.',
+           'Accented chars (á é í ó ú ñ ü ¿ ¡ ...) may be written as real UTF-8.',
+           '"""',
+           '',
+           'TRANSLATIONS = {']
+    for k in keys:
+        if k in en_args:
+            out.append(f"    {k!r}: {decode_args(en_args[k])!r},")
+    out.append('}')
+    Path(out_path).write_text("\n".join(out) + "\n")
+    print(f"wrote scaffold {out_path}: {sum(1 for k in keys if k in en_args)} entries")
+
+
+def lang_code(path):
+    """Return the dispatch-table code for utils/lang_<code>.py."""
+    stem = Path(path).stem
+    if stem.startswith("lang_"):
+        return stem[5:]
+    return stem
+
+
+def main():
+    base = Path(sys.argv[1])
+
+    if "--dump-en" in sys.argv:
+        # build_const.py <const.a65> <lang_ref.py> --dump-en <out.py>
+        ref = load_dict(sys.argv[2])
+        out_py = sys.argv[sys.argv.index("--dump-en") + 1]
+        dump_en_scaffold(base, out_py, list(ref.keys()))
+        return
+
+    out_i = sys.argv.index("-o")
+    lang_paths = [p for p in sys.argv[2:out_i] if p.endswith(".py")]
+    langs = [(lang_code(p), load_dict(p)) for p in lang_paths]
+    out_path = Path(sys.argv[sys.argv.index("-o") + 1])
+
+    # Item descriptions (mdesc_*) ARE rendered now (the menu draws the selected
+    # entry's description), so they get localized too. The localized string pool
+    # + dispatch tables are emitted into a SEPARATE bank ($C1, see below) so the
+    # menu spans banks $C0-$C1 (m3nu.bin grows to 128K) instead of overflowing.
+    #
+    # text_igm_* labels are consumed ONLY by gen_igmenu_lang.py, which parses
+    # const.a65 directly and emits them into the igmenu's own bank ($C2, a
+    # separate link) -- nothing in the m3nu link references them, so emitting
+    # them here would waste bytes in the full $C0 bank (neutral labels) and the
+    # $C1 pool (dispatch tables). Drop them from BOTH the verbatim copy and the
+    # localized pool. They must stay in const.a65 itself: it is the single
+    # source the igmenu generator reads.
+    DROP_PREFIXES = ("text_igm_",)
+    localized = {k for _, d in langs for k in d
+                 if not k.startswith(DROP_PREFIXES)}
+    lines, en_args = parse_base(base)
+
+    out, order = [], []
+    for line in lines:
+        m = LINE_RE.match(line)
+        if m and m.group(2).startswith(DROP_PREFIXES):
+            continue                            # igmenu-only label, dead in this link
+        if m and m.group(2) in localized:
+            order.append(m.group(2))            # moved to the localized block below
+        else:
+            out.append(line)
+
+    # A dict key with no matching label means a label was renamed/removed in
+    # const.a65 without updating the dicts -- from that point on the menu would
+    # silently ship the new label in English. Fail the build instead.
+    missing = sorted(l for l in localized if l not in en_args)
+    if missing:
+        sys.exit(f"build_const.py: {len(missing)} translated label(s) not found "
+                 f"in {base}: {', '.join(missing)}\n"
+                 f"(label renamed/removed in const.a65? update every lang_*.py to "
+                 f"match, or the translation silently ships as English)")
+
+    # Render budgets (encoded bytes, excluding the NUL terminator). A
+    # translation longer than its UI slot overruns a popup border or wraps the
+    # 64-tile row, and nothing at runtime guards that -- enforce it here.
+    # Budgets derived from the render sites:
+    #   text_no_*       show_empty_msg box: window_w=24 -> interior 22
+    #                   (filesel.a65)
+    #   cheat_tab_head  fixed cheat-table column layout, 48 cols incl. the
+    #                   Enabled column (cheatmenu.a65)
+    #   mtext_*         options window is COMPUTED from content: max_label +
+    #                   max_value + 7 must fit the 64-tile screen (menu.a65
+    #                   menu_open) -> keep labels <= 40
+    #   default         hiprint row budget (print_count = 56)
+    #   mdesc_          word-wrapped across several lines by the description box;
+    #                   the runtime truncates with an ellipsis, so this is just a
+    #                   sanity cap to keep a translation from bloating the ROM.
+    #   text_err_*      show_error_msg box: window_w=28 -> interior ~26
+    #                   (game-load error popup, filesel.a65)
+    #   text_si_*       System Information line: 40 columns, hard-clipped by
+    #                   sysinfo_render.a65. Note this counts the TEMPLATE, so a long
+    #                   substituted value can still be clipped at runtime.
+    #   text_cheat_noname  drawn in the cheat list's name column, CHEAT_NAME_WIDTH = 42
+    #                   (cheatmenu.a65); hiprint truncates past that
+    WIDTH_LIMITS = (("text_si_", 40), ("text_cheat_noname", 42),
+                    ("text_no_", 22), ("cheat_tab_head", 48), ("mtext_", 40),
+                    ("mdesc_", 160), ("text_err_", 26))
+    WIDTH_DEFAULT = 56
+
+    def encoded_len(text):
+        n = 0
+        for p in split_args(encode_string(text)):
+            if p.startswith('"'):
+                n += len(p) - 2      # quoted run -> 1 byte per char
+            elif p != "0":
+                n += 1               # raw byte (accent / {NNN} placeholder)
+        return n
+
+    def budget_for(label):
+        for prefix, lim in WIDTH_LIMITS:
+            if label.startswith(prefix):
+                return lim
+        return WIDTH_DEFAULT
+
+    too_wide = []
+    for lang_name, d in langs:   # every loaded translation: validate each
+        for label in order:
+            text = d.get(label)
+            if not text:
+                continue
+            n, lim = encoded_len(text), budget_for(label)
+            if n > lim:
+                too_wide.append(f"{label} [{lang_name}]: {n} > {lim} bytes: {text!r}")
+    if too_wide:
+        sys.exit("build_const.py: translation(s) exceed their UI slot:\n  "
+                 + "\n  ".join(too_wide))
+
+    # The System Information templates (text_si_*) carry raw bytes $02..$1F that the
+    # menu replaces with values from the firmware's binary block. A translation that
+    # drops one silently loses a field; one that adds or repeats one prints a field
+    # twice or, worse, formats an unrelated one. Neither shows up as a build error
+    # anywhere else, so require the exact same MULTISET of placeholder bytes as the
+    # English base (multiset, not set: the SGB line legitimately uses {17} twice).
+    def placeholders(args):
+        counts = {}
+        for p in split_args(args):
+            if p.startswith('"'):
+                continue
+            try:
+                n = int(p, 0)
+            except ValueError:
+                continue
+            if 2 <= n <= 31:
+                counts[n] = counts.get(n, 0) + 1
+        return counts
+
+    def fmt_counts(counts):
+        return ", ".join(f"{{{n}}}x{c}" for n, c in sorted(counts.items())) or "(none)"
+
+    bad_ph = []
+    for lang_name, d in langs:
+        for label in order:
+            if not label.startswith("text_si_"):
+                continue
+            text = d.get(label)
+            if not text:
+                continue
+            want = placeholders(en_args[label])
+            got = placeholders(encode_string(text))
+            if want != got:
+                bad_ph.append(f"{label} [{lang_name}]: has {fmt_counts(got)}, "
+                              f"English base has {fmt_counts(want)}")
+    if bad_ph:
+        sys.exit("build_const.py: sysinfo template(s) with mismatched placeholders:\n  "
+                 + "\n  ".join(bad_ph))
+
+    # Intern identical strings so a label whose translations coincide (e.g. an
+    # untranslated language that falls back to English) stores each unique byte
+    # sequence only once. This keeps the menu inside one 64K bank.
+    pool = {}        # `.byt` args -> shared label
+    pool_order = []  # preserve emission order
+
+    def intern(args):
+        if args not in pool:
+            pool[args] = f"strpool_{len(pool)}"
+            pool_order.append(args)
+        return pool[args]
+
+    tabledefs = []
+    plaindefs = []   # labels whose languages coincide -> plain string, no table
+    for label in order:
+        en = en_args[label]
+        # Language-neutral? Compare via normalized decode so a translation that
+        # merely repeats the English (or an untranslated language that falls back to
+        # English) collapses to a single plain string with NO dispatch
+        # table -- resolve_str passes any pointer outside [strtab_lo,strtab_hi)
+        # straight through. This keeps the menu inside one 64K bank.
+        en_norm = encode_string(decode_args(en))
+        norms = [en_norm]
+        strings = [en]
+        for _, d in langs:
+            text = d.get(label)
+            args = encode_string(text) if text else en
+            norms.append(encode_string(text) if text else en_norm)
+            strings.append(args)
+        if all(n == en_norm for n in norms):
+            plaindefs.append((label, en))
+            continue
+        tabledefs.append((label, [intern(args) for args in strings]))
+
+    if plaindefs:
+        out += ["", "; ==== language-neutral labels (same in all langs): no table ===="]
+        for label, args in plaindefs:
+            out.append(f"{label} .byt {args}")
+
+    # The interned pool + dispatch tables live in a SEPARATE bank ($C1) so the
+    # menu can grow past one 64K bank. resolve_str reads every pooled string with
+    # bank ^strtab_lo, and menudata reaches each dispatch table via ^label, so the
+    # bank split is transparent to the menu. Output -> <out>_str.a65, linked at $C1.
+    strout = [".link page $c1", "",
+              "; ==== interned language string pool (deduplicated) ===="]
+    for args in pool_order:
+        strout.append(f"{pool[args]} .byt {args}")
+
+    # Number of language COLUMNS actually present. Trailing columns whose every
+    # entry just repeats English (e.g. an unfilled scaffold) are dropped
+    # so they cost no table space; resolve_str maps cur_lang >= strtab_nlang back
+    # to English (column 0). The Makefile argument order fixes the language order:
+    # EN(0), then each lang_*.py in order. A column is kept only if it or a later
+    # one carries a real translation.
+    def differs(text, lbl):
+        return bool(text) and (encode_string(text)
+                               != encode_string(decode_args(en_args.get(lbl, ""))))
+    nlang = 1
+    for idx, (_, d) in enumerate(langs, start=1):
+        if any(differs(d.get(l), l) for l in order):
+            nlang = idx + 1
+
+    strout += ["", f"; ==== dispatch tables: resolve_str range [strtab_lo, strtab_hi) ===="]
+    lang_names = ", ".join(["EN"] + [code for code, _ in langs])
+    strout += [f"; each table = {nlang} x 16-bit address ({lang_names})[:{nlang}]; NO bank byte:",
+               "; every pooled string lives in the same bank as strtab_lo, so resolve_str",
+               "; uses ^strtab_lo as the bank for all of them. cur_lang >= strtab_nlang -> EN."]
+    strout.append(f"strtab_nlang .byt {nlang}")
+    strout.append("strtab_lo")
+    for label, labels in tabledefs:
+        cols = labels[:nlang]
+        # `label .word ...` (no colon) matches the proven `label .byt ...` style.
+        strout.append(f"{label} " + " : ".join(f".word !{c}" for c in cols))
+    strout.append("strtab_hi")
+
+    out_path.write_text("\n".join(out) + "\n")
+    str_path = out_path.with_name(out_path.stem + "_str" + out_path.suffix)
+    str_path.write_text("\n".join(strout) + "\n")
+    print(f"generated {out_path} + {str_path}: {len(order)} localized labels "
+          f"({len(pool_order)} pooled strings in bank $C1), {nlang} language column(s)")
+
+
+if __name__ == "__main__":
+    main()

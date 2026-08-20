@@ -1,0 +1,4651 @@
+.link page $c0
+
+#include "memmap.i65"
+#include "dma.i65"
+
+filesel_init:
+  sep #$20 : .as
+  rep #$10 : .xl
+  lda #^ROOT_DIR
+  ldx #!ROOT_DIR
+  sta dirptr_bank
+  stx dirptr_addr
+  sta dirstart_bank
+  stx dirstart_addr
+  stz filesel_state
+  stz library_mode
+  stz library_search_mode
+  lda #$ff
+  sta library_meta_last_sel
+  sta library_meta_last_bank
+  rep #$20 : .al
+  lda #$ffff
+  sta library_meta_last_dirptr
+  sep #$20 : .as
+  lda #$41
+  sta library_search_char
+  sta library_search_charbuf
+  lda #$00
+  sta @LIBRARY_SEARCH
+  stz dirend_onscreen
+  lda #$02
+  sta cursor_x
+  lda #$09
+  sta cursor_y
+  lda #$01
+  sta bar_xl
+  lda #$3e
+  sta bar_wl
+  ldx #$0000
+  stx dirptr_idx
+  stx filesel_sel
+  stx direntry_xscroll
+  stx direntry_xscroll_state
+  lda #$01
+  sta filesel_dirty
+  rep #$20 : .al
+  lda #!dirlog
+  sta dirlog_idx
+  sep #$20 : .as
+  lda #^dirlog
+  sta dirlog_idx+2
+  lda #$2f
+  sta @FILESEL_CWD
+  lda #$00
+  sta @FILESEL_CWD+1
+  jsr filesel_request_filelist
+  rts
+
+fileselloop:
+  sep #$20 : .as
+  rep #$10 : .xl
+  lda isr_done
+  lsr
+  bcc fileselloop
+  stz isr_done
+  jsr printtime
+  jsr filesel_updates ; update stuff, check keys etc
+  jsr library_meta_update ; refresh highlighted metadata only when Library selection/page changes
+  jsr cover_update    ; cover preview state machine (debounce + async load)
+  lda filesel_dirty   ; is there ANY reason to redraw the menu?
+  cmp #$01
+  beq fileselloop_redraw ; then do
+  jsr bgm_update      ; fork: start/stop menu music. Only here (not-dirty branch)
+                      ; so the list is already painted before the ~1s SPC upload
+                      ; freezes NMI; also stops music when toggled off.
+  jsr scroll_direntry
+  bra fileselloop
+fileselloop_redraw
+  stz filesel_dirty
+  jsr filesel_statusbar
+  jsr filesel_redraw
+  jsr filesel_cleanup ; update phase 2
+  jsr export_result_check ; fork: report a finished "create patched ROM" (self-gating;
+                          ; one byte load unless the MCU actually left a result). Here,
+                          ; after the repaint, so the modal sits on the real browser.
+  bra fileselloop
+
+filesel_cleanup:
+  sep #$20 : .as
+  rep #$10 : .xl
+  lda dirend_onscreen ; end of file list on screen?
+  beq filesel_cleanup_out
+  lda dirend_idx
+  lsr
+  lsr
+  pha
+filesel_cleanup_loop  ; pad rest of screen with empty lines
+  cmp listdisp        ; end of screen reached?
+  beq +               ; then leave
+  pha
+  clc
+  adc #$09            ; first line in text area
+  inc
+  sta print_y
+  stz print_x
+  lda #^space64
+  ldx #!space64
+  sta print_bank
+  stx print_src
+  stz print_pal
+  lda #64
+  sta print_count
+  jsr hiprint
+  pla
+  inc
+  bra filesel_cleanup_loop
++
+  pla
+  cmp filesel_sel
+  beq filesel_cleanup_out
+  bpl filesel_cleanup_out
+  sta filesel_sel
+filesel_cleanup_out
+  rts
+
+filesel_updates:
+; update selection, scroll etc
+  lda filesel_sel
+  asl
+  asl
+  sta dirptr_idx
+  lda filesel_sel
+  clc
+  adc #$08
+  sta bar_yl
+  lda #$3e
+  sta bar_wl
+  lda #$01
+  sta bar_xl
+; get input
+  jsr read_pad
+  lda library_search_mode
+  beq +
+  jsr library_search_updates
+  bra fileselupd_out
++ lda pad_down
+  bne key_down
+  lda pad_up
+  bne key_up
+  lda pad_right
+  bne key_right
+  lda pad_left
+  bne key_left
+  lda pad_b
+  bne key_b
+  lda pad_start
+  bne key_start
+  lda pad_select
+  bne key_select
+  lda pad_a
+  bne key_a
+  lda pad_x
+  bne key_x
+  lda pad_y
+  bne key_y
+  lda pad_l
+  bne key_l
+  lda pad_r
+  bne key_r
+  bra fileselupd_out
+key_down
+  jsr filesel_key_down
+  bra fileselupd_out
+key_up
+  jsr filesel_key_up
+  bra fileselupd_out
+key_right
+  jsr filesel_key_right
+  bra fileselupd_out
+key_left
+  jsr filesel_key_left
+  bra fileselupd_out
+key_b
+  jsr filesel_key_b
+  bra fileselupd_out
+key_a
+  jsr filesel_key_a
+  bra fileselupd_out
+key_x
+  jsr filesel_key_x
+  bra fileselupd_out
+key_y
+  jsr filesel_key_y
+  bra fileselupd_out
+key_select
+  jsr filesel_key_select
+  bra fileselupd_out
+key_start
+  jsr filesel_key_start
+  bra fileselupd_out
+key_l
+  jsr filesel_key_l
+  bra fileselupd_out
+key_r
+  jsr filesel_key_r
+  bra fileselupd_out
+
+fileselupd_out
+  lda #$09
+  sta cursor_y
+  rts
+
+library_meta_invalidate:
+  lda #$ff
+  sta library_meta_last_sel
+  sta library_meta_last_bank
+  rep #$20 : .al
+  lda #$ffff
+  sta library_meta_last_dirptr
+  sep #$20 : .as
+  rts
+
+library_meta_update:
+; Row 27 is otherwise unused by the 224-line browser. Keep a compact metadata
+; line there, but only touch the MCU/SD when the highlighted synthetic dirent
+; actually changes. This avoids inflating every virtual row with duplicated
+; strings and keeps large libraries within the existing C3..C7 string arena.
+  lda library_mode
+  beq library_meta_update_out
+  lda filesel_sel
+  cmp library_meta_last_sel
+  bne library_meta_changed
+  lda dirptr_bank
+  cmp library_meta_last_bank
+  bne library_meta_changed
+  rep #$20 : .al
+  lda dirptr_addr
+  cmp library_meta_last_dirptr
+  sep #$20 : .as
+  bne library_meta_changed
+  rts
+library_meta_changed:
+  lda filesel_sel
+  sta library_meta_last_sel
+  lda dirptr_bank
+  sta library_meta_last_bank
+  rep #$20 : .al
+  lda dirptr_addr
+  sta library_meta_last_dirptr
+  sep #$20 : .as
+  jsr library_meta_request
+  jsr library_meta_draw
+library_meta_update_out:
+  rts
+
+library_meta_request:
+  php
+  phb
+  rep #$30 : .al : .xl
+  jsr wait_mcu_ready
+  lda filesel_sel
+  and #$00ff
+  asl
+  asl
+  tay
+  lda [dirptr_addr], y
+  sta @MCU_PARAM+8
+  iny
+  iny
+  lda [dirptr_addr], y
+  sta @MCU_PARAM+10
+  sep #$20 : .as
+  lda #$00
+  sta @SNES_CMD
+  lda #CMD_LIBRARY_META
+  sta @MCU_CMD
+  lda #$00
+  pha
+  plb
+  jsl @WRAM_WAIT_MCU
+  plb
+  plp
+  rts
+
+library_meta_draw:
+  php
+  sep #$20 : .as
+  rep #$10 : .xl
+  ; Clear complete metadata row first so shorter values never leave stale text.
+  lda #^space64
+  sta @print_bank
+  ldx #!space64
+  stx @print_src
+  stz @print_pal
+  stz @print_x
+  lda #$40
+  sta @print_count
+  lda #$1b
+  sta @print_y
+  jsr hiprint
+  ; MCU formatted the value-first line at $FF0790. 62 columns leave a small
+  ; visual margin matching the browser list.
+  lda #$ff
+  sta @print_bank
+  rep #$20 : .al
+  lda #$0790
+  sta @print_src
+  sep #$20 : .as
+  lda #$01
+  sta @print_x
+  lda #$3e
+  sta @print_count
+  lda #$1b
+  sta @print_y
+  jsr hiprint
+  plp
+  rts
+
+library_meta_clear:
+  php
+  sep #$20 : .as
+  rep #$10 : .xl
+  lda #^space64
+  sta @print_bank
+  ldx #!space64
+  stx @print_src
+  stz @print_pal
+  stz @print_x
+  lda #$40
+  sta @print_count
+  lda #$1b
+  sta @print_y
+  jsr hiprint
+  jsr library_meta_invalidate
+  plp
+  rts
+
+filesel_redraw:
+  lda filesel_state
+  beq redraw_filelist
+;  cmp 1
+;  beq redraw_main
+filesel_redraw_out
+  rts
+
+redraw_filelist
+  ldy #$0000
+  sty dirptr_idx
+  sty direntry_fits_idx
+  sty direntry_xscroll
+  sty direntry_xscroll_state
+  stz dirend_idx
+  stz dirend_onscreen
+redraw_filelist_loop
+  ldy dirptr_idx
+  tya
+  lsr
+  lsr
+  cmp listdisp
+  beq redraw_filelist_last
+  rep #$20 : .al
+  lda [dirptr_addr], y
+  sta @dirent_addr
+  iny
+  iny
+  sep #$20 : .as
+  lda [dirptr_addr], y  ; load fileinfo bank
+  clc
+  adc #$c0              ; add $C0 for memory map
+  sta @dirent_bank      ; store as current bank
+  cmp #$c0              ; if bank was 0 -> dirend entry in DB
+  beq redraw_filelist_dirend ; handle dirend
+  iny
+  lda [dirptr_addr], y
+  iny
+  sta @dirent_type
+  sty dirptr_idx
+  jsr print_direntry
+  inc direntry_fits_idx
+  bra redraw_filelist_loop
+redraw_filelist_dirend
+  dey                   ; recover last valid direntry number
+  dey                   ; (we had 2x iny of the direntry pointer above,
+  beq +
+  dey                   ; so account for those too)
+  dey
+  dey
+  dey
++ sty dirend_idx        ; dirend_idx <- last valid directory entry.
+  lda #$01              ; encountered during redraw, so must be on screen
+  sta dirend_onscreen
+  bra redraw_filelist_out
+redraw_filelist_last    ; check if next offscreen item is end of dir
+  iny
+  iny
+  lda [dirptr_addr], y
+  beq redraw_filelist_dirend
+redraw_filelist_out
+  ldx #$0000
+  stx dirptr_idx
+  brl filesel_redraw_out
+
+print_direntry:
+  lda cursor_y
+  sta print_y
+  inc
+  sta cursor_y
+
+  lda dirent_bank
+  ldx dirent_addr
+
+  phb
+  pha
+  plb
+
+  rep #$20 : .al
+  lda #$06      ; skip size string
+  sta @fd_fnoff
+  lda @dirent_type
+  and #TYPE_SUBDIR|TYPE_PARENT
+  beq dirent_is_file
+dirent_is_dir
+  lda #$01      ; different color for dirs
+  bra dirent_type_cont
+dirent_is_file
+  lda @dirent_type
+  and #$00ff
+  cmp #$0001    ; SMC -> palette 0 (white)
+  bne +
+  lda #$0000
+  bra dirent_type_cont
++
+  cmp #TYPE_SPC ; SPC -> palette 2
+  bne +
+  lda #$0002
+  bra dirent_type_cont
++
+  lda #$0000    ; default -> palette 0
+dirent_type_cont
+  sta @print_pal
+  rep #$20 : .al
+  txa
+  clc
+  adc @fd_fnoff
+  clc
+  adc @direntry_xscroll
+  sta @fd_fnoff
+  plb
+
+  lda cursor_x
+  sta print_x
+
+  sep #$20 : .as
+  ldx fd_fnoff
+  lda #54
+  sta print_count
+  stx print_src
+  lda dirent_bank
+  sta print_bank
+  jsr hiprint
+  lda cursor_x
+  clc
+  adc print_done
+  sta print_x
+
+  lda print_over
+  ldy direntry_fits_idx
+  sta !direntry_fits, y
+  lda #54
+  sec
+  sbc print_done
+  sta print_count
+  lda #^space64
+  ldx #!space64
+  sta print_bank
+  stx print_src
+  jsr hiprint
+
+  sep #$20 : .as
+  lda dirent_type
+  and #$f0
+  cmp #$80
+  bne dirent_is_file_2
+  lda #^text_dirmark
+  ldx #!text_dirmark
+  sta print_bank
+  stx print_src
+  bra dirent_type_cont_2
+dirent_is_file_2
+  lda dirent_bank
+  ldx dirent_addr
+  sta print_bank
+  stx print_src
+dirent_type_cont_2
+  lda #56
+  sta print_x
+  lda #6
+  sta print_count
+  jsr hiprint
+
+  rts
+
+library_search_updates:
+; Inline search editor. The list remains visible and is rebuilt after every
+; edit, so the active metadata sort is preserved while the result set narrows.
+  lda pad_b
+  ora pad_start
+  ora pad_select
+  bne library_search_done
+  lda pad_left
+  bne library_search_left
+  lda pad_right
+  bne library_search_right
+  lda pad_up
+  bne library_search_up
+  lda pad_down
+  bne library_search_down
+  lda pad_a
+  bne library_search_append
+  lda pad_x
+  bne library_search_backspace
+  lda pad_y
+  bne library_search_clear
+  rts
+
+library_search_done:
+  jsr snd_fx_back
+  stz library_search_mode
+  lda #$01
+  sta filesel_dirty
+  rts
+
+library_search_sync_char:
+  lda library_search_char
+  sta library_search_charbuf
+  rts
+
+library_search_char_next:
+  lda library_search_char
+  cmp #$41              ; A
+  bcc library_search_next_nonletter
+  cmp #$5a              ; Z
+  bcc library_search_next_inc
+  beq library_search_next_0
+  bra library_search_next_A
+library_search_next_nonletter:
+  cmp #$30              ; 0
+  bcc library_search_next_special
+  cmp #$39              ; 9
+  bcc library_search_next_inc
+  beq library_search_next_space
+  bra library_search_next_A
+library_search_next_special:
+  cmp #$20
+  beq library_search_next_dash
+  cmp #$2d
+  beq library_search_next_under
+  cmp #$2e
+  beq library_search_next_A
+  bra library_search_next_A
+library_search_next_inc:
+  inc
+  bra library_search_next_store
+library_search_next_0:
+  lda #$30
+  bra library_search_next_store
+library_search_next_space:
+  lda #$20
+  bra library_search_next_store
+library_search_next_dash:
+  lda #$2d
+  bra library_search_next_store
+library_search_next_under:
+  lda #$2e              ; use dot after dash; underscore is awkward in the menu font
+  bra library_search_next_store
+library_search_next_A:
+  lda #$41
+library_search_next_store:
+  sta library_search_char
+  jsr library_search_sync_char
+  rts
+
+library_search_char_prev:
+  lda library_search_char
+  cmp #$41
+  beq library_search_prev_dot
+  cmp #$41
+  bcs library_search_prev_letter
+  cmp #$30
+  beq library_search_prev_Z
+  cmp #$30
+  bcs library_search_prev_digit
+  cmp #$20
+  beq library_search_prev_9
+  cmp #$2d
+  beq library_search_prev_space
+  cmp #$2e
+  beq library_search_prev_dash
+  lda #$41
+  bra library_search_prev_store
+library_search_prev_letter:
+  dec
+  bra library_search_prev_store
+library_search_prev_digit:
+  dec
+  bra library_search_prev_store
+library_search_prev_Z:
+  lda #$5a
+  bra library_search_prev_store
+library_search_prev_9:
+  lda #$39
+  bra library_search_prev_store
+library_search_prev_space:
+  lda #$20
+  bra library_search_prev_store
+library_search_prev_dash:
+  lda #$2d
+  bra library_search_prev_store
+library_search_prev_dot:
+  lda #$2e
+library_search_prev_store:
+  sta library_search_char
+  jsr library_search_sync_char
+  rts
+
+library_search_left:
+  jsr snd_fx_cursor
+  jsr library_search_char_prev
+  lda #$01
+  sta filesel_dirty
+  rts
+library_search_right:
+  jsr snd_fx_cursor
+  jsr library_search_char_next
+  lda #$01
+  sta filesel_dirty
+  rts
+library_search_up:
+  jsr snd_fx_cursor
+  jsr library_search_char_next
+  jsr library_search_char_next
+  jsr library_search_char_next
+  jsr library_search_char_next
+  jsr library_search_char_next
+  lda #$01
+  sta filesel_dirty
+  rts
+library_search_down:
+  jsr snd_fx_cursor
+  jsr library_search_char_prev
+  jsr library_search_char_prev
+  jsr library_search_char_prev
+  jsr library_search_char_prev
+  jsr library_search_char_prev
+  lda #$01
+  sta filesel_dirty
+  rts
+
+library_search_append:
+  jsr snd_fx_confirm
+  ldx #$0000
+- lda @LIBRARY_SEARCH, x
+  beq +
+  inx
+  cpx #$000c
+  bne -
+  jsr snd_fx_error
+  rts
++ lda library_search_char
+  sta @LIBRARY_SEARCH, x
+  inx
+  lda #$00
+  sta @LIBRARY_SEARCH, x
+  jsr library_search_rebuild
+  rts
+
+library_search_backspace:
+  jsr snd_fx_back
+  ldx #$0000
+- lda @LIBRARY_SEARCH, x
+  beq +
+  inx
+  cpx #$000d
+  bne -
++ cpx #$0000
+  beq ++
+  dex
+  lda #$00
+  sta @LIBRARY_SEARCH, x
+  jsr library_search_rebuild
+++ rts
+
+library_search_clear:
+  jsr snd_fx_back
+  lda @LIBRARY_SEARCH
+  beq +
+  lda #$00
+  sta @LIBRARY_SEARCH
+  jsr library_search_rebuild
++ rts
+
+library_search_rebuild:
+  jsr library_meta_invalidate
+  jsr filesel_request_filelist
+  rep #$20 : .al
+  stz dirptr_addr
+  stz dirstart_addr
+  sep #$20 : .as
+  stz filesel_sel
+  stz direntry_xscroll
+  stz direntry_xscroll_state
+  lda #$01
+  sta filesel_dirty
+  rts
+
+filesel_key_down:
+  jsr snd_fx_cursor
+  jsr scroll_direntry_clean
+  lda listdisp
+  dec
+  cmp filesel_sel
+  bne down_noscroll
+  lda #$01
+  sta filesel_dirty
+  lda dirend_onscreen
+  bne down_out
+  rep #$20 : .al
+  lda dirptr_addr
+  clc
+  adc #$04
+  bcc +
+  inc dirptr_bank
++ sta dirptr_addr
+  sep #$20 : .as
+  rts
+down_noscroll
+  lda dirend_onscreen
+  beq +
+  lda dirend_idx
+  lsr
+  lsr
+  cmp filesel_sel
+  beq fileselupd_lastcursor
+  bcc fileselupd_lastcursor
++ lda filesel_sel
+  inc
+  sta filesel_sel
+down_out
+  rts
+
+filesel_key_up:
+  jsr snd_fx_cursor
+  jsr scroll_direntry_clean
+  lda filesel_sel
+  bne up_noscroll
+  lda #$01
+  sta filesel_dirty
+  rep #$20 : .al
+  lda dirptr_addr
+  cmp dirstart_addr
+  beq up_out
+  sec
+  sbc #$04
+  bcs +
+  dec dirptr_bank
++ sta dirptr_addr
+  bra up_out
+up_noscroll
+  dec
+  sta filesel_sel
+up_out
+  sep #$20 : .as
+  rts
+
+fileselupd_lastcursor
+  jsr scroll_direntry_clean
+  lda dirend_idx
+  lsr
+  lsr
+  sta filesel_sel
+  rts
+
+; go back one page
+filesel_key_left:
+  jsr snd_fx_cursor
+  stz direntry_xscroll
+  stz direntry_xscroll_state
+  lda #$01        ; must redraw afterwards
+  sta filesel_dirty
+  rep #$20 : .al
+  lda dirptr_addr ; get current direntry pointer
+  beq +           ; special case: if 0, we are at the first entry in memory
+  lsr
+  lsr             ; make comparable to listdisp
+  cmp listdisp    ; if there's less or equal previous entries...
+  beq +           ; ...than display lines, reset to directory start
+  bcc +
+  sec
+  sbc listdisp    ; subtract one screen page's worth of entries
+  asl
+  asl             ; make comparable to dirstart_addr again
+  cmp dirstart_addr ; check whether calculated offset is before...
+  bcc +           ; ...start of directory
+- sta dirptr_addr ; store new selected entry
+  sep #$20 : .as
+  rts
++ lda dirstart_addr ; reset pointer to start of directory
+  stz filesel_sel ; reset the selection cursor too
+  bra -
+
+; go forth one page
+filesel_key_right:
+  jsr snd_fx_cursor
+  stz direntry_xscroll
+  stz direntry_xscroll_state
+  sep #$20 : .as
+  lda dirend_onscreen
+  bne fileselupd_lastcursor
+  lda #$01
+  sta filesel_dirty
+  rep #$20 : .al
+  lda listdisp
+  asl
+  asl
+  clc
+  adc dirptr_addr
+  sta dirptr_addr
+  lda listdisp
+  asl
+  asl
+  clc
+  adc dirptr_addr
+  cmp dirend_addr
+  bmi +
+  lda dirend_addr
+  lsr
+  lsr
+  sec
+  sbc listdisp
+  asl
+  asl
+  sta dirptr_addr
+  sep #$20 : .as
+  lda listdisp
+  dec
+  sta filesel_sel
++ sep #$20 : .as
+  rts
+
+filesel_key_a:
+  jsr select_item
+  rts
+
+filesel_key_select:
+  jsr snd_fx_confirm    ; opening the favorites window
+  jsr cover_menu_off    ; hide the box-art cover behind the favorite games window
+  jsl select_favorite_file
+  rts
+
+filesel_key_start:
+  jsr snd_fx_confirm    ; opening the recents window
+  jsr cover_menu_off    ; hide the box-art cover behind the recent games window
+  jsl select_last_file
+  rts
+
+filesel_key_b:
+  stz direntry_xscroll
+  stz direntry_xscroll_state
+  lda library_mode
+  beq +
+  cmp #$02
+  bne ++
+  jsr library_versions_leave
+  rts
+++ jsr library_leave
+  rts
++ jmp sel_is_parent
+
+filesel_key_l:
+  lda library_mode
+  cmp #$01
+  bne +
+  jsr snd_fx_confirm
+  lda #$01
+  sta library_search_mode
+  lda #$41
+  sta library_search_char
+  sta library_search_charbuf
+  lda #$01
+  sta filesel_dirty
+  rts
++ jsr snd_fx_cursor
+  stz direntry_xscroll
+  stz direntry_xscroll_state
+  ldx dirstart_addr
+  stx dirptr_addr
+  ldx #$0000
+  stx filesel_sel
+  lda #$01
+  sta filesel_dirty
+  rts
+
+filesel_key_r:
+  lda library_mode
+  cmp #$01
+  bne +
+  jsr snd_fx_confirm
+  jsr library_versions_open
+  rts
++ jsr snd_fx_cursor
+  stz direntry_xscroll
+  stz direntry_xscroll_state
+  lda dirend_onscreen
+  beq +
+  jmp fileselupd_lastcursor
++ lda #$01
+  sta filesel_dirty
+; subtract listdisp from index to get first entry pos
+; if less than one screen's worth, set to 0000, set cursor to last file
+; else set cursor to listdisp
+  rep #$20 : .al
+  lda dirend_addr
+  lsr
+  lsr
+  sec
+  sbc dirstart_addr
+  cmp listdisp ; listdisp > ptr?
+  bpl +
+  beq +
+  stz dirptr_addr
+  tya
+  lsr
+  lsr
+  dec
+  sep #$20 : .as
+  sta filesel_sel
+  bra filesel_key_r_out
++ sbc listdisp
+  asl
+  asl
+  sta dirptr_addr
+  sep #$20 : .as
+  lda listdisp
+  dec
+  sta filesel_sel
+filesel_key_r_out
+  rts
+
+select_item:
+  rep #$20 : .al
+  lda filesel_sel
+  and #$00ff
+  asl
+  asl
+  tay
+  sep #$20 : .as
+  iny
+  iny
+  iny
+  lda [dirptr_addr], y
+  cmp #TYPE_ROM
+  beq sel_is_file
+  cmp #TYPE_NES
+  beq sel_is_file       ; .nes boota como ROM (CMD_LOADROM; o MCU detecta via nes_id)
+  cmp #TYPE_SPC
+  beq sel_is_spc
+  cmp #TYPE_SKIN
+  beq sel_is_theme
+  cmp #TYPE_SUBDIR
+  beq sel_is_dir
+  cmp #TYPE_PARENT
+  beq sel_is_parent
+  jsr snd_fx_error      ; entry type A can't act on
+select_item_cont
+  rts
+sel_is_file
+  jsr snd_fx_confirm
+  jsr gameinfo_select_file    ; show the info screen first (if enabled); A -> ips_select_file/boot, B -> back
+  bra select_item_cont
+sel_is_parent
+  jsr select_parent     ; (back/error blip inside: root plays error)
+  bra select_item_cont
+sel_is_dir
+  jsr select_dir        ; readdir first (synchronous, ~2 ticks): firing the blip
+  jsr snd_fx_confirm    ; before it gets clobbered in MCU_CMD by the readdir
+  bra select_item_cont
+sel_is_spc
+  jsr snd_fx_confirm
+  jsr select_spc
+  bra select_item_cont
+sel_is_theme
+  jsr snd_fx_confirm
+  jsr select_theme
+  bra select_item_cont
+
+select_file:
+; have MCU load the rom
+  dey
+  rep #$20 : .al
+  lda [dirptr_addr], y
+  and #$00ff
+  sta @MCU_PARAM+6
+  dey
+  dey
+  lda [dirptr_addr], y
+  sta @MCU_PARAM+4
+  lda #!FILESEL_CWD
+  sta @MCU_PARAM
+  sep #$20 : .as
+  lda #^FILESEL_CWD
+  sta @MCU_PARAM+2
+  lda #$00
+  sta @MCU_PARAM+3
+  lda #CMD_LOADROM
+  jsr game_handshake
+  rts
+
+menu_reload_blank:
+; Fade the menu out to black BEFORE handing a reload-causing command to the MCU.
+; WHY: every theme/BGM action makes the MCU reload m3nu.bin straight over the PSRAM
+; the SNES is displaying and executing from, and it does NOT wait for us -- it drops
+; out of the command loop and starts rewriting immediately, leaving the SNES spinning
+; on the handshake until the reset lands. Meanwhile the NMI keeps DMAing tilemap/tiles
+; and the HDMA keeps fetching gradient tables out of that image as it changes: that is
+; the garbled logo band and the scrambled tilemap during a theme change. So the fade
+; has to happen HERE, before the command goes out -- afterwards is too late, and the
+; code after the spin never even runs on the reload path.
+; Same shape as gin_reload (gameinfo.a65): ~3 levels/frame, then forced blank so a
+; still-running NMI/HDMA can't paint anything. The next menu boot fades back in on
+; its own (video_init leaves the screen black, screen_on ramps it up).
+  php
+  sep #$20 : .as
+  rep #$10 : .xl
+mrb_fade:
+  jsr waitblank
+  lda cur_bright
+  sec
+  sbc #$03
+  bcs mrb_set
+  lda #$00
+mrb_set:
+  jsr gi_set_bright         ; keeps cur/tgt/menu_brightness in step with $2100 so the
+                            ; NMI brightness ramp doesn't fight the fade
+  lda cur_bright
+  bne mrb_fade
+  lda #$80
+  sta $2100                 ; forced blank: nothing reaches the screen from here on
+  plp
+  rts
+
+menu_reload_unblank:
+; Undo menu_reload_blank when the MCU refused the command (NACK) and the menu stays
+; live: drop the forced blank and ramp back to the configured brightness.
+  php
+  sep #$20 : .as
+  rep #$10 : .xl
+  stz $2100                 ; screen on at 0% ...
+  lda @CFG_BRIGHTNESS_LIMIT ; ... then let the NMI ramp it back up
+  sta tgt_bright
+  sta menu_brightness
+  plp
+  rts
+
+select_theme:
+; A .thm theme file was picked. Build MCU_PARAM exactly like select_file (cwd +
+; selected dir entry, using y) FIRST so the MCU's get_selected_name yields the
+; full path, then ask the MCU to apply it (CMD_SET_THEME). The MCU stores the
+; choice and reloads the menu (which resets the SNES), so we use the light
+; handshake like the autoboot setters -- no game_handshake/WRAM trampoline.
+  dey
+  rep #$20 : .al
+  lda [dirptr_addr], y
+  and #$00ff
+  sta @MCU_PARAM+6
+  dey
+  dey
+  lda [dirptr_addr], y
+  sta @MCU_PARAM+4
+  lda #!FILESEL_CWD
+  sta @MCU_PARAM
+  sep #$20 : .as
+  lda #^FILESEL_CWD
+  sta @MCU_PARAM+2
+  lda #$00
+  sta @MCU_PARAM+3
+; channel + UI ready (MCU_PARAM is now set; cover_sync_before_cmd preserves it,
+; exactly as game_handshake relies on for LOADROM)
+  jsr cover_sync_before_cmd  ; drain any in-flight cover so its $55 isn't read as our ACK
+  jsr hide_cursor
+  jsr menu_reload_blank      ; fade out FIRST: the MCU starts rewriting the menu image
+                             ; as soon as it takes the command and never waits for us
+  lda #$00
+  sta @SNES_CMD
+  lda #CMD_SET_THEME
+  sta @MCU_CMD
+- lda @SNES_CMD              ; on the reload path this never leaves: the MCU reloads
+  cmp #$55                   ; and resets us. Only a NACK gets past it.
+  beq +
+  cmp #$aa
+  beq +
+  bra -
++ jsr menu_reload_unblank
+  lda #$55
+  sta @MCU_CMD
+  rts
+
+restore_theme:
+; Config-menu action (Browser Options -> Restore Theme): revert the menu to the
+; baked-in default look. No MCU_PARAM needed -- the MCU just clears CFG.skin_name
+; and reloads the menu (which resets the SNES). Same light handshake as
+; select_theme.
+; php/phb + rtl, NOT rts: show_menu_func (menu.a65) dispatches with rtl after
+; pushing a 3-byte long return, so an rts leaks a byte of stack per call. That was
+; invisible while this always ended in a menu reload; restore_classic_theme below
+; can return to a live menu (missing-file NACK), so the convention matters now.
+  php
+  phb
+  sep #$20 : .as
+  jsr cover_sync_before_cmd  ; drain any in-flight cover so its $55 isn't read as our ACK
+  jsr hide_cursor
+  jsr menu_reload_blank      ; fade out before the MCU starts rewriting the image
+  lda #$00
+  sta @SNES_CMD
+  lda #CMD_CLR_THEME
+  sta @MCU_CMD
+- lda @SNES_CMD
+  cmp #$55
+  beq +
+  cmp #$aa
+  beq +
+  bra -
++ jsr menu_reload_unblank    ; only reached on a NACK: menu stays live
+  lda #$55
+  sta @MCU_CMD
+  plb
+  plp
+  rtl
+
+restore_classic_theme:
+; Config-menu action (Browser Options -> Restore Classic Theme, right below Restore
+; Theme): apply /sd2snes/classic.thm -- the look that used to be baked into the menu
+; before sd2snes+ became the default. Mirrors restore_theme, with one difference: the
+; theme lives on the card, so the MCU may NACK ($aa) when the file is missing (the
+; usual "updated firmware+menu but not the /sd2snes files" case). On a NACK the MCU
+; leaves CFG.skin_name alone and stays in the menu loop, so we show the standard
+; two-line error popup and return to a live menu instead of reloading.
+  php
+  phb
+  sep #$20 : .as
+  jsr cover_sync_before_cmd
+  jsr hide_cursor
+  jsr menu_reload_blank      ; fade out before the MCU starts rewriting the image
+  lda #$00
+  sta @SNES_CMD
+  lda #CMD_RESTORE_CLASSIC
+  sta @MCU_CMD
+- lda @SNES_CMD
+  cmp #$55
+  beq +
+  cmp #$aa
+  beq +
+  bra -
++ jsr menu_reload_unblank    ; only reached when the MCU NACKed (classic.thm missing):
+  lda #$55                   ; the menu is still live, so bring the screen back and
+  sta @MCU_CMD               ; show the error
+  jsr show_error_msg         ; MCU staged code+filename at MCU_ERR_CODE/MCU_ERR_MSG
+  plb
+  plp
+  rtl
+
+select_dir:
+  tyx
+; save old dir position
+  rep #$20 : .al
+  ldy #$0000
+  lda @dirstart_addr
+  sta [dirlog_idx], y
+  iny
+  iny
+  lda @dirstart_bank
+  sta [dirlog_idx], y
+  iny
+  lda @dirptr_addr
+  sta [dirlog_idx], y
+  iny
+  iny
+  lda @dirptr_bank
+  sta [dirlog_idx], y
+  iny
+  lda @filesel_sel
+  sta [dirlog_idx], y
+  lda @dirlog_idx
+  clc
+  adc #$0008
+  sta @dirlog_idx
+  sep #$20 : .as
+;---
+; y = direntry ptr
+  txy
+  dey
+  lda [dirptr_addr], y
+  clc
+  adc #$c0
+  sta @dirent_bank
+  dey
+  dey
+  rep #$20 : .al
+  lda [dirptr_addr], y
+  sta @dirent_addr
+  tay
+  sep #$20 : .as
+  lda @dirent_bank
+  phb
+  pha
+  plb
+; append selected dir name to current working directory
+  ldx #$0000
+find_path_end:
+  lda @FILESEL_CWD, x
+  beq path_end_found
+  inx
+  bra find_path_end
+path_end_found
+  dex
+  lda @FILESEL_CWD, x
+  cmp #$2f
+  beq copy_new_path
+  inx
+copy_new_path:
+  lda #$2f
+  sta @FILESEL_CWD, x
+  inx
+copy_new_path_loop:
+  lda !6, y
+  sta @FILESEL_CWD, x
+  beq +
+  inx
+  iny
+  bra copy_new_path_loop
++ lda #$00
+; kill trailing /
+  dex
+  sta @FILESEL_CWD, x
+  plb
+; request directory listing
+  jsr filesel_request_filelist
+  rep #$20 : .al
+  lda #$0000
+  sta @dirptr_addr
+  sta @dirstart_addr
+  sep #$20 : .as
+  sta @filesel_sel
+  sta @direntry_xscroll
+  sta @direntry_xscroll_state
+  lda #$01
+  sta @filesel_dirty
+  rts
+
+select_parent:
+; truncate last subdirectory
+  sep #$20 : .as
+  ldx #$0000
+- lda @FILESEL_CWD, x
+  beq parent_end_found
+  inx
+  bra -
+parent_end_found:
+  cpx #$0001
+  beq cwd_is_root
+- lda @FILESEL_CWD, x
+  cmp #$2f
+  beq +
+  dex
+  bra -
++ cpx #$0000
+  bne +
+  inx
++ lda #$00
+  sta @FILESEL_CWD, x
+  bra parent_do_chdir
+cwd_is_root:
+  jsr snd_fx_error      ; nothing above the root
+  rts
+parent_do_chdir
+  jsr filesel_request_filelist
+  jsr snd_fx_back       ; after the readdir (sync): a blip fired before it gets
+                        ; clobbered in MCU_CMD by the readdir command itself
+  lda @dirlog_idx
+  sec
+  sbc #$0008
+  sta @dirlog_idx
+  ldy #$0000
+  lda [dirlog_idx], y ; load dirstart_addr
+  sta @dirstart_addr
+  iny
+  iny
+  sep #$20 : .as
+  lda [dirlog_idx], y ; load dirstart_bank
+  sta @dirstart_bank
+  iny
+  rep #$20 : .al
+  lda [dirlog_idx], y ; load dirptr_addr
+  sta @dirptr_addr
+  iny
+  iny
+  sep #$20 : .as
+  lda [dirlog_idx], y ; load dirptr_bank
+  sta @dirptr_bank
+  iny
+  rep #$20 : .al
+  lda [dirlog_idx], y ; load filesel_sel
+  sta @filesel_sel
+  sep #$20 : .as
+  lda #$01
+  sta @filesel_dirty
+  rts
+
+select_spc:
+  dey
+  rep #$20 : .al
+  lda [dirptr_addr], y
+  and #$00ff
+  sta @MCU_PARAM+6
+  dey
+  dey
+  lda [dirptr_addr], y
+  sta @MCU_PARAM+4
+  lda #!FILESEL_CWD
+  sta @MCU_PARAM
+  sep #$20 : .as
+  lda #^FILESEL_CWD
+  sta @MCU_PARAM+2
+  lda #$00
+  sta @MCU_PARAM+3
+  jsr cover_sync_before_cmd ; idle the MCU channel first (see game_handshake):
+                            ; SPC entries also fire covers, so a request may be
+                            ; in flight when A is pressed
+  lda #CMD_LOADSPC
+  sta @MCU_CMD
+wait_spc:
+  lda @MCU_CMD
+  cmp #$00
+  bne wait_spc
+  ; fork: spc700_load needs the S-SMP at IPL. It is at IPL only in BGM states 0
+  ; (not attempted) and 2 (tried, no spc). In state 1 the bgm is playing and in
+  ; states 3/4 the DSP-unmute stub is running (music off but the cart DAC kept
+  ; audible for SFX) -- in ALL three the S-SMP is busy, and the only way back to
+  ; IPL is a SNES reset (else spc700_load hangs at "Loading SPC into SPC700"). So
+  ; for 1/3/4 warm-reset here, then RESUME at spc_play_now: the warm boot restores
+  ; the SP and set_bank does plp;rts on the [P][return] frame we push below (the
+  ; same SAVED_SP/WARM_SIGNATURE mechanism the player uses to exit in spc_key_b).
+  ; apu_ram_init runs during the warm boot, so the S-SMP is back at IPL when we
+  ; reach spc_play_now. The .spc staged in SDRAM survives the reset (it lives in
+  ; MCU-managed SDRAM, untouched by the SNES reset).
+  lda @BGM_STATE         ; at IPL already (0/2) -> play directly, no reset
+  beq spc_play_now
+  cmp #$02
+  beq spc_play_now       ; 1 (playing) / 3,4 (DSP stub) -> S-SMP busy, must reset
+  ; Build the frame set_bank's `plp; rts` will unwind on the warm boot: push the
+  ; resume address (spc_play_now_redraw-1, all menu code is bank $c0 so a near rts is
+  ; fine) then the P byte, then snapshot SP into SAVED_SP. pea pushes a 16-bit
+  ; value regardless of the M flag (same idiom as `pea !CFG_BSX_TIME`). Resume at
+  ; spc_play_now_redraw (NOT spc_play_now): the warm boot cleared VRAM, so the list
+  ; must be repainted before the player so it overlays instead of a blank screen.
+  pea !(spc_play_now_redraw-1)
+  php
+  rep #$20 : .al
+  tsc
+  sta @SAVED_SP
+  lda #$fa50
+  sta @WARM_SIGNATURE
+  eor #$ffff
+  sta @WARM_COMPLEMENT
+  sep #$20 : .as
+  sei
+  stz $2100
+  jsr backup_wram
+  lda #CMD_RESET
+  sta @MCU_CMD
+-
+  bra -
+spc_play_now_redraw:
+; fork: only the warm-reset path lands here. That reset cleared VRAM but the file
+; list's WRAM state survived the warm boot, so repaint it and let ONE NMI DMA it to
+; VRAM before spcplayer saves/greys the screen -- otherwise the player window opens
+; over a blank "new screen" instead of overlaying the listing. NMI is already on
+; (setup_hdma re-enabled it during the warm boot), so the isr_done wait can't hang.
+  sep #$20 : .as
+  rep #$10 : .xl
+  jsr filesel_statusbar
+  jsr filesel_redraw
+  jsr filesel_cleanup
+  stz isr_done
+- lda isr_done           ; wait one full NMI so the repaint is DMA'd to VRAM
+  beq -
+spc_play_now:
+  jsr spcplayer
+  jsr menu_bgm_load     ; back from the player (S-SMP at IPL): restore the bgm.
+                        ; no-op when music is off. spcplayer normally exits via
+                        ; its own warm reset, whose set_bank rts lands here.
+  rts
+
+;---------------------------------------
+; bgm_update (fork): called once per fileselloop frame. Lazily starts the menu
+; music the FIRST time (so the file list paints before the ~1s SPC upload freezes
+; NMI), and stops it when the user turns the option off mid-menu. Stopping a
+; running S-SMP is only possible with a SNES reset, so the off-path warm-resets
+; (apu_ram_init silences the APU during the warm boot) and resumes right here.
+bgm_update:
+  php
+  sep #$20 : .as
+  rep #$10 : .xl
+  lda @CFG_ENABLE_MENU_MUSIC
+  beq bgm_upd_disabled
+  ; --- music enabled ---  BGM_STATE: 0=not attempted, 1=playing, 2=tried-no-
+  ; spc, 3=music off + DSP stub, 4=tried-no-spc + DSP stub (see sfx_dsp_unmute)
+  lda @BGM_STATE
+  beq bgm_upd_load         ; 0 -> fresh load attempt
+  cmp #$02
+  beq bgm_upd_stub24       ; 2 -> no spc, but keep the cart DAC audible (sfx)
+  cmp #$03
+  beq bgm_upd_unstub       ; 3 -> stub running; back to IPL so music can load
+  bra bgm_upd_done         ; 1=playing, 4=tried+stub -> nothing to do
+bgm_upd_load:
+  jsr menu_bgm_load        ; list is visible now; sets BGM_STATE to 1 or 2
+  lda @BGM_STATE
+  cmp #$02
+  bne bgm_upd_done
+bgm_upd_stub24:
+  ; no/invalid menu.spc: the S-SMP sits silent at IPL, which gates the cart's
+  ; MSU-1 DAC audio (= menu sound effects). Run the DSP-unmute stub.
+  jsr sfx_dsp_unmute       ; bounded; mark 4 even on timeout (no retry storm)
+  lda #$04
+  sta @BGM_STATE
+  bra bgm_upd_done
+bgm_upd_unstub:
+  ; music re-enabled while the stub runs: warm-reset back to IPL, then the
+  ; next frame (state 0, enabled) does the fresh music load.
+  lda #$00
+  sta @BGM_STATE
+  jsr bgm_silence_reset    ; resumes here after the warm boot (APU back at IPL)
+  sep #$20 : .as
+  lda #$01
+  sta filesel_dirty        ; warm boot cleared VRAM -> force a browser repaint
+  bra bgm_upd_done
+bgm_upd_disabled:
+  lda @BGM_STATE
+  cmp #$03
+  beq bgm_upd_done         ; stub already running -> nothing to do
+  cmp #$01
+  beq bgm_upd_stop         ; music playing -> silence it first
+  cmp #$04
+  beq bgm_upd_mark3        ; stub already up via the no-spc path -> relabel only
+  ; state 0/2: S-SMP silent at IPL -> upload the DSP-unmute stub so the menu
+  ; sound effects stay audible with the music off
+  jsr sfx_dsp_unmute       ; bounded; mark 3 even on timeout (no retry storm)
+bgm_upd_mark3:
+  lda #$03
+  sta @BGM_STATE
+  bra bgm_upd_done
+bgm_upd_stop:
+  ; music is playing but now disabled -> warm-reset to silence the S-SMP
+  lda #$00                 ; (snescom stz has no long mode -> lda #0 : sta)
+  sta @BGM_STATE           ; silent after the reset; next frame uploads the stub
+  jsr bgm_silence_reset    ; resumes here after the warm boot (APU back at IPL)
+  sep #$20 : .as
+  lda #$01
+  sta filesel_dirty        ; warm boot cleared VRAM -> force a browser repaint
+bgm_upd_done:
+  plp
+  rts
+
+;---------------------------------------
+; bgm_silence_reset (fork): warm-reset the SNES to return the S-SMP to IPL -- the
+; only way to stop a running SPC. Mirrors spc_key_b: snapshot SP, set the warm
+; signature, back up WRAM, issue CMD_RESET. The jsr return address already on the
+; stack (plus the P byte we push) is what set_bank's `plp; rts` unwinds after the
+; warm boot, so execution resumes in bgm_update right after the call.
+bgm_silence_reset:
+  php                      ; P byte for set_bank's plp on the warm boot
+  rep #$20 : .al
+  tsc
+  sta @SAVED_SP
+  lda #$fa50
+  sta @WARM_SIGNATURE
+  eor #$ffff
+  sta @WARM_COMPLEMENT
+  sep #$20 : .as
+  sei
+  stz $2100
+  jsr backup_wram
+  lda #CMD_RESET
+  sta @MCU_CMD
+-
+  bra -
+
+;---------------------------------------
+; bgm_clear_aram_for_launch (fork): called at the very top of game_handshake,
+; before ANY ROM is launched. While the menu music plays (BGM_STATE==1) the
+; S-SMP holds the song program AND a LIVE echo buffer in ARAM. The game-launch
+; reset returns the S-SMP to IPL but does NOT clear ARAM, so a game that uses
+; S-DSP echo (e.g. Super Metroid) inherits that loud buffer and crackles in its
+; MSU-1/echo audio until it recycles (issue #3: only with menu music on; the
+; music-off / stock-firmware path is silent because apu_ram_init already zeroed
+; ARAM). Fix: warm-reset here -- apu_ram_init zeroes ARAM during the warm boot
+; and leaves the S-SMP clean at IPL, exactly the state the launched game expects.
+;
+; States 0/2/3/4 already have a clean ARAM (apu_ram_init ran at boot; neither the
+; silent IPL nor the sfx_dsp_unmute stub ever writes the echo buffer) -> no-op.
+;
+; The warm boot clears MCU_PARAM+0..+3 and trashes A, so the 12-byte MCU_PARAM
+; and the launch command byte are stashed in WRAM (data.a65 vars, inside the
+; backup_wram window) and restored on resume. set_bank's plp;rts unwinds to
+; bcal_resume, which restores them and rts's back into game_handshake exactly as
+; if this were an ordinary subroutine return -- the caller is none the wiser.
+; A=launch command on entry (8-bit, as every game_handshake caller sets it).
+bgm_clear_aram_for_launch:
+  php                      ; preserve caller flags (restored on the no-op path)
+  sep #$20 : .as
+  rep #$10 : .xl
+  sta @gh_cmd_bak          ; stash the launch command byte
+  lda @BGM_STATE
+  cmp #$01                 ; 1 = music playing -> ARAM holds a live echo buffer
+  beq bcal_clear
+  lda @gh_cmd_bak          ; clean already -> restore A and return untouched
+  plp
+  rts
+bcal_clear:
+  ldx #$0000               ; back up MCU_PARAM (warm boot clears +0..+3)
+- lda @MCU_PARAM, x
+  sta @mcuparam_bak, x
+  inx
+  cpx #$000c
+  bne -
+  plp                      ; drop our entry P; rebuild the warm-reset frame so
+  pea !(bcal_resume-1)     ; set_bank's plp;rts lands in bcal_resume (mirrors the
+  php                      ; pea/php/SAVED_SP idiom of bgm_silence_reset above)
+  rep #$20 : .al
+  tsc
+  sta @SAVED_SP
+  lda #$fa50
+  sta @WARM_SIGNATURE
+  eor #$ffff
+  sta @WARM_COMPLEMENT
+  sep #$20 : .as
+  sei
+  stz $2100
+  jsr backup_wram          ; snapshots low WRAM incl. gh_cmd_bak / mcuparam_bak
+  lda #CMD_RESET
+  sta @MCU_CMD
+-
+  bra -
+bcal_resume:
+  ; warm boot done: ARAM zeroed by apu_ram_init, S-SMP silent at IPL.
+  sep #$20 : .as
+  rep #$10 : .xl
+  lda #$00
+  sta @BGM_STATE           ; truthful: nothing playing now (an aborted launch then
+                           ; reloads the music via bgm_update, state 0)
+  lda #$01
+  sta @filesel_dirty       ; warm boot cleared VRAM -> repaint the browser if the
+                           ; launch aborts (missing chip) and returns to it
+  ldx #$0000               ; restore MCU_PARAM
+- lda @mcuparam_bak, x
+  sta @MCU_PARAM, x
+  inx
+  cpx #$000c
+  bne -
+  lda @gh_cmd_bak          ; A = launch command for game_handshake's pha
+  rts
+
+filesel_key_x:
+  jsr snd_fx_confirm    ; opening the main menu
+  jsr cover_menu_off    ; hide the box-art cover behind the menu (reloads on close)
+  jsr mainmenu
+  sep #$20 : .as
+  lda library_mode      ; Library options may have changed while the menu was open.
+  beq +
+  cmp #$02
+  bne ++
+  jsr library_versions_refresh
+  bra +
+++ jsr library_refresh
++ lda #$01              ; the menu may have switched language -> redraw browser
+  sta filesel_dirty     ; chrome (statusbar) so it follows the new language too
+  rts
+
+filesel_key_y:
+  lda #$00              ; arm the context-request gate BEFORE the menu can raise it:
+  sta @gi_ctx_pending   ; clear_wram fills this segment with $55 (not 0) and the gate is
+                        ; read below before anything has ever written it. A is 8-bit here
+                        ; -- filesel_updates runs .as end to end -- so do it before the jsrs.
+  jsr snd_fx_confirm    ; opening the context menu
+  jsr cover_menu_off    ; hide the box-art cover behind the context menu
+  jsr open_context_menu
+  ; "Game info" picked in the context menu (only reachable when ShowGameInfo == 2, which is
+  ; the only mode whose table carries the row): dispatch it HERE, after show_menu closed and
+  ; unwound, so the ficha runs with exactly the DP / DBR / window-stack state of the normal
+  ; A-press path. A B-return out of the ficha repaints the browser on its own (gi_dc_restore
+  ; sets filesel_dirty). A is 8-bit on every open_context_menu exit -- all of its paths go
+  ; through a sep #$20 before returning.
+  lda @gi_ctx_pending
+  beq +
+  jsr hide_cursor            ; the NMI rewrites $2126/$2127 from bar_* every frame and
+                             ; pop_window does not restore them -- without this the
+                             ; context menu's selection bar sits over the list for the
+                             ; whole (blocking) gameinfo query. Same idiom as
+                             ; select_last_file_play / select_favorite_file_play.
+  jsr gameinfo_show_forced
++ rts
+
+open_context_menu:
+  jsr cover_sync_before_cmd
+  rep #$20 : .al
+  lda filesel_sel
+  and #$00ff
+  asl
+  asl
+  tay
+  sep #$20 : .as
+  iny
+  iny
+  iny
+  lda [dirptr_addr], y
+  cmp #TYPE_ROM
+  beq ctx_is_file
+  cmp #TYPE_NES
+  beq ctx_is_file       ; .nes: mesmo menu de contexto de ROM
+  cmp #TYPE_SPC
+  beq ctx_is_spc
+  cmp #TYPE_SUBDIR
+  beq ctx_is_dir
+  cmp #TYPE_PARENT
+  beq ctx_is_parent
+  cmp #TYPE_SKIN
+  beq ctx_is_skin
+open_context_menu_cont
+  rts
+ctx_is_file
+; "save" selected file path to MCU_PARAM in case we need to send it there later
+  dey
+  rep #$20 : .al
+  lda [dirptr_addr], y
+  and #$00ff
+  sta @MCU_PARAM+6
+  dey
+  dey
+  lda [dirptr_addr], y
+  sta @MCU_PARAM+4
+  lda #!FILESEL_CWD
+  sta @MCU_PARAM
+  sep #$20 : .as
+  lda #^FILESEL_CWD
+  sta @MCU_PARAM+2
+  lda #$00
+  sta @MCU_PARAM+3
+  jsr filesel_contextmenu_file
+  bra open_context_menu_cont
+ctx_is_parent
+  bra open_context_menu_cont
+ctx_is_dir
+  bra open_context_menu_cont
+ctx_is_spc
+; set up MCU_PARAM with the SPC file path (same layout as ctx_is_file)
+  dey
+  rep #$20 : .al
+  lda [dirptr_addr], y
+  and #$00ff
+  sta @MCU_PARAM+6
+  dey
+  dey
+  lda [dirptr_addr], y
+  sta @MCU_PARAM+4
+  lda #!FILESEL_CWD
+  sta @MCU_PARAM
+  sep #$20 : .as
+  lda #^FILESEL_CWD
+  sta @MCU_PARAM+2
+  lda #$00
+  sta @MCU_PARAM+3
+  jsr filesel_contextmenu_spc
+  bra open_context_menu_cont
+ctx_is_skin
+; set up MCU_PARAM with the .thm file path (same layout as ctx_is_file) so
+; delete_selected_file/get_selected_name resolve the theme. Themes have no
+; save -> the context menu offers Delete only (no Delete save).
+  dey
+  rep #$20 : .al
+  lda [dirptr_addr], y
+  and #$00ff
+  sta @MCU_PARAM+6
+  dey
+  dey
+  lda [dirptr_addr], y
+  sta @MCU_PARAM+4
+  lda #!FILESEL_CWD
+  sta @MCU_PARAM
+  sep #$20 : .as
+  lda #^FILESEL_CWD
+  sta @MCU_PARAM+2
+  lda #$00
+  sta @MCU_PARAM+3
+  jsr filesel_contextmenu_skin
+  bra open_context_menu_cont
+
+delete_selected_file:
+; Browser context.  MCU_PARAM already holds the FILESEL_CWD pointer +
+; the selected direntry (set by ctx_is_file / ctx_is_spc), which is what
+; get_selected_name() reads on the MCU.  Ask for confirmation first; on
+; ACK, refresh the listing but keep the cursor near the deleted file
+; instead of jumping back to the top.
+  php
+  phb
+  sep #$20 : .as
+  rep #$10 : .xl
+; confirm name = direntry file name: addr (MCU_PARAM+4)+6, bank (MCU_PARAM+6)+$C0
+  rep #$20 : .al
+  lda @MCU_PARAM+4
+  clc
+  adc #$0006
+  sta confirm_name_addr
+  sep #$20 : .as
+  lda @MCU_PARAM+6
+  clc
+  adc #$c0
+  sta confirm_name_bank
+  lda #^text_confirm_delete_file
+  sta confirm_prompt_bank
+  ldx #!text_confirm_delete_file
+  stx confirm_prompt_addr
+  jsr confirm_delete
+  bcs delete_file_go
+  plb
+  plp
+  rtl
+delete_file_go:
+  lda #$01
+  jsr hide_cursor
+  jsr draw_loading_window
+  jsr waitblank
+  lda #$00
+  sta @SNES_CMD
+  lda #CMD_DELETE_FILE
+  sta @MCU_CMD
+; wait for ACK/NACK
+- lda @SNES_CMD
+  cmp #$55
+  beq delete_file_ack
+  cmp #$aa
+  beq delete_file_ack
+  bra -
+delete_file_ack:
+  pha               ; save ACK/NACK value
+  lda #$55
+  sta @MCU_CMD
+  jsr pop_window
+  pla               ; restore ACK/NACK value
+  cmp #$55
+  bne delete_file_done  ; NACK: skip refresh
+; ACK: refresh the directory listing (file is gone), keep cursor position
+  jsr filesel_request_filelist
+  jsr filesel_fix_pos_after_delete
+  sep #$20 : .as
+  lda #$00
+  sta @direntry_xscroll
+  sta @direntry_xscroll_state
+  lda #$01
+  sta @filesel_dirty
+delete_file_done:
+  plb
+  plp
+  rtl
+
+delete_selected_srm:
+; Browser context.  MCU_PARAM holds the selected ROM path (set by
+; ctx_is_file).  Confirm, then delete only the .srm; the ROM list does
+; not change so no refresh is needed.
+  php
+  phb
+  sep #$20 : .as
+  rep #$10 : .xl
+  rep #$20 : .al
+  lda @MCU_PARAM+4
+  clc
+  adc #$0006
+  sta confirm_name_addr
+  sep #$20 : .as
+  lda @MCU_PARAM+6
+  clc
+  adc #$c0
+  sta confirm_name_bank
+  lda #^text_confirm_delete_srm
+  sta confirm_prompt_bank
+  ldx #!text_confirm_delete_srm
+  stx confirm_prompt_addr
+  jsr confirm_delete
+  bcs delete_srm_go
+  plb
+  plp
+  rtl
+delete_srm_go:
+  lda #$01
+  jsr hide_cursor
+  jsr draw_loading_window
+  jsr waitblank
+  lda #$00
+  sta @SNES_CMD
+  lda #CMD_DELETE_SRM
+  sta @MCU_CMD
+- lda @SNES_CMD
+  cmp #$55
+  beq +
+  cmp #$aa
+  beq +
+  bra -
++ lda #$55
+  sta @MCU_CMD
+  jsr pop_window
+  plb
+  plp
+  rtl
+
+; ----------------------------------------------------------------------
+; Favorites context deletes.  MCU_PARAM low byte = favorite list index
+; (set by select_favorite_file).  The firmware resolves the path via
+; cfg_get_listed_game(FAVORITES_FILE, ...).  Deleting the ROM also drops
+; the favorites entry (firmware side), so the list is marked dirty for a
+; redraw; deleting only the save leaves the entry in place.
+; ----------------------------------------------------------------------
+delete_favorite_file:
+  php
+  phb
+  sep #$20 : .as
+  rep #$10 : .xl
+; confirm name = FAVORITE_GAMES + idx*256
+  rep #$20 : .al
+  lda @MCU_PARAM
+  and #$00ff
+  xba                          ; idx -> idx*256
+  clc
+  adc #!FAVORITE_GAMES
+  sta confirm_name_addr
+  sep #$20 : .as
+  lda #^FAVORITE_GAMES
+  sta confirm_name_bank
+  lda #^text_confirm_delete_file
+  sta confirm_prompt_bank
+  ldx #!text_confirm_delete_file
+  stx confirm_prompt_addr
+  jsr confirm_delete
+  bcs +
+  plb
+  plp
+  rtl
++ lda #$01
+  jsr hide_cursor
+  jsr draw_loading_window
+  jsr waitblank
+  lda #$00
+  sta @SNES_CMD
+  lda #CMD_DELETE_FILE_FAV
+  sta @MCU_CMD
+- lda @SNES_CMD
+  cmp #$55
+  beq +
+  cmp #$aa
+  beq +
+  bra -
++ lda #$55
+  sta @MCU_CMD
+  lda #$01
+  sta listsel_dirty            ; entry removed -> redraw the favorites list
+  jsr pop_window
+; The deleted ROM may still be listed in the browser's current folder
+; (the directory buffer is stale).  Re-read it now so the file vanishes
+; there too; otherwise opening the now-missing ROM hangs on "Loading...".
+  jsr filesel_request_filelist
+  jsr filesel_fix_pos_after_delete
+  sep #$20 : .as
+  lda #$01
+  sta @filesel_dirty
+  plb
+  plp
+  rtl
+
+delete_favorite_srm:
+  php
+  phb
+  sep #$20 : .as
+  rep #$10 : .xl
+  rep #$20 : .al
+  lda @MCU_PARAM
+  and #$00ff
+  xba
+  clc
+  adc #!FAVORITE_GAMES
+  sta confirm_name_addr
+  sep #$20 : .as
+  lda #^FAVORITE_GAMES
+  sta confirm_name_bank
+  lda #^text_confirm_delete_srm
+  sta confirm_prompt_bank
+  ldx #!text_confirm_delete_srm
+  stx confirm_prompt_addr
+  jsr confirm_delete
+  bcs +
+  plb
+  plp
+  rtl
++ lda #$01
+  jsr hide_cursor
+  jsr draw_loading_window
+  jsr waitblank
+  lda #$00
+  sta @SNES_CMD
+  lda #CMD_DELETE_SRM_FAV
+  sta @MCU_CMD
+- lda @SNES_CMD
+  cmp #$55
+  beq +
+  cmp #$aa
+  beq +
+  bra -
++ lda #$55
+  sta @MCU_CMD
+  jsr pop_window
+  plb
+  plp
+  rtl
+
+; ----------------------------------------------------------------------
+; Recents context deletes.  MCU_PARAM low byte = recent list index (set
+; by select_last_file).  Firmware resolves the path via
+; cfg_get_listed_game(LAST_FILE, ...).  Same dirty/no-dirty split as
+; favorites.
+; ----------------------------------------------------------------------
+delete_recent_file:
+  php
+  phb
+  sep #$20 : .as
+  rep #$10 : .xl
+; confirm name = LAST_GAME + idx*256
+  rep #$20 : .al
+  lda @MCU_PARAM
+  and #$00ff
+  xba
+  clc
+  adc #!LAST_GAME
+  sta confirm_name_addr
+  sep #$20 : .as
+  lda #^LAST_GAME
+  sta confirm_name_bank
+  lda #^text_confirm_delete_file
+  sta confirm_prompt_bank
+  ldx #!text_confirm_delete_file
+  stx confirm_prompt_addr
+  jsr confirm_delete
+  bcs +
+  plb
+  plp
+  rtl
++ lda #$01
+  jsr hide_cursor
+  jsr draw_loading_window
+  jsr waitblank
+  lda #$00
+  sta @SNES_CMD
+  lda #CMD_DELETE_FILE_RECENT
+  sta @MCU_CMD
+- lda @SNES_CMD
+  cmp #$55
+  beq +
+  cmp #$aa
+  beq +
+  bra -
++ lda #$55
+  sta @MCU_CMD
+  lda #$01
+  sta listsel_dirty            ; entry removed -> redraw the recents list
+  jsr pop_window
+; Same as the favorites case: drop the now-stale browser entry so the
+; deleted ROM can't be opened (and hang) from the current folder.
+  jsr filesel_request_filelist
+  jsr filesel_fix_pos_after_delete
+  sep #$20 : .as
+  lda #$01
+  sta @filesel_dirty
+  plb
+  plp
+  rtl
+
+delete_recent_srm:
+  php
+  phb
+  sep #$20 : .as
+  rep #$10 : .xl
+  rep #$20 : .al
+  lda @MCU_PARAM
+  and #$00ff
+  xba
+  clc
+  adc #!LAST_GAME
+  sta confirm_name_addr
+  sep #$20 : .as
+  lda #^LAST_GAME
+  sta confirm_name_bank
+  lda #^text_confirm_delete_srm
+  sta confirm_prompt_bank
+  ldx #!text_confirm_delete_srm
+  stx confirm_prompt_addr
+  jsr confirm_delete
+  bcs +
+  plb
+  plp
+  rtl
++ lda #$01
+  jsr hide_cursor
+  jsr draw_loading_window
+  jsr waitblank
+  lda #$00
+  sta @SNES_CMD
+  lda #CMD_DELETE_SRM_RECENT
+  sta @MCU_CMD
+- lda @SNES_CMD
+  cmp #$55
+  beq +
+  cmp #$aa
+  beq +
+  bra -
++ lda #$55
+  sta @MCU_CMD
+  jsr pop_window
+  plb
+  plp
+  rtl
+
+; ----------------------------------------------------------------------
+; confirm_delete: modal Yes/No confirmation box, default "No".
+;   in:  confirm_prompt_bank/confirm_prompt_addr = prompt line
+;        confirm_name_bank/confirm_name_addr     = file name to show
+;                                                  ($00 bank -> blank line)
+;   out: carry set   = confirmed (Yes)
+;        carry clear = cancelled (No / B)
+; Enters and exits in .as/.xl.  Draws its own window and parks the
+; hardware selection bar so nothing bleeds through the popup.
+; ----------------------------------------------------------------------
+confirm_delete:
+  sep #$20 : .as
+  rep #$10 : .xl
+  stz confirm_sel                  ; default = No
+; park the selection bar off-screen
+  lda bar_xl
+  pha
+  lda bar_yl
+  pha
+  lda bar_wl
+  pha
+  lda #$ff
+  sta bar_xl
+  sta bar_yl
+  sta bar_wl
+; closed-border box: 44 wide, x=10, y=11, h=8
+; rows: top | prompt | name | blank | options | blank | hint | bottom
+  lda #10
+  sta window_x
+  lda #11
+  sta window_y
+  lda #44
+  sta window_w
+  lda #$08
+  sta window_h
+  lda #^zero
+  sta window_tbank
+  ldx #!zero
+  stx window_taddr
+  jsr push_window
+  jsr draw_window
+; prompt on window_y+1
+  lda confirm_prompt_bank
+  sta print_bank
+  ldx confirm_prompt_addr
+  stx print_src
+  lda window_y
+  inc
+  sta print_y
+  jsr confirm_center_print
+; file name on window_y+2 (skip if bank 0)
+  lda confirm_name_bank
+  beq confirm_no_name
+  sta print_bank
+  ldx confirm_name_addr
+  stx print_src
+  lda window_y
+  clc
+  adc #$02
+  sta print_y
+  jsr confirm_center_print
+confirm_no_name:
+; hint on window_y+6 (blank row at window_y+5 separates it from the options)
+  lda #^text_confirm_hint
+  sta print_bank
+  ldx #!text_confirm_hint
+  stx print_src
+  lda window_y
+  clc
+  adc #$06
+  sta print_y
+  jsr confirm_center_print
+; options on window_y+4
+  jsr confirm_redraw_opts
+  jsr enable_screen_update
+confirm_loop:
+  lda isr_done
+  beq confirm_loop
+  stz isr_done
+  jsr printtime
+  jsr read_pad
+  lda pad_b
+  bne confirm_cancel
+  lda pad_a
+  bne confirm_finish               ; A accepts the current option
+  lda pad_left
+  ora pad_right
+  ora pad_up
+  ora pad_down
+  bne confirm_toggle
+  bra confirm_loop
+confirm_toggle:
+  jsr snd_fx_cursor
+  lda confirm_sel
+  eor #$01
+  sta confirm_sel
+  jsr confirm_redraw_opts
+  bra confirm_loop
+confirm_cancel:
+  stz confirm_sel                  ; B -> No
+confirm_finish:
+  jsr pop_window
+  pla
+  sta bar_wl
+  pla
+  sta bar_yl
+  pla
+  sta bar_xl
+  lda confirm_sel
+  beq confirm_ret_no
+  jsr snd_fx_confirm               ; Yes
+  sec
+  rts
+confirm_ret_no:
+  jsr snd_fx_back                  ; No / B
+  clc
+  rts
+
+; ----------------------------------------------------------------------
+; confirm_redraw_opts: (re)draw the [No]/[Yes] option line.  The selected
+; option uses the bracketed string, the other the spaced one; both states
+; are the same width so toggling overwrites cleanly.  print_y is computed
+; from window_y so it tracks the box.
+; ----------------------------------------------------------------------
+confirm_redraw_opts:
+  php
+  sep #$20 : .as
+  rep #$10 : .xl
+  lda window_y
+  clc
+  adc #$04
+  sta print_y
+; No option at col 22
+  lda confirm_sel
+  bne cro_no_unsel
+  lda #^text_confirm_no_sel
+  sta print_bank
+  ldx #!text_confirm_no_sel
+  stx print_src
+  bra cro_no_draw
+cro_no_unsel:
+  lda #^text_confirm_no_unsel
+  sta print_bank
+  ldx #!text_confirm_no_unsel
+  stx print_src
+cro_no_draw:
+  stz print_pal
+  lda #$06
+  sta print_count
+  lda #22
+  sta print_x
+  jsr hiprint
+; Yes option at col 36
+  lda confirm_sel
+  beq cro_yes_unsel
+  lda #^text_confirm_yes_sel
+  sta print_bank
+  ldx #!text_confirm_yes_sel
+  stx print_src
+  bra cro_yes_draw
+cro_yes_unsel:
+  lda #^text_confirm_yes_unsel
+  sta print_bank
+  ldx #!text_confirm_yes_unsel
+  stx print_src
+cro_yes_draw:
+  stz print_pal
+  lda #$06
+  sta print_count
+  lda #36
+  sta print_x
+  jsr hiprint
+  plp
+  rts
+
+; ----------------------------------------------------------------------
+; confirm_center_print: center print_bank/print_src (a const_lang or raw
+; pointer) on row print_y inside the current window_x/window_w box.
+; Mirrors the centering in show_empty_msg.  Enters/exits in .as/.xl.
+; ----------------------------------------------------------------------
+confirm_center_print:
+  php
+  sep #$20 : .as
+  rep #$10 : .xl
+  lda print_bank
+  ldy print_src
+  jsr resolve_yx                   ; resolves print_*; A=bank, Y=addr
+  phb
+  pha
+  plb
+  jsr strlen                       ; Y = length
+  plb
+  sep #$20 : .as
+  tya
+  sta window_tmp                   ; window_tmp = string length
+; Keep a 1-col blank margin inside each border.  If the string is wider than the
+; padded interior (window_w - 4), truncate it to (window_w - 7) chars and append
+; "..." so it never spills past the margin/border.
+  lda window_w
+  sec
+  sbc #$04                         ; padded interior width (1-col margin each side)
+  cmp window_tmp
+  bcc confirm_print_trunc          ; padded interior < length -> truncate + ellipsis
+; fits: centre it
+  lda window_w
+  sec
+  sbc window_tmp                   ; window_w - length
+  lsr                              ; /2
+  clc
+  adc window_x
+  sta print_x
+  stz print_pal
+  lda #56
+  sta print_count
+  jsr hiprint
+  plp
+  rts
+confirm_print_trunc:
+  lda window_x                     ; left edge + 1-col margin
+  clc
+  adc #$02
+  sta print_x
+  stz print_pal
+  lda window_w
+  sec
+  sbc #$07                         ; name chars = padded interior - 3 ("...")
+  sta print_count
+  jsr hiprint                      ; print_bank/print_src still point at the name
+  lda window_x                     ; "..." right after the truncated name
+  clc
+  adc window_w
+  sec
+  sbc #$05                         ; = window_x + window_w - 5 (1-col right margin)
+  sta print_x
+  lda #^confirm_ellipsis
+  sta print_bank
+  ldx #!confirm_ellipsis
+  stx print_src
+  lda #$03
+  sta print_count
+  jsr hiprint
+  plp
+  rts
+confirm_ellipsis .byt "...", 0
+
+; ----------------------------------------------------------------------
+; filesel_fix_pos_after_delete: keep the cursor near the deleted entry.  Keep the
+; page top (dirptr_addr) where it was if it still falls inside the (now shorter)
+; listing; otherwise fall back to the top.  The redraw's filesel_cleanup then
+; clamps filesel_sel down if it points past the new last entry, so the cursor
+; lands on the entry that took the deleted one's place (or the new last).
+; This relies on dirend_addr being correct, which filesel_request_filelist now
+; guarantees by taking it from the firmware's authoritative entry count (it used
+; to scan the SDRAM dir table from the SNES, which could read a stale/partial
+; buffer and yield a too-short dirend -> corrupted navigation).
+; ----------------------------------------------------------------------
+filesel_fix_pos_after_delete:
+  php
+  rep #$20 : .al
+  lda @dirptr_addr
+  cmp @dirend_addr
+  bcc fix_pos_done                 ; page top still within the dir -> keep position
+; page top is past the new (shrunken) end -> snap to the LAST page so the cursor
+; stays near the bottom, instead of jumping all the way to the top.
+  lda @dirend_addr
+  lsr
+  lsr                              ; A = entry count
+  cmp #18                          ; listdisp (visible rows)
+  bcs +                            ; count >= one page -> last page = (count-18)*4
+  lda #0                           ; stz has no long (@) addressing mode on 65816;
+  sta @dirptr_addr                 ; A is 16-bit here & dead after -> lda#0/sta@ == stz
+  bra fix_pos_done
++ sec
+  sbc #18
+  asl
+  asl
+  sta @dirptr_addr
+fix_pos_done:
+  sep #$20 : .as
+  plp
+  rts
+
+setup_224:
+  php
+  rep #$30 : .xl : .al
+  lda #18
+  sta listdisp
+  dec
+  cmp filesel_sel
+  bmi setup_224_adjsel
+  bra +
+setup_224_adjsel
+  sta filesel_sel
++
+  sep #$20 : .as
+  lda #$0b
+  sta $2110
+  lda #$00
+  sta $2110
+  ora #$08
+  sta $2133
+  lda #$01
+  sta filesel_dirty
+  lda #^space64
+  ldx #!space64
+  sta print_bank
+  stx print_src
+  stz print_pal
+  lda #64
+  sta print_count
+  lda #27
+  sta print_y
+  stz print_x
+  jsr hiprint
+  lda #28
+  sta print_y
+  jsr hiprint
+  jsr hiprint
+
+  plp
+  rts
+
+filesel_statusbar
+  pha
+  phx
+  php
+  sep #$20 : .as
+  rep #$10 : .xl
+  ; clear the keys field first (x=$02..$2a, up to the clock at x=$2b) so a shorter
+  ; localized string after a language switch leaves no trailing characters.
+  lda #^space64
+  sta @print_bank
+  rep #$20 : .al
+  lda #!space64
+  sta @print_src
+  sep #$20 : .as
+  lda #$00
+  sta @print_pal
+  lda #$02
+  sta @print_x
+  lda #$29
+  sta @print_count
+  lda listdisp
+  clc
+  adc #$0a
+  sta @print_y
+  jsr hiprint
+  lda library_search_mode
+  bne filesel_statusbar_search
+  lda library_mode
+  beq +
+  cmp #$02
+  bne ++
+  lda #^text_statusbar_versions
+  sta @print_bank
+  rep #$20 : .al
+  lda #!text_statusbar_versions
+  bra +++
+++ lda #^text_statusbar_library
+  sta @print_bank
+  rep #$20 : .al
+  lda #!text_statusbar_library
+  bra +++
++ lda #^text_statusbar_keys
+  sta @print_bank
+  rep #$20 : .al
+  lda #!text_statusbar_keys
++++ sta @print_src
+  sep #$20 : .as
+  lda #$00
+  sta @print_pal
+  lda #$02
+  sta @print_x
+  lda #$40
+  sta @print_count
+  lda listdisp
+  clc
+  adc #$0a
+  sta @print_y
+  jsr hiprint
+  bra filesel_statusbar_done
+
+filesel_statusbar_search:
+  lda #$00
+  sta @print_pal
+  lda #$02
+  sta @print_x
+  lda listdisp
+  clc
+  adc #$0a
+  sta @print_y
+  lda #$40
+  sta @print_count
+  lda #^text_library_search_prefix
+  sta @print_bank
+  rep #$20 : .al
+  lda #!text_library_search_prefix
+  sta @print_src
+  sep #$20 : .as
+  jsr hiprint
+  lda print_x : clc : adc print_done : sta print_x
+
+  lda #$ff
+  sta @print_bank
+  rep #$20 : .al
+  lda #$0780
+  sta @print_src
+  sep #$20 : .as
+  lda #$0c
+  sta @print_count
+  jsr hiprint
+  lda print_x : clc : adc print_done : sta print_x
+
+  lda #^text_library_search_open
+  sta @print_bank
+  rep #$20 : .al
+  lda #!text_library_search_open
+  sta @print_src
+  sep #$20 : .as
+  lda #$03
+  sta @print_count
+  jsr hiprint
+  lda print_x : clc : adc print_done : sta print_x
+
+  lda #^library_search_charbuf
+  sta @print_bank
+  rep #$20 : .al
+  lda #!library_search_charbuf
+  sta @print_src
+  sep #$20 : .as
+  lda #$01
+  sta @print_count
+  jsr hiprint
+  lda print_x : clc : adc print_done : sta print_x
+
+  lda #^text_library_search_close
+  sta @print_bank
+  rep #$20 : .al
+  lda #!text_library_search_close
+  sta @print_src
+  sep #$20 : .as
+  lda #$01
+  sta @print_count
+  jsr hiprint
+  lda print_x : clc : adc print_done : sta print_x
+
+  lda #^text_library_search_help
+  sta @print_bank
+  rep #$20 : .al
+  lda #!text_library_search_help
+  sta @print_src
+  sep #$20 : .as
+  lda #$40
+  sta @print_count
+  jsr hiprint
+filesel_statusbar_done:
+  plp
+  plx
+  pla
+  rts
+
+; show_empty_msg: pop up a small centered message box (closed border, NO title)
+; with the message text centered INSIDE the box, then wait for A/B/Start/Select
+; before closing. The caller passes the message string pointer in
+; window_tbank/window_taddr (a const_lang dispatch table is fine -> resolved here).
+; Used for the empty Recent/Favorite lists so the keypress that opened the list
+; gives visible feedback. Enters in .as/.xl with DBR=$7e.
+show_empty_msg:
+  php
+  sep #$20 : .as
+  rep #$10 : .xl
+  lda bar_xl              ; the select bar is a hardware colour window (drawn by the
+  pha                     ; NMI from bar_xl/yl/wl), not a tile, so push_window can't
+  lda bar_yl              ; hide it -> save it and park it off-screen ($ff, like
+  pha                     ; spcplayer) so it doesn't bleed under the popup border
+  lda bar_wl
+  pha
+  lda #$ff
+  sta bar_xl
+  sta bar_yl
+  sta bar_wl
+  lda window_tbank        ; stash the caller's message pointer across draw_window
+  pha
+  rep #$20 : .al
+  lda window_taddr
+  pha
+  sep #$20 : .as
+  lda #20
+  sta window_x
+  lda #13
+  sta window_y
+  lda #24
+  sta window_w
+  lda #3
+  sta window_h
+  lda #^zero              ; empty title -> draw_window draws a closed top border
+  sta window_tbank
+  ldx #!zero
+  stx window_taddr
+  jsr push_window
+  jsr draw_window
+  rep #$20 : .al          ; recover the message pointer into print_src/print_bank
+  pla
+  sta print_src
+  sep #$20 : .as
+  pla
+  sta print_bank
+  lda print_bank          ; resolve language + measure length to center it
+  ldy print_src
+  jsr resolve_yx          ; A=resolved bank, Y=resolved addr; print_* now resolved
+  phb
+  pha
+  plb                     ; DB = resolved string bank (for strlen)
+  jsr strlen              ; Y = string length
+  plb                     ; restore DB
+  sep #$20 : .as
+  tya                     ; A = length (always < 256)
+  sta window_tmp          ; draw_window is done, so window_tmp is free scratch
+  lda window_w
+  sec
+  sbc window_tmp          ; window_w - length
+  bcs +                   ; box wide enough
+  lda #$02                ; message wider than box (long translation): small
+                          ; left margin instead of an underflowed print_x
++ lsr                     ; / 2
+  clc
+  adc window_x            ; print_x = window_x + (window_w - length)/2  (centered)
+  sta print_x
+  lda window_y
+  inc                     ; print_y = body row (window_y + 1, for h=3)
+  sta print_y
+  stz print_pal           ; palette 0 (white), same as list text
+  lda #56
+  sta print_count
+  jsr hiprint             ; draw the message INSIDE the box
+  jsr enable_screen_update
+show_empty_msg_wait:
+  lda isr_done
+  beq show_empty_msg_wait
+  stz isr_done
+  jsr printtime
+  jsr read_pad
+  lda pad_a
+  ora pad_b
+  ora pad_start
+  ora pad_select
+  beq show_empty_msg_wait
+  jsr snd_fx_back         ; dismissing the empty-list popup counts as "leave"
+  jsr pop_window
+  pla                     ; restore the selection bar for the underlying menu/list
+  sta bar_wl
+  pla
+  sta bar_yl
+  pla
+  sta bar_xl
+  plp
+  rts
+
+; show_error_msg: two-line game-load error popup (called by game_handshake_error
+; when the MCU NACKs a load because a chip BIOS/firmware is missing). Line 1 is a
+; localized template chosen by @MCU_ERR_CODE; line 2 is the raw NUL-terminated
+; basename/chip the MCU wrote at @MCU_ERR_MSG ($FF1001, bank $FF). Modeled on
+; show_empty_msg; waits for A/B/Start/Select, then closes. Menu stays alive (the
+; ROM never booted) -> returns to the browser with no reset.
+show_error_msg:
+  php
+  sep #$20 : .as
+  rep #$10 : .xl
+  jsr cover_hide          ; hide the floating OBJ box-art cover (priority over the BG
+                          ; popup). Use cover_hide, NOT cover_menu_off: the latter
+                          ; invalidates cover_last_sel -> the browser fires a cover
+                          ; reload on return, and when the user mashes A to retry a
+                          ; missing-BIOS launch that reload's handshake + the MCU's
+                          ; MCU_CMD_RDY ($55 == ACK) re-arm race the retry's
+                          ; game_handshake spin, which reads the stray $55 as an ACK
+                          ; and jumps to the WRAM boot trampoline -> hang on "Loading".
+                          ; cover_hide leaves cover_dirty/cover_last_sel untouched so
+                          ; nothing re-fires (cover stays hidden until the next nav).
+  lda bar_xl              ; park the select bar off-screen (see show_empty_msg)
+  pha
+  lda bar_yl
+  pha
+  lda bar_wl
+  pha
+  lda #$ff
+  sta bar_xl
+  sta bar_yl
+  sta bar_wl
+  lda #18                 ; w=28 -> centered x=(64-28)/2=18; h=5 fits 2 body lines
+  sta window_x
+  lda #12
+  sta window_y
+  lda #28
+  sta window_w
+  lda #5
+  sta window_h
+  lda #^zero              ; empty title -> closed top border
+  sta window_tbank
+  ldx #!zero
+  stx window_taddr
+  jsr push_window
+  jsr draw_window
+; ----- line 1: localized template, chosen by the error code -----
+  sep #$20 : .as
+  lda @MCU_ERR_CODE
+  cmp #MENU_ERR_SUPPLFILE
+  beq show_error_tpl_supplfile
+  cmp #MENU_ERR_NOIMPL
+  beq show_error_tpl_noimpl
+  cmp #MENU_ERR_NOHW
+  beq show_error_tpl_nohw
+  rep #$20 : .al
+  lda #!text_err_generic
+  sta print_src
+  sep #$20 : .as
+  lda #^text_err_generic
+  sta print_bank
+  bra show_error_tpl_done
+show_error_tpl_supplfile:
+  rep #$20 : .al
+  lda #!text_err_supplfile
+  sta print_src
+  sep #$20 : .as
+  lda #^text_err_supplfile
+  sta print_bank
+  bra show_error_tpl_done
+show_error_tpl_noimpl:
+  rep #$20 : .al
+  lda #!text_err_noimpl
+  sta print_src
+  sep #$20 : .as
+  lda #^text_err_noimpl
+  sta print_bank
+  bra show_error_tpl_done
+show_error_tpl_nohw:
+  rep #$20 : .al
+  lda #!text_err_nohw
+  sta print_src
+  sep #$20 : .as
+  lda #^text_err_nohw
+  sta print_bank
+show_error_tpl_done:
+  lda print_bank          ; resolve language + measure to center (as show_empty_msg)
+  ldy print_src
+  jsr resolve_yx
+  phb
+  pha
+  plb
+  jsr strlen              ; Y = length
+  plb
+  sep #$20 : .as
+  tya
+  sta window_tmp
+  lda window_w
+  sec
+  sbc window_tmp
+  bcs +
+  lda #$02
++ lsr
+  clc
+  adc window_x
+  sta print_x
+  lda window_y
+  inc                     ; line 1 = window_y + 1
+  sta print_y
+  stz print_pal
+  lda #56
+  sta print_count
+  jsr hiprint
+; ----- line 2: raw basename/chip from $FF1001 (bank $FF), not localized -----
+  rep #$20 : .al
+  lda #!MCU_ERR_MSG
+  sta print_src
+  sep #$20 : .as
+  lda #^MCU_ERR_MSG
+  sta print_bank
+  phb                     ; measure with DB = $FF so strlen reads $FF1001
+  lda print_bank
+  pha
+  plb
+  ldy print_src
+  jsr strlen              ; Y = length
+  plb
+  sep #$20 : .as
+  tya
+  sta window_tmp
+  lda window_w
+  sec
+  sbc window_tmp
+  bcs +
+  lda #$02
++ lsr
+  clc
+  adc window_x
+  sta print_x
+  lda window_y
+  inc                     ; line 2 = window_y + 2
+  inc
+  sta print_y
+  stz print_pal
+  lda #56
+  sta print_count
+  jsr hiprint
+  lda tgt_bright          ; autoboot reaches game_handshake_error BEFORE screen_on,
+  bne +                   ; so the popup would render on a 0%-brightness (black)
+  jsr screen_on           ; screen -- fade it in. No-op/flicker-free in the menu
++                         ; case where tgt_bright is already the brightness limit.
+  jsr enable_screen_update
+show_error_msg_wait:
+  lda isr_done
+  beq show_error_msg_wait
+  stz isr_done
+  jsr printtime
+  jsr read_pad
+  lda pad_a
+  ora pad_b
+  ora pad_start
+  ora pad_select
+  beq show_error_msg_wait
+  jsr snd_fx_back
+  jsr pop_window
+  pla
+  sta bar_wl
+  pla
+  sta bar_yl
+  pla
+  sta bar_xl
+  plp
+  rts
+
+; gi_repaint_browser: repaint the file browser (status bar + file list) into the WRAM tile
+; buffers so it shows BEHIND the Recents/Favorites window after game info tore the screen down.
+; Called ONLY on the game-info B-return (select_last/favorite_file_play), where the caller has
+; already forced DP=0 -- redraw_filelist reads the directory table via [dirptr_addr],y
+; (DP-indirect) and would read garbage with DP!=0. Writes only the $7E tile buffers (hiprint
+; forces its own DB); the pending select_*_redraw does push_window (which SAVES this backdrop)
+; then enable_screen_update, and the NMI DMAs both BG halves -> the list sits over the real
+; browser, not a bare gradient. cursor_y is reset to 9 (the file-list top row) the same way
+; fileselupd_out does before every fileselloop redraw. filesel_state=0 forces the file-list view.
+gi_repaint_browser:
+  php
+  sep #$20 : .as
+  rep #$10 : .xl
+  lda #$09
+  sta cursor_y
+  stz filesel_state
+  jsr filesel_statusbar
+  jsr filesel_redraw
+  jsr filesel_cleanup
+  plp
+  rts
+
+select_last_file:
+  php
+  phd                        ; show_menu's FUNC dispatch (rtl) leaves DP at its AllocStack
+  pea $0000                  ; frame; the cover code reads [cover_ptr],y (DP-indirect) and
+  pld                        ; assumes DP=0 (see data.a65). Force DP=0 like the browser jsl
+                             ; path or the list cover renders scrambled/mis-coloured.
+  sep #$20 : .as
+  rep #$10 : .xl
+  lda #$00
+  sta listsel_backup
+  lda @ST_NUM_RECENT_GAMES       ; first open: if the list is empty, show the message
+  bne select_last_redraw
+  lda #^text_no_last
+  sta window_tbank
+  ldx #!text_no_last
+  stx window_taddr
+  jsr show_empty_msg
+  jmp select_last_file_out
+select_last_redraw:               ; redraw after a remove: if now empty, just close
+  lda @ST_NUM_RECENT_GAMES
+  sta num_recent_games
+  bne +
+  jmp select_last_file_out
++ lda #^text_last
+  sta window_tbank
+  ldx #!text_last
+  stx window_taddr
+  lda @last_win_x
+  sta window_x
+  inc
+  inc
+  pha
+  lda @last_win_y
+  sta window_y
+  inc
+  pha
+  lda @last_win_w
+  sta window_w
+  lda @ST_NUM_RECENT_GAMES
+  inc
+  inc
+  sta window_h
+  jsr push_window
+  lda num_recent_games
+  sta listsel_max
+  dec
+  cmp listsel_backup
+  bcs +
+  sta listsel_backup
++ lda listsel_backup
+  sta listsel_sel
+  jsr draw_window
+  stz print_pal
+  lda #^LAST_GAME
+  ldx #!LAST_GAME
+  sta print_bank
+  stx print_src
+  stz print_pal
+  pla
+  sta print_y
+  pla
+  sta print_x
+- lda #56
+  sta print_count
+  jsr hiprint
+  inc print_src+1
+  inc print_y
+  dec num_recent_games
+  bne -
+  lda listsel_max            ; recent shows every entry (window sized to fit) -> visible == total,
+  sta lsb_vis                ; so listsel_scrollbar self-gates to "fits, no bar" (recents never scroll
+  stz lsb_top                ; at MAX_RECENT_GAMES<=10 < FAV_VISMAX); wired for parity with favorites.
+  jsr listsel_scrollbar
+  stz listsel_dirty
+  jsr enable_screen_update
+select_last_choose:
+  lda #$01
+  sta listsel_step
+  sta listsel_pickbutton ; allow button Y
+  stz menu_scroll_active     ; fork: recents is a non-scrolling list (window sized to fit) -> original menu_select_noinit behaviour
+  jsr listcover_list_enabled ; cover follows the highlighted entry only if allowed
+  lda #$00
+  bcs +
+  lda #$01
++ sta listcover_active
+  stz listcover_which        ; 0 = recent
+  lda #$ff
+  sta listcover_lastsel      ; force a cover load for the current selection
+  stz cover_request_pending
+  stz cover_dirty
+  stz cover_debounce
+  jsr menu_select_noinit
+  stz listcover_active       ; stop the per-frame hook before any context menu/command
+  pha                        ; save the selection index (cover_sync clobbers A)
+  jsr cover_sync_before_cmd  ; drain any in-flight cover load so the channel is idle
+  pla
+  sta listsel_backup
+  sta @MCU_PARAM
+  cmp #$ff
+  beq select_last_file_done
+  lda listsel_pickbutton
+  cmp #$00 ; button A was pressed
+  beq select_last_file_play
+  cmp #$01 ; button Y was pressed
+  beq select_last_file_context_menu
+  bra select_last_file_done
+select_last_file_play:
+  sep #$20 : .as
+  ; close the recents window first (the info screen / boot is full-screen); MCU_PARAM still
+  ; holds the list index for both the info query and the LOADLAST that follows.
+  jsr pop_window
+  jsr hide_cursor                  ; park the selection bar off-screen too -- it's a hardware colour
+                                   ; window drawn by the NMI (bar_xl/yl/wl), NOT part of the popped
+                                   ; window, so it would keep flashing over the gap until game info
+                                   ; sets up. select_last_redraw restores it on the B-return.
+  lda @CFG_SHOW_GAME_INFO          ; tri-state: only 1 auto-shows. 0 = off, 2 = context
+  cmp #$01                         ; (info screen lives in the context menu) -> boot directly
+  bne slfp_load
+slfp_show:
+  jsr gameinfo_maybe_show_recent   ; A -> carry clear (boot), B -> carry set (back to the list)
+  bcc slfp_load                    ; A: boot the game
+  ; B: game info tore down the screen and popped the list window above. Freeze the screen, repaint
+  ; the browser file list behind (game info cleared it), then redraw the recents list at the saved
+  ; position (listsel_backup) over it and resume navigation, instead of falling out to the main menu.
+  jsr disable_screen_update
+  jsr gi_repaint_browser
+  jmp select_last_redraw
+slfp_load:
+  lda listsel_backup               ; make the boot index invariant LOCAL to the command:
+  sta @MCU_PARAM                   ; the info screen may have run the guide viewer (X),
+                                   ; whose restore traffic rewrites MCU_PARAM -- manhost
+                                   ; backs it up, but this re-arm survives any future path
+  lda #CMD_LOADLAST
+  jsr game_handshake               ; boots on success; on failure returns -> exit to browser
+  jmp select_last_file_out
+; Context-menu entry point: "Game info" was picked in the recents context menu, which only
+; carries that row when ShowGameInfo == 2. Same teardown as the A path above -- the recents
+; window is still up (the context menu popped only its own) and the selection bar is an
+; NMI-drawn colour window that pop_window does not touch -- but NO mode gate: the user asked
+; for the ficha explicitly. Everything from slfp_show on is shared with the A path, so A
+; still boots through slfp_load and B still repaints into select_last_redraw.
+select_last_file_play_ctx:
+  sep #$20 : .as
+  jsr pop_window
+  jsr hide_cursor
+  bra slfp_show
+select_last_file_context_menu:
+  lda #$00                   ; arm the context-request gate BEFORE the menu can raise it:
+  sta @gi_ctx_pending        ; coldboot's zero only covers the first boot, and re-arming on
+                             ; every open also keeps a stale raise from leaking in here. A is
+                             ; 8-bit -- select_last_file's prologue is sep #$20 : .as.
+  jsr cover_menu_off         ; hide the floating box-art cover so it doesn't
+                             ; float over the context / cheat windows (it
+                             ; reloads when we return to the recents list)
+  jsr filesel_recent_contextmenu
+  lda @gi_ctx_pending        ; "Game info" picked? (only the mode-2 table has that row)
+  beq slfcm_normal
+  ; Re-arm the list index from listsel_backup (the snapshot select_last_file took).
+  ; Every row of this menu is FUNC_CLOSE, so nothing else ran in this opening and the
+  ; re-arm is a no-op today -- it is FAIL-SAFE against a future non-closing row (or any
+  ; indirect MCU_PARAM write) sneaking in between the snapshot and the info query.
+  lda listsel_backup
+  sta @MCU_PARAM
+  jmp select_last_file_play_ctx
+slfcm_normal:
+  lda listsel_dirty
+  bne +
+  jmp select_last_choose
++ stz listsel_dirty
+  jsr pop_window
+  jsr disable_screen_update
+  jmp select_last_redraw
+select_last_file_done:
+  jsr pop_window
+select_last_file_out:
+  stz listcover_active       ; leaving the list -> reload the browser cover
+  lda cover_loaded
+  beq +
+  jsr cover_hide
++ jsr enable_screen_update
+  pld                        ; restore caller's DP (matches the phd at entry)
+  plp
+  rtl
+
+select_favorite_file:
+; shows a window with a list of favorite games
+  php
+  phd                        ; force DP=0 (show_menu's FUNC dispatch leaves DP at its
+  pea $0000                  ; AllocStack frame; cover [cover_ptr],y assumes DP=0). See
+  pld                        ; select_last_file for the full explanation.
+  sep #$20 : .as
+  rep #$10 : .xl
+  lda #$00
+  sta listsel_backup
+  lda @ST_NUM_FAVORITE_GAMES     ; first open: if the list is empty, show the message
+  bne select_favorite_redraw
+  lda #^text_no_favorite
+  sta window_tbank
+  ldx #!text_no_favorite
+  stx window_taddr
+  jsr show_empty_msg
+  jmp select_favorite_file_out
+select_favorite_redraw:           ; redraw after a remove: if now empty, just close
+  lda @ST_NUM_FAVORITE_GAMES
+  bne +
+  jmp select_favorite_file_out
++ sta num_favorite_games
+  lda #^text_favorite
+  sta window_tbank
+  ldx #!text_favorite
+  stx window_taddr
+; Favorites can hold up to MAX_FAVORITE_GAMES (20) entries -- too many to draw in
+; one window without overflowing the screen.  Show a fixed viewport of at most
+; FAV_VISMAX rows (window stays at last_win_y) and SCROLL through the rest:
+; fav_visible = rows on screen, fav_top = first visible entry, listsel_sel = the
+; absolute selection.  favsel_navigate handles the scrolling; favsel_draw_rows
+; paints the visible slice.  For <= FAV_VISMAX favorites this behaves exactly like
+; the old all-in-one window.
+  lda @last_win_x
+  sta window_x
+  lda @last_win_w
+  sta window_w
+  lda @last_win_y
+  sta window_y
+  lda num_favorite_games     ; fav_visible = min(count, FAV_VISMAX)
+  cmp #(FAV_VISMAX+1)
+  bcc +
+  lda #FAV_VISMAX
++ sta fav_visible
+  clc
+  adc #$02
+  sta window_h               ; window_h = fav_visible + 2 (title + bottom border)
+  lda num_favorite_games
+  sta listsel_max
+  dec ; listsel_max is an element count but listsel_sel is 0..max-1
+  cmp listsel_backup
+  bcs +
+  sta listsel_backup
++ lda listsel_backup
+  sta listsel_sel
+  ; fav_top: keep the (restored) selection visible -- 0 if it fits in the first
+  ; page, else scroll so the selection sits on the bottom visible row.
+  cmp fav_visible
+  bcc fav_top_zero
+  sec
+  sbc fav_visible
+  inc
+  sta fav_top
+  bra fav_top_set
+fav_top_zero:
+  lda #$00
+  sta fav_top
+fav_top_set:
+  jsr push_window
+  jsr draw_window
+  jsr favsel_draw_rows
+  stz listsel_dirty
+  jsr enable_screen_update
+select_favorite_choose:
+  lda #$01
+  sta listsel_step
+  sta listsel_pickbutton ; allow button Y
+  lda #$01
+  sta listcover_which        ; 1 = favorite
+  jsr listcover_list_enabled ; cover follows the highlighted entry only if allowed
+  lda #$00
+  bcs +
+  lda #$01
++ sta listcover_active
+  lda #$ff
+  sta listcover_lastsel      ; force a cover load for the current selection
+  stz cover_request_pending
+  stz cover_dirty
+  stz cover_debounce
+  jsr favsel_navigate        ; scrolling viewport (defined below); returns like menu_select_noinit
+  stz listcover_active       ; stop the per-frame hook before any context menu/command
+  pha                        ; save the selection index (cover_sync clobbers A)
+  jsr cover_sync_before_cmd  ; drain any in-flight cover load so the channel is idle
+  pla
+  sta listsel_backup
+  sta @MCU_PARAM ; store selected item index in mcu param
+  cmp #$ff ; if no selected item, do nothing
+  beq select_favorite_file_done
+  lda listsel_pickbutton
+  cmp #$00 ; if button A was pressed
+  beq select_favorite_file_play
+  cmp #$01 ; if button Y was pressed
+  beq select_favorite_file_context_menu
+  bra select_favorite_file_done ; unknown button was pressed
+select_favorite_file_play
+  sep #$20 : .as
+  ; close the favorites window first (the info screen / boot is full-screen); MCU_PARAM still
+  ; holds the list index for both the info query and the LOADFAVORITE that follows.
+  jsr pop_window
+  jsr hide_cursor                  ; park the selection bar off-screen too (see select_last_file_play)
+  lda @CFG_SHOW_GAME_INFO          ; tri-state: only 1 auto-shows. 0 = off, 2 = context
+  cmp #$01                         ; (info screen lives in the context menu) -> boot directly
+  bne sffp_load
+sffp_show:
+  jsr gameinfo_maybe_show_favorite ; A -> carry clear (boot), B -> carry set (back to the list)
+  bcc sffp_load                    ; A: boot the game
+  ; B: as in select_last_file_play -- freeze, repaint the browser file list behind (game info
+  ; cleared it), then redraw the favorites list at the saved position over it and resume nav.
+  jsr disable_screen_update
+  jsr gi_repaint_browser
+  jmp select_favorite_redraw
+sffp_load:
+  lda listsel_backup               ; boot index re-armed locally -- see slfp_load
+  sta @MCU_PARAM
+  lda #CMD_LOADFAVORITE
+  jsr game_handshake               ; boots on success; on failure returns -> exit to browser
+  jmp select_favorite_file_out
+; Context-menu entry point -- mirror of select_last_file_play_ctx; see the note there.
+select_favorite_file_play_ctx:
+  sep #$20 : .as
+  jsr pop_window
+  jsr hide_cursor
+  bra sffp_show
+select_favorite_file_context_menu
+  lda #$00                   ; arm the context-request gate BEFORE the menu can raise it
+  sta @gi_ctx_pending        ; (see select_last_file_context_menu). A is 8-bit --
+                             ; select_favorite_file's prologue is sep #$20 : .as.
+  jsr cover_menu_off         ; hide the floating box-art cover so it doesn't
+                             ; float over the context / cheat windows (it
+                             ; reloads when we return to the favorites list)
+  jsr filesel_favorites_contextmenu
+  lda @gi_ctx_pending        ; "Game info" picked? (only the mode-2 table has that row)
+  beq sffcm_normal
+  lda listsel_backup         ; re-arm the list index (fail-safe: every row here is
+  sta @MCU_PARAM             ; FUNC_CLOSE so nothing else ran -- see the recent-list twin)
+  jmp select_favorite_file_play_ctx
+sffcm_normal:
+  lda listsel_dirty          ; need redraw?
+  bne +
+  jmp select_favorite_choose ; return to previous view
++ stz listsel_dirty
+  jsr pop_window
+  jsr disable_screen_update
+  jmp select_favorite_redraw   ; redraw favorite list
+select_favorite_file_done
+  jsr pop_window
+select_favorite_file_out
+  stz listcover_active       ; leaving the list -> reload the browser cover
+  lda cover_loaded
+  beq +
+  jsr cover_hide
++ jsr enable_screen_update
+  pld                        ; restore caller's DP (matches the phd at entry)
+  plp
+  rtl
+
+; ============================================================================
+; favsel_navigate: navigation loop for the Favorites list with a SCROLLING
+; viewport.  Mirrors menu_select_noinit (cursor bar via bar_xl/yl/wl, read_pad,
+; cover-on-highlight, A/B/Y) but only fav_visible rows are on screen at once:
+; listsel_sel is the ABSOLUTE selection (0..listsel_max-1), fav_top is the first
+; visible entry.  When the selection leaves the viewport, fav_top moves and the
+; visible rows are repainted (favsel_draw_rows).  Returns the selected index in A
+; (or $ff), with listsel_pickbutton = 00 (A) / 01 (Y) / ff (B), like menu_select.
+; A dedicated loop (not a flag bolted onto menu_select_noinit) keeps the config
+; menus -- which rely on the all-drawn no-scroll behaviour -- completely untouched.
+; Inherits the caller's DBR/DP=0 (same as the menu_select_noinit it replaces).
+; listsel_step is always 1 here, so bar_yl = window_y + (sel - fav_top) directly.
+; ============================================================================
+favsel_navigate:
+  php
+  sep #$20 : rep #$10 : .as : .xl
+  lda window_x               ; cursor-bar x/width from the window (as menu_select_noinit)
+  inc
+  inc
+  sta bar_xl
+  lda window_w
+  sec
+  sbc #$04
+  sta bar_wl
+  jsr favsel_bar_y
+favsel_loop:
+  lda isr_done
+  beq favsel_loop
+  stz isr_done
+  jsr printtime
+  jsr read_pad
+  lda listcover_active       ; Recent/Favorite cover-on-highlight
+  beq +
+  jsr listcover_update
++ lda pad_up
+  bne favsel_up
+  lda pad_down
+  bne favsel_down
+  lda pad_a
+  bne favsel_btn_a
+  lda pad_y
+  bne favsel_btn_y
+  lda pad_b
+  bne favsel_btn_b
+  bra favsel_loop
+favsel_up:
+  lda listsel_sel
+  beq favsel_loop            ; already at the first entry
+  jsr snd_fx_cursor
+  dec listsel_sel
+  lda listsel_sel
+  cmp fav_top
+  bcs +                      ; still visible -> just move the bar
+  dec fav_top                ; scrolled above the viewport -> scroll + repaint
+  jsr favsel_scroll_redraw
++ jsr favsel_bar_y
+  bra favsel_loop
+favsel_down:
+  lda listsel_sel
+  inc
+  cmp listsel_max
+  beq favsel_loop            ; already at the last entry
+  jsr snd_fx_cursor
+  inc listsel_sel
+  lda listsel_sel
+  sec
+  sbc fav_top
+  cmp fav_visible
+  bcc +                      ; still visible -> just move the bar
+  inc fav_top                ; past the bottom row -> scroll + repaint
+  jsr favsel_scroll_redraw
++ jsr favsel_bar_y
+  bra favsel_loop
+favsel_btn_a:
+  jsr snd_fx_confirm
+  lda #$00
+  sta listsel_pickbutton
+  lda listsel_sel
+  bra favsel_exit
+favsel_btn_y:
+  lda listsel_pickbutton
+  cmp #$01
+  bne favsel_loop            ; Y not allowed here
+  jsr snd_fx_confirm
+  lda #$01
+  sta listsel_pickbutton
+  lda listsel_sel
+  bra favsel_exit
+favsel_btn_b:
+  jsr snd_fx_back
+  lda #$ff
+  sta listsel_pickbutton
+favsel_exit:
+  plp
+  rts
+
+; bar_yl = window_y + (listsel_sel - fav_top)   [listsel_step is 1 for favorites]
+favsel_bar_y:
+  php
+  sep #$20 : .as
+  lda listsel_sel
+  sec
+  sbc fav_top
+  clc
+  adc window_y
+  sta bar_yl
+  plp
+  rts
+
+; favsel_scroll_redraw: full repaint after a scroll.  draw_window blanks the window
+; interior first (entries have no trailing padding -- sram_writestrn writes name+NUL
+; -- so without the clear a shorter entry scrolling in would leave the tail of the
+; previous longer entry on screen).  Screen DMA is held off across the redraw so the
+; NMI never uploads a half-built tilemap while the d-pad auto-repeats.
+favsel_scroll_redraw:
+  jsr disable_screen_update
+  jsr draw_window
+  jsr favsel_draw_rows
+  jsr enable_screen_update
+  rts
+
+; favsel_draw_rows: paint the fav_visible visible rows of the favorites window,
+; starting at entry fav_top.  Each FAVORITE_GAMES entry is 256 bytes (the high byte
+; of the pointer = entry index), so advancing one row is inc print_src+1.  Called on
+; the initial draw and after every scroll; fav_top is always clamped so the page is
+; full (no partial last page -> no row clearing needed).
+favsel_draw_rows:
+  php
+  sep #$20 : rep #$10 : .as : .xl
+  stz print_pal
+  lda #^FAVORITE_GAMES
+  sta print_bank
+  ldx #!FAVORITE_GAMES
+  stx print_src
+  lda print_src+1
+  clc
+  adc fav_top                ; + fav_top entries (each = 256 bytes = +1 high byte)
+  sta print_src+1
+  lda window_x
+  inc
+  inc
+  sta print_x
+  lda window_y
+  inc
+  sta print_y
+  lda fav_visible
+  sta fav_row_cnt
+- lda #56
+  sta print_count
+  jsr hiprint
+  inc print_src+1
+  inc print_y
+  dec fav_row_cnt
+  bne -
+  lda fav_visible            ; scroll indicator on the window's right edge
+  sta lsb_vis
+  lda fav_top
+  sta lsb_top
+  jsr listsel_scrollbar      ; self-gates: nothing drawn when the whole list fits
+  plp
+  rts
+
+; ============================================================================
+; listsel_scrollbar: vertical scroll indicator for a scrolling list window
+; (Recents/Favorites), the window-list analogue of gi_desc_scrollbar.  Draws
+; lsb_vis cells (glyph 16 = track, glyph 17 = thumb, both in palette 3 -- the
+; same colour draw_window paints the border with) down the window's right
+; interior column (window_x + window_w - 2), rows window_y+1 .. window_y+lsb_vis,
+; reflecting the viewport lsb_top within listsel_max total entries.  Nothing is
+; drawn when the whole list fits on screen (listsel_max <= lsb_vis) -- draw_window
+; already left that column blank, so a non-scrolling list shows no bar (same rule
+; as game info: no bar when the content fits).  No HW divide: the integer divides
+; use bounded subtraction loops (entry counts are a handful).  Inputs: lsb_vis (H,
+; visible rows), lsb_top (viewport top), listsel_max (N, total).  Call after the
+; rows are painted so it rides the same window.  Enters .as/.xl with DB=$7E (as the
+; favsel/recent draw leaves it), DP=0; restores the caller's P on exit.
+; ============================================================================
+listsel_scrollbar:
+  php
+  sep #$20 : .as
+  rep #$10 : .xl
+  rep #$20 : .al
+  lda listsel_max
+  and #$00ff
+  sta lsb_n                      ; N = total entries
+  lda lsb_vis
+  and #$00ff
+  sta lsb_h                      ; H = visible rows
+  cmp lsb_n
+  bcs lscb_ret                   ; H >= N -> whole list fits, no bar
+  lda lsb_top
+  and #$00ff
+  sta lsb_topw
+  ; thumb = (H*H) / N, clamped to >= 1
+  lda lsb_h
+  tay                            ; Y = H (multiply loop count)
+  lda #$0000                     ; A = running product H*H
+lscb_sq:
+  cpy #$0000
+  beq lscb_sqd
+  clc
+  adc lsb_h
+  dey
+  bra lscb_sq
+lscb_sqd:
+  ldx #$0000                     ; X = quotient
+lscb_tdiv:
+  cmp lsb_n
+  bcc lscb_tdone
+  sbc lsb_n                      ; carry set by the cmp above (A >= N)
+  inx
+  bra lscb_tdiv
+lscb_tdone:
+  cpx #$0001
+  bcs lscb_thok
+  ldx #$0001                     ; clamp thumb to at least one cell
+lscb_thok:
+  stx lsb_thumb
+  ; maxscroll = N - H  (> 0, guaranteed by the gate above)
+  lda lsb_n
+  sec
+  sbc lsb_h
+  sta lsb_max
+  ; pos = top * (H - thumb) / maxscroll, FLOOR division (see gi_desc_scrollbar: floor
+  ; keeps the thumb from bottoming out a step early; a near-top band that floors to 0
+  ; is bumped to cell 1 below so only a true top shows the thumb at the top).
+  lda lsb_h
+  sec
+  sbc lsb_thumb                  ; A = H - thumb  (>= 1)
+  tay                            ; Y = multiply loop count
+  lda #$0000                     ; A = running product top*(H-thumb)
+lscb_mul:
+  cpy #$0000
+  beq lscb_muldone
+  clc
+  adc lsb_topw
+  dey
+  bra lscb_mul
+lscb_muldone:
+  ldx #$0000                     ; X = quotient (thumb top cell)
+lscb_pdiv:
+  cmp lsb_max
+  bcc lscb_pdone
+  sbc lsb_max                    ; carry set by the cmp above
+  inx
+  bra lscb_pdiv
+lscb_pdone:
+  ; endpoint-exact top: an interior scroll (top > 0) that floors to cell 0 is bumped
+  ; to cell 1, so the thumb only touches the top when the list is truly at the start.
+  ; Skipped when H - thumb < 2 (no interior cell to bump into).
+  cpx #$0000
+  bne lscb_posok
+  lda lsb_topw
+  beq lscb_posok                 ; truly at the top -> cell 0
+  lda lsb_h
+  sec
+  sbc lsb_thumb
+  cmp #$0002
+  bcc lscb_posok
+  ldx #$0001
+lscb_posok:
+  stx lsb_pos
+  txa
+  clc
+  adc lsb_thumb
+  sta lsb_end                    ; end = pos + thumb (exclusive)
+  ; --- draw the H cells ---
+  sep #$20 : .as
+  ; column = window_x + window_w - 2 (last interior column, just left of the border).
+  ; Computed in 8-bit A: window_x/window_w are adjacent bytes, so a 16-bit adc would
+  ; fold window_h/window_y into the high byte.
+  lda window_x
+  clc
+  adc window_w
+  sec
+  sbc #$02
+  sta lsb_col
+  stz !stringbuf+1               ; NUL terminator (byte 0 = glyph, set per row)
+  lda #$00 : sta lsb_i
+lscb_row:
+  lda lsb_i
+  cmp lsb_pos                    ; i >= pos ?
+  bcc lscb_track
+  cmp lsb_end                    ; i < end ?
+  bcs lscb_track
+  lda #17                        ; inside the thumb
+  bra lscb_glyph
+lscb_track:
+  lda #16                        ; the track
+lscb_glyph:
+  sta !stringbuf                 ; stringbuf[0] = glyph
+  lda lsb_col : sta print_x
+  lda window_y
+  clc
+  adc lsb_i
+  inc                            ; row = window_y + 1 + i
+  sta print_y
+  lda #$03 : sta print_pal       ; palette 3 = the window-border colour (draw_window's)
+  lda #$02 : sta print_count
+  rep #$20 : .al
+  lda #!stringbuf : sta print_src
+  sep #$20 : .as
+  lda #^stringbuf : sta print_bank
+  jsr hiprint
+  lda lsb_i
+  inc
+  sta lsb_i
+  cmp lsb_vis
+  bcc lscb_row
+  plp
+  rts
+lscb_ret:
+  sep #$20 : .as
+  plp
+  rts
+
+; TODO the following seven functions differ only in the command byte
+;      sent to the MCU and whether the listsel_dirty flag is set.
+;      consider merging!
+add_selected_file_to_favorites:
+; have MCU save the file to the favorites list
+; the file path should already have been saved to MCU_PARAM before calling
+; this routine
+  php
+  phb
+  sep #$20 : .as
+  jsr hide_cursor
+  jsr draw_loading_window
+  jsr waitblank
+  lda #$00
+  sta @SNES_CMD
+  lda #CMD_ADD_FAVORITE_ROM
+  sta @MCU_CMD
+; wait for ACK/NACK
+- lda @SNES_CMD
+  cmp #$55
+; success
+  beq +
+  cmp #$aa
+; failure
+  beq +
+  bra -
++ lda #$55
+  sta @MCU_CMD
+  jsr pop_window
+  jsr favorites_full_msg     ; show "list full" popup if the MCU refused the add
+  plb
+  plp
+  rtl
+
+add_recent_file_to_favorites:
+; have MCU remove the file from the recent list
+; the list index of the file should already have been saved to MCU_PARAM before
+; calling this routine
+  php
+  phb
+  sep #$20 : .as
+  jsr hide_cursor
+  jsr draw_loading_window
+  jsr waitblank
+  lda #$00
+  sta @SNES_CMD
+  lda #CMD_ADD_FAVORITE_RECENT
+  sta @MCU_CMD
+  ; wait for ACK/NACK
+  - lda @SNES_CMD
+  cmp #$55
+  ; success
+  beq +
+  cmp #$aa
+  ; failure
+  beq +
+  bra -
+  + lda #$55
+  sta @MCU_CMD
+;  sta listsel_dirty
+  jsr pop_window
+  jsr favorites_full_msg     ; show "list full" popup if the MCU refused the add
+  plb
+  plp
+  rtl
+
+; favorites_full_msg: if the MCU set ST_FAVORITES_FULL (the add was refused because
+; the favorites list is at MAX_FAVORITE_GAMES), pop up a "list full" message and wait
+; for a keypress. DP is forced to 0 because show_empty_msg uses DP=0 window vars and
+; the add routines run via the FUNC_CLOSE dispatch (which can leave DP non-zero --
+; same reason select_favorite_file forces DP=0). Enter in .as; DBR already $7e.
+favorites_full_msg:
+  php
+  sep #$20 : .as
+  lda @ST_FAVORITES_FULL
+  beq +
+  phd
+  pea $0000
+  pld
+  rep #$10 : .xl
+  lda #^text_favorites_full
+  sta window_tbank
+  ldx #!text_favorites_full
+  stx window_taddr
+  jsr show_empty_msg
+  pld
++ plp
+  rts
+
+remove_selected_recent_file:
+; have MCU remove the file from the recent list
+; the list index of the file should already have been saved to MCU_PARAM before
+; calling this routine
+  php
+  phb
+  sep #$20 : .as
+  jsr hide_cursor
+  jsr draw_loading_window
+  jsr waitblank
+  lda #$00
+  sta @SNES_CMD
+  lda #CMD_REMOVE_RECENT_ROM
+  sta @MCU_CMD
+  ; wait for ACK/NACK
+  - lda @SNES_CMD
+  cmp #$55
+  ; success
+  beq +
+  cmp #$aa
+  ; failure
+  beq +
+  bra -
+  + lda #$55
+  sta @MCU_CMD
+  lda #$01
+  sta listsel_dirty
+  jsr pop_window
+  plb
+  plp
+  rtl
+
+remove_selected_favorite_file:
+; have MCU remove the file from the favorites list
+; the list index of the file should already have been saved to MCU_PARAM before
+; calling this routine
+  php
+  phb
+  sep #$20 : .as
+  jsr hide_cursor
+  jsr draw_loading_window
+  jsr waitblank
+  lda #$00
+  sta @SNES_CMD
+  lda #CMD_REMOVE_FAVORITE_ROM
+  sta @MCU_CMD
+  ; wait for ACK/NACK
+  - lda @SNES_CMD
+  cmp #$55
+  ; success
+  beq +
+  cmp #$aa
+  ; failure
+  beq +
+  bra -
+  + lda #$55
+  sta @MCU_CMD
+  lda #$01
+  sta listsel_dirty
+  jsr pop_window
+  plb
+  plp
+  rtl
+
+set_selected_as_autoboot_rom:
+; have MCU save the currently selected file as the autoboot ROM
+; the file path should already have been saved to MCU_PARAM before calling
+; this routine (done by open_context_menu / ctx_is_file)
+  php
+  phb
+  sep #$20 : .as
+  jsr hide_cursor
+  jsr draw_loading_window
+  jsr waitblank
+  lda #$00
+  sta @SNES_CMD
+  lda #CMD_SET_AUTOBOOT_ROM
+  sta @MCU_CMD
+; wait for ACK/NACK
+- lda @SNES_CMD
+  cmp #$55
+; success
+  beq +
+  cmp #$aa
+; failure
+  beq +
+  bra -
++ lda #$55
+  sta @MCU_CMD
+  jsr pop_window
+  plb
+  plp
+  rtl
+
+set_recent_as_autoboot_rom:
+; have MCU save the selected recent game as the autoboot ROM.
+  php
+  phb
+  sep #$20 : .as
+  jsr hide_cursor
+  jsr draw_loading_window
+  jsr waitblank
+  lda #$00
+  sta @SNES_CMD
+  lda #CMD_SET_AUTOBOOT_RECENT
+  sta @MCU_CMD
+; wait for ACK/NACK
+- lda @SNES_CMD
+  cmp #$55
+; success
+  beq +
+  cmp #$aa
+; failure
+  beq +
+  bra -
++ lda #$55
+  sta @MCU_CMD
+  jsr pop_window
+  plb
+  plp
+  rtl
+
+set_favorite_as_autoboot_rom:
+; have MCU save the selected favorite game as the autoboot ROM
+; the list index of the favorite should already have been saved to MCU_PARAM
+; before calling this routine (done by select_favorite_file)
+  php
+  phb
+  sep #$20 : .as
+  jsr hide_cursor
+  jsr draw_loading_window
+  jsr waitblank
+  lda #$00
+  sta @SNES_CMD
+  lda #CMD_SET_AUTOBOOT_FAV
+  sta @MCU_CMD
+; wait for ACK/NACK
+- lda @SNES_CMD
+  cmp #$55
+; success
+  beq +
+  cmp #$aa
+; failure
+  beq +
+  bra -
++ lda #$55
+  sta @MCU_CMD
+  jsr pop_window
+  plb
+  plp
+  rtl
+
+set_selected_spc_as_bgm:
+; Context-menu action on an .spc (MTYPE_FUNC_CLOSE): make it the menu background
+; music. MCU_PARAM already holds the file path (set by ctx_is_spc). Same light
+; $55/$aa handshake as select_theme, with cover_sync first -- .spc entries fire
+; cover requests, so a stale cover $55 could be misread as our ACK (cover_sync
+; preserves MCU_PARAM). The MCU stores the path, enables music, and RELOADS the menu
+; (CMD_SET_MENU_SPC -> menu_reload), which cold-boots into the new BGM cleanly -- the
+; only reliable way to (re)start the S-SMP (the in-place warm-reset path black-
+; screened because the warm boot leaves NMI off). The reload resets the SNES, so the
+; rtl below is moot; it's kept correct for the FUNC_CLOSE dispatcher convention.
+  php
+  phb
+  sep #$20 : .as
+  jsr cover_sync_before_cmd
+  jsr hide_cursor
+  jsr menu_reload_blank      ; fade out before the MCU starts rewriting the image
+  lda #$00
+  sta @SNES_CMD
+  lda #CMD_SET_MENU_SPC
+  sta @MCU_CMD
+- lda @SNES_CMD
+  cmp #$55
+  beq +
+  cmp #$aa
+  beq +
+  bra -
++ jsr menu_reload_unblank    ; only reached on a NACK: menu stays live
+  lda #$55
+  sta @MCU_CMD
+  plb
+  plp
+  rtl
+
+restore_music:
+; Browser Options action (below Restore Theme): revert the menu background music to
+; the /sd2snes/menu.spc fallback. Mirrors restore_theme exactly -- the MCU clears
+; CFG.bgm_name, persists, and RELOADS the menu (CMD_CLR_MENU_SPC -> menu_reload),
+; which cold-boots into the fallback BGM. Music on/off is left untouched. The reload
+; resets the SNES, so the rtl is moot; kept correct for the dispatcher convention.
+  php
+  phb
+  sep #$20 : .as
+  jsr cover_sync_before_cmd
+  jsr hide_cursor
+  jsr menu_reload_blank      ; fade out before the MCU starts rewriting the image
+  lda #$00
+  sta @SNES_CMD
+  lda #CMD_CLR_MENU_SPC
+  sta @MCU_CMD
+- lda @SNES_CMD
+  cmp #$55
+  beq +
+  cmp #$aa
+  beq +
+  bra -
++ jsr menu_reload_unblank    ; only reached on a NACK: menu stays live
+  lda #$55
+  sta @MCU_CMD
+  plb
+  plp
+  rtl
+
+scroll_direntry_clean:
+  lda #$01
+  sta direntry_xscroll_state
+  stz direntry_xscroll
+  stz direntry_xscroll_wait
+  jsr scroll_direntry
+  stz direntry_xscroll_state
+  stz direntry_xscroll
+  rts
+
+scroll_direntry:
+  ldy filesel_sel
+  lda direntry_xscroll_state
+  bne +
+  lda direntry_fits, y
+  bne scroll_direntry_enter
+;  stz direntry_xscroll_state
+  rts
+scroll_direntry_enter
+  lda #$01
+  sta direntry_xscroll_state
+  stz direntry_xscroll_wait
++ lda direntry_xscroll_wait
+  beq +
+  dec direntry_xscroll_wait
+  rts
+
++ lda direntry_xscroll
+  bne scroll_direntry_scrollfast
+  lda #$28
+  bra +
+scroll_direntry_scrollfast
+  lda #$10
++ sta direntry_xscroll_wait
+  tya
+  clc
+  adc #$09
+  sta cursor_y
+  lda #$02
+  sta cursor_x
+  rep #$20 : .al
+  lda filesel_sel
+  asl
+  asl
+  tay
+  lda [dirptr_addr], y
+  sta @dirent_addr
+  iny
+  iny
+  sep #$20 : .as
+  lda [dirptr_addr], y ; load fileinfo bank
+  clc
+  adc #$c0             ; add $C0 for memory map
+  sta @dirent_bank     ; store as current bank
+  iny
+  lda [dirptr_addr], y
+  iny
+  sta @dirent_type
+  ldy filesel_sel
+  sty direntry_fits_idx
+  phy
+  jsr print_direntry
+  ply
+  lda direntry_fits, y
+  bne +
+  lda #$ff
+  sta direntry_xscroll_state
+  lda #$28
+  sta direntry_xscroll_wait
++ lda direntry_xscroll_state
+  clc
+  adc direntry_xscroll
+  sta direntry_xscroll
+  bne +
+  lda #$01
+  sta direntry_xscroll_state
++ rts
+
+select_library_view:
+  jsr library_meta_invalidate
+; Main-menu action: replace ROOT_DIR with the metadata-backed synthetic library.
+; The browser itself stays unchanged. @LIBRARY in FILESEL_CWD is the protocol
+; marker that makes MCU get_selected_name resolve the hidden record number.
+  php
+  phb
+  sep #$20 : .as
+  rep #$10 : .xl
+  lda #$01
+  sta library_mode
+  stz library_search_mode
+  lda #$00
+  sta @LIBRARY_SEARCH
+  lda #$40
+  sta @FILESEL_CWD+0
+  lda #$4c
+  sta @FILESEL_CWD+1
+  lda #$49
+  sta @FILESEL_CWD+2
+  lda #$42
+  sta @FILESEL_CWD+3
+  lda #$52
+  sta @FILESEL_CWD+4
+  lda #$41
+  sta @FILESEL_CWD+5
+  lda #$52
+  sta @FILESEL_CWD+6
+  lda #$59
+  sta @FILESEL_CWD+7
+  stz @FILESEL_CWD+8
+  jsr cover_sync_before_cmd
+  jsr cover_menu_off
+  jsr filesel_request_filelist
+; Stage 7 diagnostics: MCU_PARAM+2 = library_index_status_t, +3 = count of
+; indexed ROM paths that no longer exist. Missing/incompatible/corrupt indexes
+; cannot produce a useful Library, so explain the problem and return to the
+; ordinary browser. A stale index remains usable: dead rows were already
+; skipped by the MCU, and we warn once on entry.
+  sep #$20 : .as
+  lda @MCU_PARAM+2
+  beq select_library_status_ok
+  phd
+  pea $0000
+  pld
+  cmp #$01                    ; LIBIDX_STATUS_MISSING
+  bne select_library_bad_index
+  lda #^text_library_missing
+  sta window_tbank
+  ldx #!text_library_missing
+  stx window_taddr
+  bra select_library_show_bad
+select_library_bad_index:
+  lda #^text_library_invalid
+  sta window_tbank
+  ldx #!text_library_invalid
+  stx window_taddr
+select_library_show_bad:
+  jsr show_empty_msg
+  pld
+  jsr library_leave
+  plb
+  plp
+  rtl
+select_library_status_ok:
+  lda @MCU_PARAM+3
+  beq select_library_check_empty
+  phd
+  pea $0000
+  pld
+  lda #^text_library_stale
+  sta window_tbank
+  ldx #!text_library_stale
+  stx window_taddr
+  jsr show_empty_msg
+  pld
+select_library_check_empty:
+  rep #$20 : .al
+  lda @MCU_PARAM
+  bne select_library_list_ready
+  sep #$20 : .as
+  phd
+  pea $0000
+  pld
+  lda #^text_library_empty
+  sta window_tbank
+  ldx #!text_library_empty
+  stx window_taddr
+  jsr show_empty_msg
+  pld
+  jsr library_leave
+  plb
+  plp
+  rtl
+select_library_list_ready:
+  rep #$20 : .al
+  stz dirptr_addr
+  stz dirstart_addr
+  sep #$20 : .as
+  stz filesel_sel
+  stz direntry_xscroll
+  stz direntry_xscroll_state
+  lda #$01
+  sta filesel_dirty
+  plb
+  plp
+  rtl
+
+library_versions_set_marker:
+; FILESEL_CWD protocol marker used by MCU get_selected_name for exact release rows.
+  lda #$40 : sta @FILESEL_CWD+0   ; @
+  lda #$56 : sta @FILESEL_CWD+1   ; V
+  lda #$45 : sta @FILESEL_CWD+2   ; E
+  lda #$52 : sta @FILESEL_CWD+3   ; R
+  lda #$53 : sta @FILESEL_CWD+4   ; S
+  lda #$49 : sta @FILESEL_CWD+5   ; I
+  lda #$4f : sta @FILESEL_CWD+6   ; O
+  lda #$4e : sta @FILESEL_CWD+7   ; N
+  lda #$53 : sta @FILESEL_CWD+8   ; S
+  stz @FILESEL_CWD+9
+  rts
+
+library_versions_request:
+; Ask the MCU to replace ROOT_DIR with every release belonging to the selected
+; synthetic Library row. MCU_PARAM+8 carries the current 32-bit dirent pointer,
+; whose hidden record_no identifies the canonical GameDB group.
+; Covers share the same command channel. Drain any asynchronous request and
+; invalidate the old selection identity before replacing the synthetic table,
+; otherwise row 0 -> row 0 could incorrectly keep the previous release cover.
+  jsr cover_sync_before_cmd
+  jsr cover_menu_off
+  php
+  phb
+  rep #$30 : .al : .xl
+  jsr wait_mcu_ready
+  lda #!ROOT_DIR
+  sta @MCU_PARAM+4
+  sep #$20 : .as
+  lda #^ROOT_DIR
+  sta @MCU_PARAM+6
+  rep #$20 : .al
+  lda filesel_sel
+  and #$00ff
+  asl
+  asl
+  tay
+  lda [dirptr_addr], y
+  sta @MCU_PARAM+8
+  iny
+  iny
+  lda [dirptr_addr], y
+  sta @MCU_PARAM+10
+  sep #$20 : .as
+  lda #$00
+  sta @SNES_CMD
+  lda #CMD_LIBRARY_VERSIONS
+  sta @MCU_CMD
+  lda #$00
+  pha
+  plb
+  jsr hide_cursor
+  jsr draw_loading_window
+  jsl @WRAM_WAIT_MCU
+  jsr pop_window
+  rep #$20 : .al
+  lda @MCU_PARAM
+  asl
+  asl
+  sta dirend_addr
+  plb
+  plp
+  rts
+
+library_versions_open:
+  jsr library_meta_invalidate
+  jsr library_versions_request
+  sep #$20 : .as
+  lda #$02
+  sta library_mode
+  stz library_search_mode
+  jsr library_versions_set_marker
+  rep #$20 : .al
+  stz dirptr_addr
+  stz dirstart_addr
+  sep #$20 : .as
+  stz filesel_sel
+  stz direntry_xscroll
+  stz direntry_xscroll_state
+  lda #$01
+  sta filesel_dirty
+  rts
+
+library_versions_refresh:
+  jsr library_meta_invalidate
+; The highlighted row in Versions still carries a hidden record_no from the same
+; group, so it can be used to rebuild the list after preference changes.
+  jsr library_versions_request
+  jsr library_versions_set_marker
+  rep #$20 : .al
+  stz dirptr_addr
+  stz dirstart_addr
+  sep #$20 : .as
+  stz filesel_sel
+  stz direntry_xscroll
+  stz direntry_xscroll_state
+  lda #$01
+  sta filesel_dirty
+  rts
+
+library_versions_leave:
+  jsr library_meta_invalidate
+; Return to the filtered/sorted main Library. The search buffer is deliberately
+; preserved so opening Versions never destroys the user's current query.
+  lda #$01
+  sta library_mode
+  lda #$40 : sta @FILESEL_CWD+0
+  lda #$4c : sta @FILESEL_CWD+1
+  lda #$49 : sta @FILESEL_CWD+2
+  lda #$42 : sta @FILESEL_CWD+3
+  lda #$52 : sta @FILESEL_CWD+4
+  lda #$41 : sta @FILESEL_CWD+5
+  lda #$52 : sta @FILESEL_CWD+6
+  lda #$59 : sta @FILESEL_CWD+7
+  stz @FILESEL_CWD+8
+  jsr library_refresh
+  rts
+
+library_refresh:
+  jsr library_meta_invalidate
+; Rebuild the active synthetic view after Library Options change. The virtual
+; table may keep the same row offsets while pointing at a different regional or
+; revision release, so force the cover state machine to resolve the new path.
+  jsr cover_sync_before_cmd
+  jsr cover_menu_off
+  jsr filesel_request_filelist
+  rep #$20 : .al
+  stz dirptr_addr
+  stz dirstart_addr
+  sep #$20 : .as
+  stz filesel_sel
+  stz direntry_xscroll
+  stz direntry_xscroll_state
+  lda #$01
+  sta filesel_dirty
+  rts
+
+library_leave:
+; B from Library returns to the ordinary filesystem root.
+  jsr library_meta_clear
+  stz library_mode
+  stz library_search_mode
+  lda #$00
+  sta @LIBRARY_SEARCH
+  lda #$2f
+  sta @FILESEL_CWD
+  stz @FILESEL_CWD+1
+  rep #$20 : .al
+  lda #!dirlog
+  sta dirlog_idx
+  sep #$20 : .as
+  lda #^dirlog
+  sta dirlog_idx+2
+  jsr cover_sync_before_cmd
+  jsr cover_menu_off
+  jsr filesel_request_filelist
+  rep #$20 : .al
+  stz dirptr_addr
+  stz dirstart_addr
+  sep #$20 : .as
+  stz filesel_sel
+  lda #$01
+  sta filesel_dirty
+  rts
+
+filesel_request_filelist:
+  php
+  phb
+  rep #$30 : .al : .xl
+; Settle the MCU command channel before issuing CMD_READDIR.  The browser
+; delete path chains two MCU commands with no idle in between
+; (CMD_DELETE_FILE in delete_selected_file -> CMD_READDIR here), and the
+; favorites/recents deletes do the same.  Both commands share SNES_CMD/MCU_CMD
+; and the single $55 "ready" sentinel, so without a settle the firmware's
+; ready-$55 from the delete can be mistaken for READDIR's completion: WRAM_WAIT_MCU
+; returns early and the dir-end scan below runs BEFORE scan_dir rewrote the table
+; -> bogus (short) dirend_addr -> R/page navigation reads past the table and the
+; list renders garbage.  wait_mcu_ready clears MCU_CMD and spins (bounded) until
+; the firmware is back at its command poll with $55 set, exactly like
+; cover_sync_before_cmd does ahead of game_handshake.  Harmless for the
+; non-chained callers (select_dir / filesel_init): the MCU is already idle so it
+; returns immediately.
+  jsr wait_mcu_ready
+  lda #!FILESEL_CWD
+  sta @MCU_PARAM
+  lda #!ROOT_DIR
+  sta @MCU_PARAM+4
+  sep #$20 : .as
+  lda #^FILESEL_CWD
+  sta @MCU_PARAM+2
+  lda #^ROOT_DIR
+  sta @MCU_PARAM+6
+  lda #TYPE_PARENT
+  sta @MCU_PARAM+8
+  lda #TYPE_SUBDIR
+  sta @MCU_PARAM+9
+  lda #TYPE_ROM
+  sta @MCU_PARAM+10
+  lda #TYPE_SPC
+  sta @MCU_PARAM+11
+  lda #TYPE_SKIN
+  sta @MCU_PARAM+12       ; show .thm/.skin theme files in the browser
+  lda #TYPE_NES
+  sta @MCU_PARAM+13       ; .nes (core NES): o firmware mk2 nunca devolve esse
+                          ; tipo (determine_filetype gated), pedir e' inocuo la'
+  lda #$00
+  sta @MCU_PARAM+14
+  sta @SNES_CMD
+  lda library_mode
+  beq +
+  lda #CMD_LIBRARY_READDIR
+  bra ++
++ lda #CMD_READDIR
+++ sta @MCU_CMD
+  lda #$00
+  pha
+  plb
+  jsr hide_cursor
+  jsr draw_loading_window
+filesel_request_filelist_wait_mcu:
+  jsl @WRAM_WAIT_MCU
+  jsr pop_window
+; dirend_addr = (entry count reported by the firmware) * 4.  The firmware wrote
+; the count into MCU_PARAM right after scan_dir; reading it back from the snescmd
+; region is reliable.  The old approach scanned the SDRAM directory table at $C2
+; (SRAM_DIR_ADDR) from the SNES side here, but right after the firmware's write that read can come
+; back stale/partial (measured: dirend=$0018 for a 39-entry dir) -> a too-short
+; dirend_addr that breaks R / page navigation.  DBR is $00 here so @MCU_PARAM and
+; the dirend_addr store both resolve through the bank-0 WRAM mirror correctly.
+  rep #$20 : .al
+  lda @MCU_PARAM
+  asl
+  asl
+  sta dirend_addr
+  plb
+  plp
+  rts
+
+; =========================================================
+; filesel_nav_last:
+;   Navigate the file browser to the folder of the most
+;   recently played game.
+;   Folder mode (CFG_ENABLE_RST_TO_MENU == 2): folder only.
+;   Rom mode   (CFG_ENABLE_RST_TO_MENU == 3): folder + pre-select ROM.
+;   Called after filesel_init when reset_to_menu >= 2 AND
+;   ST_RESET_TO_MENU_ACTIVE is set (i.e. the console returned to
+;   the menu via a short reset, not via a cold power-on).
+;   Precondition: filesel_init has already been called.
+;   Uses scratch variables: testvar[0..5], longptr,
+;   dirent_addr, dirent_bank, mm_tmp.
+; =========================================================
+; =========================================================
+; filesel_nav_restore:
+;   Same navigation, but for the browser position staged by the MCU
+;   (browser_pos_save) when a theme/BGM action forced a menu reload.
+;   Called after filesel_init when ST_RESTORE_BROWSER is set, with no
+;   CFG_ENABLE_RST_TO_MENU gate -- coming back to the .thm you just applied
+;   must work whatever the short-reset setting is.
+;   Copies BROWSER_DIR/BROWSER_FILE over LAST_GAME_DIR/LAST_GAME_FILE and
+;   reuses the whole navigator instead of duplicating it. Clobbering those
+;   is safe: they only feed filesel_nav_last (the reset-to-menu path, which
+;   is mutually exclusive with this one -- one comes from leaving a game,
+;   the other from a menu action) and the MCU rewrites both on every menu
+;   boot in cfg_dump_listed_games_for_snes.
+; =========================================================
+filesel_nav_restore:
+  php
+  sep #$20 : .as
+  rep #$10 : .xl
+  ldx #$0000
+- lda @BROWSER_DIR, x
+  sta @LAST_GAME_DIR, x
+  beq +
+  inx
+  cpx #$0100
+  bne -
++ ldx #$0000
+- lda @BROWSER_FILE, x
+  sta @LAST_GAME_FILE, x
+  beq +
+  inx
+  cpx #$0100
+  bne -
++ lda #$01
+  sta fnl_force_rom       ; pre-select the file even when short-reset is Off/On
+  plp
+  bra fnl_entry
+
+filesel_nav_last:
+  php
+  sep #$20 : .as
+  lda #$00
+  sta fnl_force_rom
+  plp
+fnl_entry:
+  php
+  sep #$20 : .as
+  rep #$10 : .xl
+  ; Bail out early if no directory path is stored
+  lda @LAST_GAME_DIR
+  beq fnl_out
+  ; For Rom mode (3) also bail if no last game filename is stored.
+  ; Not in force mode: there the empty filename is legitimate (a config-menu
+  ; action stages the folder only), so navigate the folder and skip the select.
+  lda fnl_force_rom
+  bne +
+  lda @CFG_ENABLE_RST_TO_MENU
+  cmp #$03
+  bne +
+  lda @LAST_GAME_FILE
+  beq fnl_out
++
+  ; Navigate path components one by one.
+  ; LAST_GAME_DIR = "/A/B/C" — start after leading '/'
+  ldx #$0001
+fnl_comp_loop:
+  lda @LAST_GAME_DIR, x
+  beq fnl_find_file       ; end of path → already in correct dir
+  stx testvar             ; fnl_comp_start = x
+fnl_find_comp_end:
+  lda @LAST_GAME_DIR, x
+  beq fnl_got_comp_eos    ; null = last component
+  cmp #$2f                ; '/'
+  beq fnl_got_comp_slash
+  inx
+  bra fnl_find_comp_end
+fnl_got_comp_slash:
+  stx testvar+2           ; fnl_comp_end = x (exclusive, '/' position)
+  jsr fnl_enter_subdir
+  bcc fnl_out             ; not found — bail out
+  ldx testvar+2           ; restore x — fnl_enter_subdir clobbers it
+  inx                     ; skip '/'
+  bra fnl_comp_loop
+fnl_got_comp_eos:
+  stx testvar+2           ; fnl_comp_end = x (at null)
+  jsr fnl_enter_subdir    ; navigate into last path component
+  ; fall through to file scan
+fnl_find_file:
+  ; Only pre-select ROM when mode is Rom (3); Folder (2) skips this.
+  ; Force mode (browser restore) always pre-selects, but only if a name was
+  ; staged -- an empty LAST_GAME_FILE means "reopen the folder only".
+  sep #$20 : .as
+  lda fnl_force_rom
+  beq +
+  lda @LAST_GAME_FILE
+  beq fnl_out
+  bra fnl_do_select
++ lda @CFG_ENABLE_RST_TO_MENU
+  cmp #$03
+  bne fnl_out
+fnl_do_select:
+  jsr fnl_select_file
+fnl_out:
+  sep #$20 : .as
+  lda #$01
+  sta filesel_dirty
+  plp
+  rts
+
+; =========================================================
+; fnl_enter_subdir:
+;   Scan current directory for a TYPE_SUBDIR entry whose
+;   name matches LAST_GAME_DIR[comp_start..comp_end).
+;   On match: saves parent state to dirlog, appends the
+;   component to FILESEL_CWD, requests the new listing,
+;   and resets dir pointers.
+;   Returns carry set = found, carry clear = not found.
+; =========================================================
+fnl_enter_subdir:
+  rep #$20 : .al
+  lda #$0000
+  sta testvar+4           ; current entry byte offset = 0
+fnl_es_loop:
+  ; Point longptr at current entry in the directory pointer table (^ROOT_DIR = $C2)
+  lda testvar+4
+  sta longptr
+  sep #$20 : .as
+  lda #^ROOT_DIR
+  sta longptr+2
+  ; bank offset of entry (= 0 → end of list)
+  rep #$10 : .xl
+  ldy #$0002
+  sep #$20 : .as
+  lda [longptr], y
+  beq fnl_es_not_found
+  ; check type == TYPE_SUBDIR
+  iny
+  lda [longptr], y
+  cmp #TYPE_SUBDIR
+  bne fnl_es_next
+  ; Read name address: entry[0-1] → dirent_addr, entry[2]+$C0 → dirent_bank
+  ldy #$0000
+  rep #$20 : .al
+  lda [longptr], y
+  sta dirent_addr
+  ldy #$0002
+  sep #$20 : .as
+  lda [longptr], y
+  clc
+  adc #$C0
+  sta dirent_bank
+  ; Point longptr at name start (dirent_addr + 6 skips size string)
+  rep #$20 : .al
+  lda dirent_addr
+  clc
+  adc #$0006
+  sta longptr
+  sep #$20 : .as
+  lda dirent_bank
+  sta longptr+2
+  ; Compare name against path component
+  jsr fnl_cmp_subdir
+  bcc fnl_es_next
+  ; ---- Match: save dirlog entry ----
+  ; Layout (8 bytes): dirstart_addr(2), dirstart_bank(1),
+  ;                   dirptr_addr(2), dirptr_bank(1), filesel_sel(2)
+  rep #$20 : .al
+  ldy #$0000
+  lda #$0000
+  sta [dirlog_idx], y     ; dirstart_addr = 0
+  iny
+  iny
+  lda #$00C2
+  sta [dirlog_idx], y     ; dirstart_bank lo = $C2 (=^ROOT_DIR; hi byte overwritten next)
+  iny
+  lda testvar+4           ; dirptr_addr = entry offset (screen starts here on B)
+  sta [dirlog_idx], y
+  iny
+  iny
+  lda #$00C2
+  sta [dirlog_idx], y     ; dirptr_bank lo = $C2 (=^ROOT_DIR)
+  iny
+  lda #$0000
+  sta [dirlog_idx], y     ; filesel_sel = 0
+  ; Advance dirlog_idx by 8
+  lda dirlog_idx
+  clc
+  adc #$0008
+  sta dirlog_idx
+  ; Append component to FILESEL_CWD and reload directory
+  jsr fnl_append_cwd
+  jsr filesel_request_filelist
+  rep #$20 : .al
+  lda #$0000
+  sta @dirptr_addr
+  sta @dirstart_addr
+  sep #$20 : .as
+  sta @filesel_sel
+  sta @direntry_xscroll
+  sta @direntry_xscroll_state
+  sec                     ; carry set = found
+  rts
+fnl_es_next:
+  rep #$20 : .al
+  lda testvar+4
+  clc
+  adc #$0004
+  sta testvar+4
+  bra fnl_es_loop
+fnl_es_not_found:
+  clc                     ; carry clear = not found
+  rts
+
+; =========================================================
+; fnl_append_cwd:
+;   Append '/' + LAST_GAME_DIR[comp_start..comp_end) to
+;   FILESEL_CWD and null-terminate.
+; =========================================================
+fnl_append_cwd:
+  sep #$20 : .as
+  rep #$10 : .xl
+  ; Point longptr at LAST_GAME_DIR ($FF1F00) for [longptr],y access
+  rep #$20 : .al
+  lda #$1F00
+  sta longptr
+  sep #$20 : .as
+  lda #$FF
+  sta longptr+2
+  ; Find the null-terminator of FILESEL_CWD using X (long,X)
+  ldx #$0000
+fnl_ac_find_end:
+  lda @FILESEL_CWD, x
+  beq fnl_ac_at_end
+  inx
+  bra fnl_ac_find_end
+fnl_ac_at_end:
+  ; x is at null. Back up to last char and check for '/'
+  dex
+  lda @FILESEL_CWD, x
+  cmp #$2f
+  beq fnl_ac_has_slash
+  inx                     ; move x past last non-slash char
+fnl_ac_has_slash:
+  lda #$2f
+  sta @FILESEL_CWD, x
+  inx
+  ; Copy path component via indirect long Y ([longptr],y = $B7, valid)
+  ldy testvar             ; Y = comp_start index
+fnl_ac_copy:
+  cpy testvar+2           ; Y == comp_end?
+  beq fnl_ac_done
+  lda [longptr], y        ; LAST_GAME_DIR[Y] — indirect long Y, valid
+  sta @FILESEL_CWD, x     ; FILESEL_CWD[X] — long,X, valid
+  inx
+  iny
+  bra fnl_ac_copy
+fnl_ac_done:
+  lda #$00
+  sta @FILESEL_CWD, x
+  rts
+
+; =========================================================
+; fnl_select_file:
+;   Scan the current directory for a TYPE_ROM or TYPE_SPC
+;   entry whose name matches LAST_GAME_FILE (base ROM basename;
+;   for a patch-aware entry this is the ROM, not the patch name).
+;   On match: sets filesel_sel and adjusts dirptr_addr so
+;   the entry is visible.
+; =========================================================
+fnl_select_file:
+  rep #$20 : .al
+  lda #$0000
+  sta testvar+4           ; current entry byte offset = 0
+fnl_sf_loop:
+  lda testvar+4
+  sta longptr
+  sep #$20 : .as
+  lda #^ROOT_DIR
+  sta longptr+2
+  rep #$10 : .xl
+  ldy #$0002
+  sep #$20 : .as
+  lda [longptr], y
+  beq fnl_sf_done         ; end of list
+  iny
+  lda [longptr], y
+  cmp #TYPE_ROM
+  beq fnl_sf_check
+  cmp #TYPE_SPC
+  beq fnl_sf_check
+  cmp #TYPE_NES
+  beq fnl_sf_check
+  cmp #TYPE_SKIN          ; .thm: the browser-restore path lands on the theme that
+  beq fnl_sf_check        ; was just applied, so it has to be selectable here too
+  bra fnl_sf_next
+fnl_sf_check:
+  ldy #$0000
+  rep #$20 : .al
+  lda [longptr], y
+  sta dirent_addr
+  ldy #$0002
+  sep #$20 : .as
+  lda [longptr], y
+  clc
+  adc #$C0
+  sta dirent_bank
+  rep #$20 : .al
+  lda dirent_addr
+  clc
+  adc #$0006
+  sta longptr
+  sep #$20 : .as
+  lda dirent_bank
+  sta longptr+2
+  jsr fnl_cmp_file
+  bcc fnl_sf_next
+  ; Match: compute entry index = testvar+4 / 4
+  rep #$20 : .al
+  lda testvar+4
+  lsr
+  lsr                     ; A = entry index
+  cmp listdisp
+  bcs fnl_sf_scroll
+  ; index < listdisp: show from top, cursor at index
+  sta @filesel_sel
+  lda #$0000
+  sta @dirptr_addr
+  sta @dirstart_addr
+  bra fnl_sf_done
+fnl_sf_scroll:
+  ; index >= listdisp: scroll so entry appears last on screen
+  sec
+  sbc listdisp
+  inc
+  asl
+  asl                     ; A = (index - listdisp + 1) * 4
+  sta @dirptr_addr        ; scroll so the matched entry is the last visible row
+  lda #$0000
+  sta @dirstart_addr      ; the directory ALWAYS starts at $C1:0000 — keep the
+                          ; scroll floor at 0 (do NOT set it to the scroll
+                          ; offset, or Up/PageUp/End/Home break and the list
+                          ; corrupts once dirptr drops below the bogus floor)
+  lda listdisp
+  dec
+  sta @filesel_sel
+  bra fnl_sf_done
+fnl_sf_next:
+  rep #$20 : .al
+  lda testvar+4
+  clc
+  adc #$0004
+  sta testvar+4
+  bra fnl_sf_loop
+fnl_sf_done:
+  rts
+
+; =========================================================
+; fnl_cmp_subdir:
+;   Case-insensitive compare of name at longptr[0..] against
+;   LAST_GAME_DIR[comp_start..comp_end).
+;   Subdir entry names end with '/' in PSRAM.
+;   Returns carry set = match, carry clear = no match.
+; =========================================================
+fnl_cmp_subdir:
+  php
+  sep #$20 : .as
+  rep #$10 : .xl
+  ldy #$0000
+  ldx testvar             ; X = comp_start
+fnl_cs_loop:
+  cpx testvar+2           ; end of target component?
+  beq fnl_cs_eot
+  ; Read and uppercase entry char
+  lda [longptr], y
+  and #$DF
+  sta mm_tmp
+  ; Read and uppercase target char
+  lda @LAST_GAME_DIR, x
+  and #$DF
+  cmp mm_tmp
+  bne fnl_cs_no
+  inx
+  iny
+  bra fnl_cs_loop
+fnl_cs_eot:
+  ; Target exhausted: entry must have trailing '/' (or null)
+  lda [longptr], y
+  cmp #$2f
+  beq fnl_cs_yes
+  cmp #$00
+  beq fnl_cs_yes
+fnl_cs_no:
+  plp
+  clc
+  rts
+fnl_cs_yes:
+  plp
+  sec
+  rts
+
+; =========================================================
+; fnl_cmp_file:
+;   Case-insensitive compare of name at longptr[0..] against
+;   LAST_GAME_FILE (null-terminated base ROM basename).
+;   Handles hide_extensions: $01 in entry name treated as '.'.
+;   Returns carry set = match, carry clear = no match.
+; =========================================================
+fnl_cmp_file:
+  php
+  sep #$20 : .as
+  rep #$10 : .xl
+  ldy #$0000              ; Y indexes entry string via [longptr]
+  ldx #$0000              ; X indexes LAST_GAME_FILE via long,X
+fnl_cf_loop:
+  ; Read entry char; $01 = hidden extension dot
+  lda [longptr], y
+  cmp #$01
+  bne fnl_cf_not_ext
+  lda #$2e                ; treat $01 as '.'
+fnl_cf_not_ext:
+  sta mm_tmp              ; mm_tmp = RAW entry char (post $01 -> '.')
+  ; Read LAST_GAME_FILE[X] char — long,X ($BF), valid in 65816
+  lda @LAST_GAME_FILE, x  ; A = RAW target char
+  ; End-of-string MUST be detected on the raw bytes, BEFORE case-folding:
+  ; 0x20 (space) & 0xDF == 0x00, so folding first lets a space pose as the
+  ; NUL terminator and truncates the compare at the first space. Almost
+  ; every No-Intro ROM name contains a space, so that would pre-select the
+  ; wrong ROM (the first one sharing the pre-space token).
+  bne fnl_cf_tgt          ; target char present
+  lda mm_tmp              ; target == NUL: full match iff entry is also NUL
+  beq fnl_cf_yes
+  bra fnl_cf_no           ; entry longer than target -> no match
+fnl_cf_tgt:
+  pha                     ; save raw target char
+  lda mm_tmp              ; entry char
+  beq fnl_cf_no_bal       ; entry ended before target -> no match
+  and #$DF                ; case-fold entry (space stays distinct from NUL)
+  sta mm_tmp
+  pla                     ; raw target char
+  and #$DF                ; case-fold target
+  cmp mm_tmp
+  bne fnl_cf_no
+  iny
+  inx
+  bra fnl_cf_loop
+fnl_cf_no_bal:
+  pla                     ; discard saved target, keep the stack balanced
+  bra fnl_cf_no
+fnl_cf_yes:
+  plp
+  sec
+  rts
+fnl_cf_no:
+  plp
+  clc
+  rts

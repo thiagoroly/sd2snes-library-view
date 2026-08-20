@@ -1,0 +1,39 @@
+---
+# Savestate Custom Inputs
+# B Y A X = Buttons
+# u d l r = Dpad
+# s = Select (lowercase)
+# S = Start (uppercase)
+# L R = Shoulder buttons
+
+# CKSUM: SAVE,LOAD
+A109: XR,XL     #dkc1 v1.0 (EU)
+53B7: XR,XL     #dkc1 v1.1 (EU)
+EF80: XR,XL     #dkc1 v1.0 (US)
+D17C: XR,XL     #dkc1 v1.1 (US)
+2BCC: XR,XL     #dkc1 v1.2 (US)
+0C17: XR,XL     #dkc1 v1.0 (JP)
+1202: XR,XL     #dkc2 (US)
+9860: XR,XL     #dkc2 (US)
+35CE: XR,XL     #dkc2 (JP)
+B28C: XR,XL     #dkc3 (US)
+E545: XR,XL     #dkc3 (JP)
+# yoshi's island (US rev 1) - Start pauses the game, so the default combo saves a
+# paused state. Its pre-vblank VRAM DMA queue delays NMI into the auto-joypad read
+# window, where the stub reads a partial (right-shifted) pad and X+A can look like
+# X+L; the handler re-reads $4218 once the window has closed and refuses a save/load
+# whose pad does not match the complete one (ss_pad_confirm in snes/savestate.a65),
+# so a 2-button combo is safe here again.
+# (keep every line in this file under ~250 chars: the yml parser reads 256-byte
+# chunks and a longer line silently swallows the NEXT entry as its value)
+5E32: XR,XL
+F8DF: sYR,sYL   #super metroid (*)
+#A0DA: XR,XL    #smw (US)
+#8C80: XR,XL    #smw (JP)
+33C2: SR,SL     #soe (US)
+E4CC: AR,AL     #super valis IV (US) - was 0C17, which collided with dkc1 v1.0 (JP) and never matched
+5B4C: AR,AL     #super valis (JP)
+4CC2: XR,XL     #mega man x v1.1 (US) - Start opens the pause/weapon menu, so the default combo pauses on every save
+09B7: XR,XL     #mega man x2 (US) - same
+4055: XR,XL     #mega man x3 (US) - same
+F930: XR,XL     #star fox (US rev 2) - Start pauses (and quits training), so the default combo leaked; X only toggles the camera view
