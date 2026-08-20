@@ -48,9 +48,11 @@ extern char current_filename[];
 #define SRAM_SAVE_ADDR               (0xE00000L)
 
 #define SRAM_MENU_ADDR               (0xC00000L)
-#define SRAM_DIR_ADDR                (0xC20000L)
-#define SRAM_DB_ADDR                 (0xC80000L)
-#define SRAM_LIBRARY_GROUPS_ADDR     (0xC80000L) /* Library View temporary group->record map; bank C8 only while menu builds virtual list. */
+#define SRAM_DIR_ADDR                (0xC80000L) /* menu directory POINTER table; one 64KB bank, up to 16K entries */
+#define SRAM_DIR_STRINGS_ADDR        (0xC30000L) /* browser/Library filename+metadata strings; banks C3..C7 */
+#define SRAM_DIR_STRINGS_END         (0xC80000L) /* exclusive upper bound; C8 is the pointer table */
+#define SRAM_DB_ADDR                 SRAM_DIR_STRINGS_END /* legacy name retained as the C3..C7 string-table ceiling */
+#define SRAM_LIBRARY_GROUPS_ADDR     (0xCA0000L) /* transient Library group map; aliases game-info tiles only while rebuilding the list */
 #define SRAM_COVER_ADDR              (0xC90000L) /* bank C9: per-ROM cover preview staging */
 #define SRAM_GAMEINFO_TILES_ADDR     (0xCA0000L) /* bank CA: game-info DirectColor 8bpp tiles (up to ~48KB) */
 #define SRAM_GAMEINFO_TMAP_ADDR      (0xCB0000L) /* bank CB: game-info 16-bit BG tilemap */

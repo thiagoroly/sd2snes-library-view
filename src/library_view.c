@@ -7,11 +7,12 @@
 #include "sort.h"
 
 /* One bank is enough for 16K compact GameDB group ids (4 bytes each), matching
- * the existing browser's hard 16K-entry ceiling. This scratch bank is only used
- * while the menu is building the library; normal game-load code repopulates C8.
+ * the existing browser's hard 16K-entry ceiling. This scratch bank aliases the
+ * game-info tile staging bank and is used only while rebuilding the Library list;
+ * opening Game Info reloads its tiles afterwards.
  */
 #define LIBVIEW_GROUP_SCRATCH_ADDR SRAM_LIBRARY_GROUPS_ADDR
-#define LIBVIEW_GROUP_SCRATCH_END  SRAM_COVER_ADDR
+#define LIBVIEW_GROUP_SCRATCH_END  SRAM_GAMEINFO_TMAP_ADDR
 #define LIBVIEW_MAX_GROUP_ID       ((LIBVIEW_GROUP_SCRATCH_END - LIBVIEW_GROUP_SCRATCH_ADDR) / 4 - 1)
 
 static int read_region(library_index_t *idx,
@@ -236,7 +237,7 @@ static int write_virtual_entry(library_index_t *idx,
    * after the ordinary NUL and is invisible to all legacy menu rendering. */
   /* Hidden key: record_no (4), year (2), players_max (1), genre/developer/chip ranks (2 each).
    * Keeping it in the synthetic row means sorting thousands of entries never seeks library.idx. */
-  if(*file_tbl_off + 6 + fnlen + 1 + 15 >= SRAM_DB_ADDR) return 0;
+  if(*file_tbl_off + 6 + fnlen + 1 + 15 >= SRAM_DIR_STRINGS_END) return 0;
 
   sram_writeblock(blank_size, *file_tbl_off, 6);
   sram_writeblock(title, *file_tbl_off + 6, fnlen + 1);
@@ -264,7 +265,7 @@ uint16_t library_view_build(library_index_t *idx,
                             uint16_t *missing_paths) {
   uint32_t n;
   uint32_t ptr_tbl_off = base_addr;
-  uint32_t file_tbl_off = base_addr + 0x10000;
+  uint32_t file_tbl_off = SRAM_DIR_STRINGS_ADDR;
   uint32_t max_group_id = 0;
   uint16_t visible = 0;
   library_index_record_t rec, cur;
@@ -467,7 +468,7 @@ static int write_virtual_version_entry(library_index_t *idx,
   visible[sizeof(visible) - 1] = 0;
   fnlen = strlen(visible);
 
-  if(*file_tbl_off + 6 + fnlen + 1 + 15 >= SRAM_DB_ADDR) return 0;
+  if(*file_tbl_off + 6 + fnlen + 1 + 15 >= SRAM_DIR_STRINGS_END) return 0;
   sram_writeblock(blank_size, *file_tbl_off, 6);
   sram_writeblock(visible, *file_tbl_off + 6, fnlen + 1);
   {
@@ -541,7 +542,7 @@ uint16_t library_view_build_versions(library_index_t *idx,
   library_index_record_t selected, rec;
   uint32_t n;
   uint32_t ptr_tbl_off = base_addr;
-  uint32_t file_tbl_off = base_addr + 0x10000;
+  uint32_t file_tbl_off = SRAM_DIR_STRINGS_ADDR;
   uint16_t visible = 0;
   library_versions_sort_ctx_t sortctx;
 

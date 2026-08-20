@@ -227,7 +227,7 @@ mhg_restore:
 	sep #$20 : .as
 	lda #$80 : sta @$002115                    ; re-assert after genfonts (it drives ch7)
 	; (b) the .man page staging overwrote PSRAM $C3..$C7 = the browser's file-STRING table
-	;     (scan_dir grows it from $C30000; the $C2 pointer table survives).  Re-scan the
+	;     (scan_dir grows it from $C30000; the $C8 pointer table survives).  Re-scan the
 	;     current directory before anything reads a filename again.
 	jsl @fs_call_readdir
 	; (c) MCU_PARAM back (READDIR just wrote 15 bytes over it), then re-fire the SAME info

@@ -7,10 +7,12 @@ OBJS = $(IPS) $(O65)
 # stopgap measure to create both files as long as they are identical...
 
 OUT = menu.bin m3nu.bin
-# igmenu.bin: the in-game TAB menu shell, linked SEPARATELY from the menu (org bank $C2,
-# loaded by the MCU to PSRAM $C20000 at game-load). NOT part of m3nu.bin.
+# igmenu.bin: the in-game TAB menu shell, linked SEPARATELY at bank $C2.
+# While the menu is running, m3nu.bin uses $C2 for localized strings (C3 is padding/scratch); at game-load
+# the menu is no longer executing and the MCU deliberately replaces that bank with
+# igmenu.bin at $C20000. NOT part of m3nu.bin.
 IGMENU = igmenu.bin
-MENU_SIZE = 131072
+MENU_SIZE = 262144
 
 LOG = $(OBJS:=.log)
 MAP = $(IPS:.ips=.map) $(O65:.o65=.map)
@@ -22,7 +24,7 @@ all: $(OUT) $(IGMENU) $(MAP)
 
 # Generate the const source from the English base + language dicts. One run
 # emits both files: const_lang.a65 (bank $C0: neutral data) and const_lang_str.a65
-# (bank $C1: the localized string pool + dispatch tables) -> m3nu.bin spans 2 banks.
+# (bank $C2: the localized string pool + dispatch tables) -> m3nu.bin uses 3 active banks; the ROM image is padded to 256 KB.
 const_lang.a65 const_lang_str.a65 &: const.a65 utils/build_const.py utils/lang_ptbr.py utils/lang_es.py utils/lang_de.py utils/lang_fr.py utils/lang_it.py
 	python3 utils/build_const.py const.a65 utils/lang_ptbr.py utils/lang_es.py utils/lang_de.py utils/lang_fr.py utils/lang_it.py -o const_lang.a65
 

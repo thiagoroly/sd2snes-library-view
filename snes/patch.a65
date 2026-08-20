@@ -985,7 +985,7 @@ patch_contextmenu_show:
 ;     POINTER (`lda !20,x`) and menu_print_entries keeps using X right after the
 ;     call, so clobbering it walks the draw loop off into garbage -- a half-drawn
 ;     context menu and a hang, which is exactly what an earlier `tax` here did.
-;   * DB is the menudata bank ($C0) during the draw, so a WRAM var read as
+;   * DB is the menudata bank ($C1) during the draw, so a WRAM var read as
 ;     absolute lands in ROM.  Hence `@`.
 ; The flags byte is pre-latched by patchsel_contextmenu, which also means row 0
 ; ("[No patch]", no flags byte) can never reach here.

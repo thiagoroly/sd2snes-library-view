@@ -290,9 +290,13 @@ library_meta_draw:
   lda #^space64
   sta @print_bank
   ldx #!space64
-  stx @print_src
-  stz @print_pal
-  stz @print_x
+  rep #$20 : .al
+  txa
+  sta @print_src
+  sep #$20 : .as
+  lda #$00
+  sta @print_pal
+  sta @print_x
   lda #$40
   sta @print_count
   lda #$1b
@@ -323,9 +327,13 @@ library_meta_clear:
   lda #^space64
   sta @print_bank
   ldx #!space64
-  stx @print_src
-  stz @print_pal
-  stz @print_x
+  rep #$20 : .al
+  txa
+  sta @print_src
+  sep #$20 : .as
+  lda #$00
+  sta @print_pal
+  sta @print_x
   lda #$40
   sta @print_count
   lda #$1b
@@ -2392,12 +2400,14 @@ filesel_statusbar
   rep #$20 : .al
   lda #!text_statusbar_versions
   bra +++
-++ lda #^text_statusbar_library
+++ sep #$20 : .as
+  lda #^text_statusbar_library
   sta @print_bank
   rep #$20 : .al
   lda #!text_statusbar_library
   bra +++
-+ lda #^text_statusbar_keys
++ sep #$20 : .as
+  lda #^text_statusbar_keys
   sta @print_bank
   rep #$20 : .al
   lda #!text_statusbar_keys
@@ -3864,7 +3874,8 @@ select_library_view:
   sta @FILESEL_CWD+6
   lda #$59
   sta @FILESEL_CWD+7
-  stz @FILESEL_CWD+8
+  lda #$00
+  sta @FILESEL_CWD+8
   jsr cover_sync_before_cmd
   jsr cover_menu_off
   jsr filesel_request_filelist
@@ -3953,7 +3964,8 @@ library_versions_set_marker:
   lda #$4f : sta @FILESEL_CWD+6   ; O
   lda #$4e : sta @FILESEL_CWD+7   ; N
   lda #$53 : sta @FILESEL_CWD+8   ; S
-  stz @FILESEL_CWD+9
+  lda #$00
+  sta @FILESEL_CWD+9
   rts
 
 library_versions_request:
@@ -4057,7 +4069,8 @@ library_versions_leave:
   lda #$41 : sta @FILESEL_CWD+5
   lda #$52 : sta @FILESEL_CWD+6
   lda #$59 : sta @FILESEL_CWD+7
-  stz @FILESEL_CWD+8
+  lda #$00
+  sta @FILESEL_CWD+8
   jsr library_refresh
   rts
 
@@ -4089,7 +4102,8 @@ library_leave:
   sta @LIBRARY_SEARCH
   lda #$2f
   sta @FILESEL_CWD
-  stz @FILESEL_CWD+1
+  lda #$00
+  sta @FILESEL_CWD+1
   rep #$20 : .al
   lda #!dirlog
   sta dirlog_idx
@@ -4167,7 +4181,7 @@ filesel_request_filelist_wait_mcu:
   jsr pop_window
 ; dirend_addr = (entry count reported by the firmware) * 4.  The firmware wrote
 ; the count into MCU_PARAM right after scan_dir; reading it back from the snescmd
-; region is reliable.  The old approach scanned the SDRAM directory table at $C2
+; region is reliable.  The old approach scanned the SDRAM directory table at $C8
 ; (SRAM_DIR_ADDR) from the SNES side here, but right after the firmware's write that read can come
 ; back stale/partial (measured: dirend=$0018 for a 39-entry dir) -> a too-short
 ; dirend_addr that breaks R / page navigation.  DBR is $00 here so @MCU_PARAM and
@@ -4316,7 +4330,7 @@ fnl_enter_subdir:
   lda #$0000
   sta testvar+4           ; current entry byte offset = 0
 fnl_es_loop:
-  ; Point longptr at current entry in the directory pointer table (^ROOT_DIR = $C2)
+  ; Point longptr at current entry in the directory pointer table (^ROOT_DIR = $C8)
   lda testvar+4
   sta longptr
   sep #$20 : .as
@@ -4365,15 +4379,15 @@ fnl_es_loop:
   sta [dirlog_idx], y     ; dirstart_addr = 0
   iny
   iny
-  lda #$00C2
-  sta [dirlog_idx], y     ; dirstart_bank lo = $C2 (=^ROOT_DIR; hi byte overwritten next)
+  lda #$00C8
+  sta [dirlog_idx], y     ; dirstart_bank lo = $C8 (=^ROOT_DIR; hi byte overwritten next)
   iny
   lda testvar+4           ; dirptr_addr = entry offset (screen starts here on B)
   sta [dirlog_idx], y
   iny
   iny
-  lda #$00C2
-  sta [dirlog_idx], y     ; dirptr_bank lo = $C2 (=^ROOT_DIR)
+  lda #$00C8
+  sta [dirlog_idx], y     ; dirptr_bank lo = $C8 (=^ROOT_DIR)
   iny
   lda #$0000
   sta [dirlog_idx], y     ; filesel_sel = 0

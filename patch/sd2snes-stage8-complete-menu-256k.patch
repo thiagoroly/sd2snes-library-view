@@ -1,0 +1,422 @@
+diff --git a/snes/Makefile b/snes/Makefile
+index 3341461..39b68c2 100644
+--- a/snes/Makefile
++++ b/snes/Makefile
+@@ -7,10 +7,12 @@ OBJS = $(IPS) $(O65)
+ # stopgap measure to create both files as long as they are identical...
+ 
+ OUT = menu.bin m3nu.bin
+-# igmenu.bin: the in-game TAB menu shell, linked SEPARATELY from the menu (org bank $C2,
+-# loaded by the MCU to PSRAM $C20000 at game-load). NOT part of m3nu.bin.
++# igmenu.bin: the in-game TAB menu shell, linked SEPARATELY at bank $C2.
++# While the menu is running, m3nu.bin uses $C2 for localized strings (C3 is padding/scratch); at game-load
++# the menu is no longer executing and the MCU deliberately replaces that bank with
++# igmenu.bin at $C20000. NOT part of m3nu.bin.
+ IGMENU = igmenu.bin
+-MENU_SIZE = 131072
++MENU_SIZE = 262144
+ 
+ LOG = $(OBJS:=.log)
+ MAP = $(IPS:.ips=.map) $(O65:.o65=.map)
+@@ -22,7 +24,7 @@ all: $(OUT) $(IGMENU) $(MAP)
+ 
+ # Generate the const source from the English base + language dicts. One run
+ # emits both files: const_lang.a65 (bank $C0: neutral data) and const_lang_str.a65
+-# (bank $C1: the localized string pool + dispatch tables) -> m3nu.bin spans 2 banks.
++# (bank $C2: the localized string pool + dispatch tables) -> m3nu.bin uses 3 active banks; the ROM image is padded to 256 KB.
+ const_lang.a65 const_lang_str.a65 &: const.a65 utils/build_const.py utils/lang_ptbr.py utils/lang_es.py utils/lang_de.py utils/lang_fr.py utils/lang_it.py
+ 	python3 utils/build_const.py const.a65 utils/lang_ptbr.py utils/lang_es.py utils/lang_de.py utils/lang_fr.py utils/lang_it.py -o const_lang.a65
+ 
+diff --git a/snes/const_lang_str.a65 b/snes/const_lang_str.a65
+index a3ebcb5..46466aa 100644
+--- a/snes/const_lang_str.a65
++++ b/snes/const_lang_str.a65
+@@ -1,4 +1,4 @@
+-.link page $c1
++.link page $c2
+ 
+ ; ==== interned language string pool (deduplicated) ====
+ strpool_0 .byt "Please set the time", 0
+diff --git a/snes/filesel.a65 b/snes/filesel.a65
+index 8507623..fe863b1 100644
+--- a/snes/filesel.a65
++++ b/snes/filesel.a65
+@@ -4181,7 +4181,7 @@ filesel_request_filelist_wait_mcu:
+   jsr pop_window
+ ; dirend_addr = (entry count reported by the firmware) * 4.  The firmware wrote
+ ; the count into MCU_PARAM right after scan_dir; reading it back from the snescmd
+-; region is reliable.  The old approach scanned the SDRAM directory table at $C2
++; region is reliable.  The old approach scanned the SDRAM directory table at $C8
+ ; (SRAM_DIR_ADDR) from the SNES side here, but right after the firmware's write that read can come
+ ; back stale/partial (measured: dirend=$0018 for a 39-entry dir) -> a too-short
+ ; dirend_addr that breaks R / page navigation.  DBR is $00 here so @MCU_PARAM and
+@@ -4330,7 +4330,7 @@ fnl_enter_subdir:
+   lda #$0000
+   sta testvar+4           ; current entry byte offset = 0
+ fnl_es_loop:
+-  ; Point longptr at current entry in the directory pointer table (^ROOT_DIR = $C2)
++  ; Point longptr at current entry in the directory pointer table (^ROOT_DIR = $C8)
+   lda testvar+4
+   sta longptr
+   sep #$20 : .as
+@@ -4379,15 +4379,15 @@ fnl_es_loop:
+   sta [dirlog_idx], y     ; dirstart_addr = 0
+   iny
+   iny
+-  lda #$00C2
+-  sta [dirlog_idx], y     ; dirstart_bank lo = $C2 (=^ROOT_DIR; hi byte overwritten next)
++  lda #$00C8
++  sta [dirlog_idx], y     ; dirstart_bank lo = $C8 (=^ROOT_DIR; hi byte overwritten next)
+   iny
+   lda testvar+4           ; dirptr_addr = entry offset (screen starts here on B)
+   sta [dirlog_idx], y
+   iny
+   iny
+-  lda #$00C2
+-  sta [dirlog_idx], y     ; dirptr_bank lo = $C2 (=^ROOT_DIR)
++  lda #$00C8
++  sta [dirlog_idx], y     ; dirptr_bank lo = $C8 (=^ROOT_DIR)
+   iny
+   lda #$0000
+   sta [dirlog_idx], y     ; filesel_sel = 0
+diff --git a/snes/header.a65 b/snes/header.a65
+index 53a3312..541b6df 100644
+--- a/snes/header.a65
++++ b/snes/header.a65
+@@ -88,7 +88,7 @@ NMI_8bit:
+ 
+ *= $C0FFD5  .byt $31 ; rom map + speed (HiROM FastROM)
+ *= $C0FFD6  .byt $55 ; rom type   SRTC
+-*= $C0FFD7  .byt $07 ; rom size   128 kByte
++*= $C0FFD7  .byt $08 ; rom size   256 kByte (C0-C2 payload; C3 is padding/scratch at runtime)
+ *= $C0FFD8  .byt $03 ; sram size  8 kBit
+ ;*= $C0FFD9  .byt $09 ; rom region 9 = Germany
+ *= $C0FFD9  .byt $01 ; rom region 1 = USA
+diff --git a/snes/manhost.a65 b/snes/manhost.a65
+index ce9cd75..827b09c 100644
+--- a/snes/manhost.a65
++++ b/snes/manhost.a65
+@@ -227,7 +227,7 @@ mhg_restore:
+ 	sep #$20 : .as
+ 	lda #$80 : sta @$002115                    ; re-assert after genfonts (it drives ch7)
+ 	; (b) the .man page staging overwrote PSRAM $C3..$C7 = the browser's file-STRING table
+-	;     (scan_dir grows it from $C30000; the $C2 pointer table survives).  Re-scan the
++	;     (scan_dir grows it from $C30000; the $C8 pointer table survives).  Re-scan the
+ 	;     current directory before anything reads a filename again.
+ 	jsl @fs_call_readdir
+ 	; (c) MCU_PARAM back (READDIR just wrote 15 bytes over it), then re-fire the SAME info
+diff --git a/snes/memmap.i65 b/snes/memmap.i65
+index 468ba0c..ffc2d15 100644
+--- a/snes/memmap.i65
++++ b/snes/memmap.i65
+@@ -175,7 +175,7 @@
+ #define WRAM_WAIT_MCU               $7EF200
+ #define WRAM_LOAD_ULTRA16_CFG       $7EF210
+ 
+-#define ROOT_DIR                    $C20000
++#define ROOT_DIR                    $C80000
+ 
+ /* $FF0C00-$FF0C07: savestate diagnostics, all zeroed by ss_init every game load.
+    $FF0C00-01 = SS_DIAG_REJECT (word: reject counter + resume-watchdog breadcrumb),
+@@ -275,7 +275,7 @@
+ #define IGMENU_ABI_VERSION          $03     /* igmenu.bin ABI version. Checked by BOTH the MCU (igmenu_stage: magic+version+crc) AND the overlay ($C20004 vs this). Bump on ANY layout/ABI change so a mismatched bin degrades to the fail-safe. v3 requires the theme block the overlay stages at IGM_THM_* before dispatching the shell. Lockstep with IGMENU_ABI_VERSION in src/memory.h. */
+ #define IGM_POS_MAGIC               $5A34   /* in-game menu session-persist magic (bumped on any change to what active_tab indexes / the persisted layout). Written by igmenu_main to IGM_POS_MAGIC_ADDR; tested by BOTH the shell (manual position + tab) and the $C0 overlay init (cheat-list top/selrow keep). MCU clears the ADDR on every game load. */
+ #define IGM_POS_MAGIC_ADDR          $F4819E /* = man_pos_magic (igmenu.a65) = IGMENU_PERSIST_MAGIC_ADDR (src/memory.h). Lockstep. */
+-#define IGMENU_ENTRY                $C20008 /* igmenu.bin entry (jml igmenu_main); the $C0 hook does jsl here after the gate+version guard. Header: $C20000 "IGMN" magic, $C20004 version, $C20006 crc16(body), $C20008 jml. Loaded to PSRAM SRAM_DIR_ADDR ($C20000, menu dir buffer, dormant in-game) -- reachable in-game only under IS_PATCH (snescmd_unlock). */
++#define IGMENU_ENTRY                $C20008 /* igmenu.bin entry (jml igmenu_main); the $C0 hook does jsl here after the gate+version guard. Header: $C20000 "IGMN" magic, $C20004 version, $C20006 crc16(body), $C20008 jml. Loaded separately to PSRAM $C20000 at game-load (the menu directory pointer table now lives at $C80000) -- reachable in-game only under IS_PATCH (snescmd_unlock). */
+ /* ---- in-game TAB menu theme hand-off (staged block in PSRAM $F4) ----
+    igmenu.bin is a SEPARATE link and sees none of the m3nu symbols, but the cheat
+    overlay object ($C1, part of the m3nu link) does -- and in-game those symbols
+diff --git a/snes/menudata.a65 b/snes/menudata.a65
+index 7162b6d..fd53db0 100644
+--- a/snes/menudata.a65
++++ b/snes/menudata.a65
+@@ -50,6 +50,11 @@
+ 
+ #include "memmap.i65"
+ 
++; Keep the large menu-entry tables out of the crowded executable bank $C0.
++; This file contains pointer/data records only; every target is already stored as
++; a 24-bit pointer, so relocating the object to $C1 is bank-safe.
++.link page $c1
++
+ menu_enttab_mm:
+ ; HEADER
+  .byt  1              ; listsel_step=1
+diff --git a/snes/patch.a65 b/snes/patch.a65
+index 8ea81c5..a1aae8d 100644
+--- a/snes/patch.a65
++++ b/snes/patch.a65
+@@ -985,7 +985,7 @@ patch_contextmenu_show:
+ ;     POINTER (`lda !20,x`) and menu_print_entries keeps using X right after the
+ ;     call, so clobbering it walks the draw loop off into garbage -- a half-drawn
+ ;     context menu and a hang, which is exactly what an earlier `tax` here did.
+-;   * DB is the menudata bank ($C0) during the draw, so a WRAM var read as
++;   * DB is the menudata bank ($C1) during the draw, so a WRAM var read as
+ ;     absolute lands in ROM.  Hence `@`.
+ ; The flags byte is pre-latched by patchsel_contextmenu, which also means row 0
+ ; ("[No patch]", no flags byte) can never reach here.
+diff --git a/snes/utils/__pycache__/lang_de.cpython-313.pyc b/snes/utils/__pycache__/lang_de.cpython-313.pyc
+index 389dabc95d154780b1743e3596f7cfb79c79f29b..af97b4be7981066b9a482197c965c677b844a86c 100644
+GIT binary patch
+delta 54
+zcmbP#l5xjLM()qNyj%=GaOGj^M(#;|QhNHic_sQOi6x2p#U+X9sTRrkxdl0?C8_$G
+J=lL;;0RRro6D$A#
+
+delta 29
+jcmdmSl5ze?M()qNyj%=G5VXBzBljdfM$ygN{TRgnlMx9V
+
+diff --git a/snes/utils/__pycache__/lang_es.cpython-313.pyc b/snes/utils/__pycache__/lang_es.cpython-313.pyc
+index de9f54d1ab2d96dafbec07ee3659ce09cf3f147c..6d39141089ca446cd1882522487c5f95cd1e51a6 100644
+GIT binary patch
+delta 54
+zcmZp_%ede!Bll-sUM>b8xbm=dBX?xDl%9TWUWtB6Vo9QYaY<r&szq{sZb43JNvi(l
+I)Nmzn00t5g<^TWy
+
+delta 29
+jcmZ2*m$CgWBll-sUM>b82-@DVkvlS+QFL=%xRN*kkIo3z
+
+diff --git a/snes/utils/__pycache__/lang_fr.cpython-313.pyc b/snes/utils/__pycache__/lang_fr.cpython-313.pyc
+index ce71d22c541b2707215c67851cd21e5181ca7457..2d1e3037f2feb07ab903e8dc634822171c06c909 100644
+GIT binary patch
+delta 54
+zcmex#i?RDQBll-sUM>b8xcablBe!w5l%9TWUWtB6Vo9QYaY<r&szq{sZb43JNvi&4
+I`*34101_4w`~Uy|
+
+delta 29
+jcmeCa&G_jSBll-sUM>b82-@DVk=r<&QFL=exUm=jmHP<m
+
+diff --git a/snes/utils/__pycache__/lang_it.cpython-313.pyc b/snes/utils/__pycache__/lang_it.cpython-313.pyc
+index bbff9de09b0a31dcd00796b01d4dceba9381b55d..0846384407771a06450b552b5c6e2306352b30d6 100644
+GIT binary patch
+delta 54
+zcmdmVnep^xM()qNyj%=GaP?v9M(*BVDLwt%yb}GC#F9k);*!MlREy;N+=86cl2rZ8
+IGlM0?02=EPe*gdg
+
+delta 29
+jcmX?onQ_x)M()qNyj%=G5VXBzBX@5wqv+;M!IEMCnO+HQ
+
+diff --git a/snes/utils/__pycache__/lang_ptbr.cpython-313.pyc b/snes/utils/__pycache__/lang_ptbr.cpython-313.pyc
+index edd30b5f7e59e837b77f8a307fc7cc0af95071cd..04f6017c8a4275724030986f0248ae9659713984 100644
+GIT binary patch
+delta 54
+zcmeCW#<=(zBll-sUM>b8xbm=dBlo>vDFgl7yb}GC#F9k);*!MlREy;N+=86cl2rZ8
+IuYwiC0T<*G-~a#s
+
+delta 29
+jcmZ2{jj`(*Bll-sUM>b82-@DVk^5dSqxfd#5Cw4nk)R0C
+
+diff --git a/snes/utils/build_const.py b/snes/utils/build_const.py
+index edb8909..440db1e 100644
+--- a/snes/utils/build_const.py
++++ b/snes/utils/build_const.py
+@@ -347,11 +347,11 @@ def main():
+         for label, args in plaindefs:
+             out.append(f"{label} .byt {args}")
+ 
+-    # The interned pool + dispatch tables live in a SEPARATE bank ($C1) so the
++    # The interned pool + dispatch tables live in a SEPARATE bank ($C2) so the
+     # menu can grow past one 64K bank. resolve_str reads every pooled string with
+     # bank ^strtab_lo, and menudata reaches each dispatch table via ^label, so the
+-    # bank split is transparent to the menu. Output -> <out>_str.a65, linked at $C1.
+-    strout = [".link page $c1", "",
++    # bank split is transparent to the menu. Output -> <out>_str.a65, linked at $C2.
++    strout = [".link page $c2", "",
+               "; ==== interned language string pool (deduplicated) ===="]
+     for args in pool_order:
+         strout.append(f"{pool[args]} .byt {args}")
+@@ -387,7 +387,7 @@ def main():
+     str_path = out_path.with_name(out_path.stem + "_str" + out_path.suffix)
+     str_path.write_text("\n".join(strout) + "\n")
+     print(f"generated {out_path} + {str_path}: {len(order)} localized labels "
+-          f"({len(pool_order)} pooled strings in bank $C1), {nlang} language column(s)")
++          f"({len(pool_order)} pooled strings in bank $C2), {nlang} language column(s)")
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/src/filetypes.c b/src/filetypes.c
+index 907ade9..72b3336 100644
+--- a/src/filetypes.c
++++ b/src/filetypes.c
+@@ -60,7 +60,7 @@ uint16_t scan_dir(const uint8_t *path, const uint32_t base_addr, const SNES_FTYP
+   FILINFO fno;
+   TCHAR *fn;
+   uint32_t ptr_tbl_off = base_addr;
+-  uint32_t file_tbl_off = base_addr + 0x10000;
++  uint32_t file_tbl_off = SRAM_DIR_STRINGS_ADDR;
+   char buf[7];
+   size_t fnlen;
+ 
+@@ -112,13 +112,11 @@ printf("start\n");
+               fn[fnlen+1] = 0;
+               fnlen++;
+             }
+-            /* The file-string table grows from base_addr+0x10000 ($C30000) up
+-               toward SRAM_DB_ADDR ($C80000). That region shrank to banks $C3..$C7
+-               when SRAM_DIR_ADDR moved $C1->$C2 (the 128K menu now owns bank $C1).
+-               Stop before the next entry would spill into the cheat-DB staging at
+-               $C8 and corrupt it. goto, not break: break would only exit the
++            /* The file-string table is deliberately decoupled from the directory pointer
++               table: pointers live in $C8, while strings keep using $C3..$C7.
++               Stop before the next entry would spill into the $C8 pointer bank. goto, not break: break would only exit the
+                switch, not this scan loop. */
+-            if(file_tbl_off + fnlen + 7 >= SRAM_DB_ADDR) goto dir_full;
++            if(file_tbl_off + fnlen + 7 >= SRAM_DIR_STRINGS_END) goto dir_full;
+             /* write file size string */
+             sram_writeblock(buf, file_tbl_off, 6);
+             /* write file name string (leaf) */
+diff --git a/src/igmenu.c b/src/igmenu.c
+index 914d093..af92775 100644
+--- a/src/igmenu.c
++++ b/src/igmenu.c
+@@ -28,7 +28,7 @@ void igmenu_stage(void) {
+ 
+   /* Invalidate the header + gate FIRST: a missing/short/corrupt bin must leave no
+      stale magic behind (the $C0 hook then falls through to the single-tab fail-safe). */
+-  sram_memset(SRAM_DIR_ADDR, 8, 0);          /* $C20000..$C20007 */
++  sram_memset(IGMENU_LOAD_ADDR, 8, 0);      /* $C20000..$C20007 */
+   sram_writebyte(0, SRAM_IGMENU_GATE_ADDR);
+ 
+   file_open((const uint8_t *)IGMENU_FILENAME, FA_READ);
+@@ -45,7 +45,7 @@ void igmenu_stage(void) {
+       hdr_crc = (uint16_t)buf[6] | ((uint16_t)buf[7] << 8);
+       got_header = 1;
+     }
+-    sram_writeblock(buf, SRAM_DIR_ADDR + off, n);
++    sram_writeblock(buf, IGMENU_LOAD_ADDR + off, n);
+     for (uint16_t i = 0; i < n; i++) {
+       if (off + i >= 8) crc = crc16_update(crc, buf[i]);
+     }
+@@ -69,7 +69,7 @@ void igmenu_stage(void) {
+   } else {
+     /* Wipe the streamed header so BOTH the gate (0) and the overlay's own version
+        re-check ($C20004) fail -> guaranteed fall-through to the fail-safe. */
+-    sram_memset(SRAM_DIR_ADDR, 8, 0);
++    sram_memset(IGMENU_LOAD_ADDR, 8, 0);
+     printf("igmenu.bin rejected (hdr=%d ver=%d crc=%04x/%04x)\n",
+            got_header, ver, crc, hdr_crc);
+   }
+diff --git a/src/igmenu.h b/src/igmenu.h
+index 4dbe640..ccb7bcb 100644
+--- a/src/igmenu.h
++++ b/src/igmenu.h
+@@ -2,8 +2,8 @@
+ 
+    The in-game overlay tab shell (tab bar + tabs 2..5) lives in a SEPARATE SNES-side
+    binary, snes/igmenu.a65 -> igmenu.bin, org'd for PSRAM bank $C2 and loaded here at
+-   every game-load into SRAM_DIR_ADDR (0xC20000, the menu's directory buffer -- dormant
+-   during a game). The $C0 cheat overlay dispatches into it (jsl $C20008) only after
++   every game-load into its dedicated PSRAM bank at 0xC20000. The normal menu
++   directory pointer table lives elsewhere ($C8), so the two lifetimes no longer alias. The $C0 cheat overlay dispatches into it (jsl $C20008) only after
+    BOTH the IGMENU_GATE flag (armed here) and the bin's ABI version word validate;
+    any failure falls through to the proven single-tab cheat overlay. igmenu_stage() is
+    100% bounded and NEVER aborts the game-load (a bad/absent bin just leaves the gate 0).
+@@ -16,6 +16,7 @@
+ #define IGMENU_H
+ 
+ #define IGMENU_FILENAME   "/sd2snes/igmenu.bin"
++#define IGMENU_LOAD_ADDR  (0xC20000L)
+ #define IGMENU_MAX_BYTES  (0x10000L)   /* one PSRAM bank; a larger file is rejected */
+ 
+ /* Stage + validate igmenu.bin into PSRAM $C20000 and arm SRAM_IGMENU_GATE_ADDR on
+diff --git a/src/library_view.c b/src/library_view.c
+index 6729996..9e12c37 100644
+--- a/src/library_view.c
++++ b/src/library_view.c
+@@ -7,11 +7,12 @@
+ #include "sort.h"
+ 
+ /* One bank is enough for 16K compact GameDB group ids (4 bytes each), matching
+- * the existing browser's hard 16K-entry ceiling. This scratch bank is only used
+- * while the menu is building the library; normal game-load code repopulates C8.
++ * the existing browser's hard 16K-entry ceiling. This scratch bank aliases the
++ * game-info tile staging bank and is used only while rebuilding the Library list;
++ * opening Game Info reloads its tiles afterwards.
+  */
+ #define LIBVIEW_GROUP_SCRATCH_ADDR SRAM_LIBRARY_GROUPS_ADDR
+-#define LIBVIEW_GROUP_SCRATCH_END  SRAM_COVER_ADDR
++#define LIBVIEW_GROUP_SCRATCH_END  SRAM_GAMEINFO_TMAP_ADDR
+ #define LIBVIEW_MAX_GROUP_ID       ((LIBVIEW_GROUP_SCRATCH_END - LIBVIEW_GROUP_SCRATCH_ADDR) / 4 - 1)
+ 
+ static int read_region(library_index_t *idx,
+@@ -236,7 +237,7 @@ static int write_virtual_entry(library_index_t *idx,
+    * after the ordinary NUL and is invisible to all legacy menu rendering. */
+   /* Hidden key: record_no (4), year (2), players_max (1), genre/developer/chip ranks (2 each).
+    * Keeping it in the synthetic row means sorting thousands of entries never seeks library.idx. */
+-  if(*file_tbl_off + 6 + fnlen + 1 + 15 >= SRAM_DB_ADDR) return 0;
++  if(*file_tbl_off + 6 + fnlen + 1 + 15 >= SRAM_DIR_STRINGS_END) return 0;
+ 
+   sram_writeblock(blank_size, *file_tbl_off, 6);
+   sram_writeblock(title, *file_tbl_off + 6, fnlen + 1);
+@@ -264,7 +265,7 @@ uint16_t library_view_build(library_index_t *idx,
+                             uint16_t *missing_paths) {
+   uint32_t n;
+   uint32_t ptr_tbl_off = base_addr;
+-  uint32_t file_tbl_off = base_addr + 0x10000;
++  uint32_t file_tbl_off = SRAM_DIR_STRINGS_ADDR;
+   uint32_t max_group_id = 0;
+   uint16_t visible = 0;
+   library_index_record_t rec, cur;
+@@ -467,7 +468,7 @@ static int write_virtual_version_entry(library_index_t *idx,
+   visible[sizeof(visible) - 1] = 0;
+   fnlen = strlen(visible);
+ 
+-  if(*file_tbl_off + 6 + fnlen + 1 + 15 >= SRAM_DB_ADDR) return 0;
++  if(*file_tbl_off + 6 + fnlen + 1 + 15 >= SRAM_DIR_STRINGS_END) return 0;
+   sram_writeblock(blank_size, *file_tbl_off, 6);
+   sram_writeblock(visible, *file_tbl_off + 6, fnlen + 1);
+   {
+@@ -541,7 +542,7 @@ uint16_t library_view_build_versions(library_index_t *idx,
+   library_index_record_t selected, rec;
+   uint32_t n;
+   uint32_t ptr_tbl_off = base_addr;
+-  uint32_t file_tbl_off = base_addr + 0x10000;
++  uint32_t file_tbl_off = SRAM_DIR_STRINGS_ADDR;
+   uint16_t visible = 0;
+   library_versions_sort_ctx_t sortctx;
+ 
+diff --git a/src/main.c b/src/main.c
+index a8b3ed1..68af78f 100644
+--- a/src/main.c
++++ b/src/main.c
+@@ -444,7 +444,7 @@ uart_putc('\n');
+   /* Hand the authoritative entry count back to the menu through the snescmd
+      param region (BRAM-backed, reliable to read from the SNES immediately).
+      The menu sets dirend_addr = n*4 from this instead of scanning the SDRAM dir
+-     table at $C2 (SRAM_DIR_ADDR) itself, which can read a stale/partial buffer in the short
++     table at $C8 (SRAM_DIR_ADDR) itself, which can read a stale/partial buffer in the short
+      window right after this write -> bogus short dirend -> broken pagination. */
+   snescmd_writeshort(n, SNESCMD_MCU_PARAM);
+ }
+diff --git a/src/memory.h b/src/memory.h
+index 95ebcca..04cf8d6 100644
+--- a/src/memory.h
++++ b/src/memory.h
+@@ -48,9 +48,11 @@ extern char current_filename[];
+ #define SRAM_SAVE_ADDR               (0xE00000L)
+ 
+ #define SRAM_MENU_ADDR               (0xC00000L)
+-#define SRAM_DIR_ADDR                (0xC20000L)
+-#define SRAM_DB_ADDR                 (0xC80000L)
+-#define SRAM_LIBRARY_GROUPS_ADDR     (0xC80000L) /* Library View temporary group->record map; bank C8 only while menu builds virtual list. */
++#define SRAM_DIR_ADDR                (0xC80000L) /* menu directory POINTER table; one 64KB bank, up to 16K entries */
++#define SRAM_DIR_STRINGS_ADDR        (0xC30000L) /* browser/Library filename+metadata strings; banks C3..C7 */
++#define SRAM_DIR_STRINGS_END         (0xC80000L) /* exclusive upper bound; C8 is the pointer table */
++#define SRAM_DB_ADDR                 SRAM_DIR_STRINGS_END /* legacy name retained as the C3..C7 string-table ceiling */
++#define SRAM_LIBRARY_GROUPS_ADDR     (0xCA0000L) /* transient Library group map; aliases game-info tiles only while rebuilding the list */
+ #define SRAM_COVER_ADDR              (0xC90000L) /* bank C9: per-ROM cover preview staging */
+ #define SRAM_GAMEINFO_TILES_ADDR     (0xCA0000L) /* bank CA: game-info DirectColor 8bpp tiles (up to ~48KB) */
+ #define SRAM_GAMEINFO_TMAP_ADDR      (0xCB0000L) /* bank CB: game-info 16-bit BG tilemap */
+diff --git a/src/theme.c b/src/theme.c
+index 31c6faa..b0589f6 100644
+--- a/src/theme.c
++++ b/src/theme.c
+@@ -53,7 +53,7 @@ static const char GFXPTR_MAGIC[8] = { '_','G','F','X','P','T','R','_' };
+ #define THEME_FONT_LEN          0x1000u   /* 256 tiles x 16 B == snes/font.a65
+                                              asset size == bytes genfonts DMAs.
+                                              Kept in sync by pack_theme.py. */
+-#define THEME_MENU_SIZE         0x20000u  /* snes/Makefile MENU_SIZE (128 KB) */
++#define THEME_MENU_SIZE         0x40000u  /* snes/Makefile MENU_SIZE (256 KB image; active payload C0-C2) */
+ 
+ /* Window of the loaded menu image scanned for the _GFXPTR_ magic. The table's
+  * offset shifts with the menu layout: ~0x2EB1 in the old 128px-logo build, but

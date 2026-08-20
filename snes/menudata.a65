@@ -50,6 +50,11 @@
 
 #include "memmap.i65"
 
+; Keep the large menu-entry tables out of the crowded executable bank $C0.
+; This file contains pointer/data records only; every target is already stored as
+; a 24-bit pointer, so relocating the object to $C1 is bank-safe.
+.link page $c1
+
 menu_enttab_mm:
 ; HEADER
  .byt  1              ; listsel_step=1

@@ -175,7 +175,7 @@
 #define WRAM_WAIT_MCU               $7EF200
 #define WRAM_LOAD_ULTRA16_CFG       $7EF210
 
-#define ROOT_DIR                    $C20000
+#define ROOT_DIR                    $C80000
 
 /* $FF0C00-$FF0C07: savestate diagnostics, all zeroed by ss_init every game load.
    $FF0C00-01 = SS_DIAG_REJECT (word: reject counter + resume-watchdog breadcrumb),
@@ -275,7 +275,7 @@
 #define IGMENU_ABI_VERSION          $03     /* igmenu.bin ABI version. Checked by BOTH the MCU (igmenu_stage: magic+version+crc) AND the overlay ($C20004 vs this). Bump on ANY layout/ABI change so a mismatched bin degrades to the fail-safe. v3 requires the theme block the overlay stages at IGM_THM_* before dispatching the shell. Lockstep with IGMENU_ABI_VERSION in src/memory.h. */
 #define IGM_POS_MAGIC               $5A34   /* in-game menu session-persist magic (bumped on any change to what active_tab indexes / the persisted layout). Written by igmenu_main to IGM_POS_MAGIC_ADDR; tested by BOTH the shell (manual position + tab) and the $C0 overlay init (cheat-list top/selrow keep). MCU clears the ADDR on every game load. */
 #define IGM_POS_MAGIC_ADDR          $F4819E /* = man_pos_magic (igmenu.a65) = IGMENU_PERSIST_MAGIC_ADDR (src/memory.h). Lockstep. */
-#define IGMENU_ENTRY                $C20008 /* igmenu.bin entry (jml igmenu_main); the $C0 hook does jsl here after the gate+version guard. Header: $C20000 "IGMN" magic, $C20004 version, $C20006 crc16(body), $C20008 jml. Loaded to PSRAM SRAM_DIR_ADDR ($C20000, menu dir buffer, dormant in-game) -- reachable in-game only under IS_PATCH (snescmd_unlock). */
+#define IGMENU_ENTRY                $C20008 /* igmenu.bin entry (jml igmenu_main); the $C0 hook does jsl here after the gate+version guard. Header: $C20000 "IGMN" magic, $C20004 version, $C20006 crc16(body), $C20008 jml. Loaded separately to PSRAM $C20000 at game-load (the menu directory pointer table now lives at $C80000) -- reachable in-game only under IS_PATCH (snescmd_unlock). */
 /* ---- in-game TAB menu theme hand-off (staged block in PSRAM $F4) ----
    igmenu.bin is a SEPARATE link and sees none of the m3nu symbols, but the cheat
    overlay object ($C1, part of the m3nu link) does -- and in-game those symbols

@@ -347,11 +347,11 @@ def main():
         for label, args in plaindefs:
             out.append(f"{label} .byt {args}")
 
-    # The interned pool + dispatch tables live in a SEPARATE bank ($C1) so the
+    # The interned pool + dispatch tables live in a SEPARATE bank ($C2) so the
     # menu can grow past one 64K bank. resolve_str reads every pooled string with
     # bank ^strtab_lo, and menudata reaches each dispatch table via ^label, so the
-    # bank split is transparent to the menu. Output -> <out>_str.a65, linked at $C1.
-    strout = [".link page $c1", "",
+    # bank split is transparent to the menu. Output -> <out>_str.a65, linked at $C2.
+    strout = [".link page $c2", "",
               "; ==== interned language string pool (deduplicated) ===="]
     for args in pool_order:
         strout.append(f"{pool[args]} .byt {args}")
@@ -387,7 +387,7 @@ def main():
     str_path = out_path.with_name(out_path.stem + "_str" + out_path.suffix)
     str_path.write_text("\n".join(strout) + "\n")
     print(f"generated {out_path} + {str_path}: {len(order)} localized labels "
-          f"({len(pool_order)} pooled strings in bank $C1), {nlang} language column(s)")
+          f"({len(pool_order)} pooled strings in bank $C2), {nlang} language column(s)")
 
 
 if __name__ == "__main__":
