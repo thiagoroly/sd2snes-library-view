@@ -1,0 +1,2 @@
+# FW-R05 — Convergência ABI e lease
+Leia C04 e R04. Revise wire v2 real e feche divergências de ownership byte a byte, echo contexto, count/flags/key/limit, nonce/ticket, CANCEL/CLOSE e stage PICK. Defina protocolo concreto de cópia UI vs USB/reset/game revogação; sem leitura pós-handoff e sem bloquear transição indefinidamente. Audite dispatcher PCM/MOD_CTL e write-set. Prototipe casos adversariais faltantes e layout C/i65 candidato isolado; execute somente se possível, relate método. Não reservar memória final nem produção. reports/fw/FW-R05.md.

@@ -1,0 +1,2 @@
+# UQ-R05 — Auditoria independente R04
+Leia arquivos reais evidence/FW-R04, UI-R04, LM-R04 e relatórios R04 já publicados. Verifique se falhas R03 foram corrigidas no modelo, teste casos negativos independentes (late callbacks, seq/ticket, op/count, contexto cursor, USB write ranges, staging, copy race, path). Audite sidecar CRC/permutação/stale, distinguindo group-sidecar não executado de independent-model. Atualize checklist C01-C13 por evidência e liste blockers concretos G2, revisar R05 se disponíveis. Não repetir roteiro Work nem afirmar hardware. reports/uq/UQ-R05.md.

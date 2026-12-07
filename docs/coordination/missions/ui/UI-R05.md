@@ -1,0 +1,2 @@
+# UI-R05 — Contrato de cópia e controlador
+Leia C04 e FW-R04. Alinhe wire v2/echo ticket/prev/GONE, cursor contexto, layout local whitelisted e stage PICK. Proponha lease/copy seguro com FW, compare orçamento WRAM 3019B delta versus alternativas compactas (sem ponteiro E8 inseguro); defina limites de stack e teste futuro. Amplie modelo com query/view/sort, cancel/revogação durante cópia, count/flags, close timeout e restore. Sem produção. reports/ui/UI-R05.md.
