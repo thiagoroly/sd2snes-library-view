@@ -1,3 +1,2 @@
-# Backlog
-P0 recuperar relatórios LV-BOOT-01/02, preservar artefatos e validar baseline upstream 3.0.1 (WORK-R03). P0 analisar MCU/FPGA (FW-R01), menu (UI-R01), índice/Manager (LM-R01), inventário e migração (UQ-R01). P1 teste físico baseline após build e instruções. P1 plano de portabilidade e contratos compartilhados após revisão. H1 histórico opcional; novas features suspensas até baseline. Nenhuma regressão aceita.
-
+# Backlog ciclo 03
+DONE documental: comunicação Git, recuperação LV-BOOT-01/02, inventário e pesquisas R01/R02, build MK3 baseline. P0 G1 hardware oficial e rebuild WORK-R03 (aguarda proprietário). P0 G2 contrato e protótipos isolados FW/UI/LM/UQ-R03. P1 Work futuro auditoria binária C3/C4, FFD7, marker, golden tests/benchmark, sem ativação neste ciclo. P1 port MVP somente após G1/G2. P2 paridade histórica (preferências, filtros, ordenação, metadados, versões), QA e compatibilidade ampla. H1 opcional. Nenhuma regressão aceita.
