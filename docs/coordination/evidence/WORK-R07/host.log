@@ -1,0 +1,41 @@
+gcc (Debian 14.2.0-19) 14.2.0
+99d047278d5970dfc3513e451e62f62f2adca2da855e4575fb4ca0e0dda5a4d2  work-r07/docs/coordination/evidence/FW-R11/codec.c
+5975100c298bdcdf61a064f3d6d3549e8f3cfc456d58a5ed2e13b255c61fd2ac  work-r07/docs/coordination/evidence/FW-R11/test.c
+467d5f19ce608a0a36341b777c9b6768f42adebbc98fe26f61e77e9faf185b97  work-r07/docs/coordination/evidence/LM-R11/pipeline.c
+45d913ca633e83cfe9a9cf16b4d77e99b6a68b03436eb00d4fd6c9c8f57418ce  work-r07/docs/coordination/evidence/LM-R11/reader.c
+af2cab8dab831fc388eff5850ca7f13fa0f26fc28fa3a04728f2cb65afb917c5  work-r07/docs/coordination/evidence/LM-R11/test.c
+30ffd9b8f48bf25538d106a2003cc67659d844ea615374dfb367e7a52689477c  work-r07/docs/coordination/evidence/UI-R11/golden-chain.json
++ flags=(-std=c11 -Wall -Wextra -Werror -pedantic -g -fsanitize=address,undefined -fno-sanitize-recover=all -no-pie)
++ for p in FW-R11 LM-R11
++ gcc -std=c11 -Wall -Wextra -Werror -pedantic -g -fsanitize=address,undefined -fno-sanitize-recover=all -no-pie work-r07/docs/coordination/evidence/FW-R11/test.c -o r07-run/FW-R11
+In file included from work-r07/docs/coordination/evidence/FW-R11/test.c:2:
+work-r07/docs/coordination/evidence/FW-R11/codec.c: In function ‘exchange’:
+work-r07/docs/coordination/evidence/FW-R11/codec.c:97:56: error: ‘Session’ has no member named ‘reply’
+   97 |  if(op==BEGIN_READ){wr16(o+4,(unsigned)s->total);o[6]=s->reply[47];wr(o+8,s->source);}
+      |                                                        ^~
++ rc=1
++ echo 'compile exit=1'
+compile exit=1
++ '[' 1 = 0 ']'
++ for p in FW-R11 LM-R11
++ gcc -std=c11 -Wall -Wextra -Werror -pedantic -g -fsanitize=address,undefined -fno-sanitize-recover=all -no-pie work-r07/docs/coordination/evidence/LM-R11/test.c -o r07-run/LM-R11
++ rc=0
++ echo 'compile exit=0'
+compile exit=0
++ '[' 0 = 0 ']'
++ ASAN_OPTIONS=detect_leaks=0
++ r07-run/LM-R11
+PASS 93 checks; row=12 candidate=16 pipeline=1032 pick=112
++ echo 'run exit=0'
+run exit=0
++ cp work-r07/docs/coordination/evidence/FW-R11/test.c r07-run/FW/
++ sed 's/s->reply\[47\]/s->header[47]/' work-r07/docs/coordination/evidence/FW-R11/codec.c
++ diff -u --label original/codec.c --label diagnostic/codec.c work-r07/docs/coordination/evidence/FW-R11/codec.c r07-run/FW/codec.c
++ gcc -std=c11 -Wall -Wextra -Werror -pedantic -g -fsanitize=address,undefined -fno-sanitize-recover=all -no-pie r07-run/FW/test.c -o r07-run/fw-diagnostic
++ echo 'diagnostic compile exit=0'
+diagnostic compile exit=0
++ ASAN_OPTIONS=detect_leaks=0
++ r07-run/fw-diagnostic
+PASS 60 checks; Session=400 backing=1370
++ echo 'diagnostic run exit=0'
+diagnostic run exit=0

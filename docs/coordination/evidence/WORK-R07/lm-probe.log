@@ -1,0 +1,8 @@
++ gcc -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -fno-sanitize-recover=all -no-pie -Iwork-r07/docs/coordination/evidence/WORK-R07/../LM-R11 work-r07/docs/coordination/evidence/WORK-R07/probe-lm.c -o r07-run/lm-probe
++ ASAN_OPTIONS=detect_leaks=0
++ r07-run/lm-probe
+observed invalid start preserves prior stage
+observed exact scratch alias loses path; explicit caller precondition
+PASS 41 checks sizeof cache=560 reader=176 pipeline=1032 pick=112 row=12 cursor=32
++ echo exit=0
+exit=0

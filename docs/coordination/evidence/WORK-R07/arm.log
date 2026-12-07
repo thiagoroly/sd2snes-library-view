@@ -1,0 +1,212 @@
++ a=arm-gnu-toolchain-13.3.rel1-x86_64-arm-none-eabi/bin/arm-none-eabi-
++ arm-gnu-toolchain-13.3.rel1-x86_64-arm-none-eabi/bin/arm-none-eabi-gcc --version
++ head -1
+arm-none-eabi-gcc (Arm GNU Toolchain 13.3.Rel1 (Build arm-13.24)) 13.3.1 20240614
++ for mode in fw lm fw-runner lm-runner
++ case "$mode" in
++ s=work-r07/docs/coordination/evidence/WORK-R07/arm-fw.c
++ inc=r07-run/FW
++ arm-gnu-toolchain-13.3.rel1-x86_64-arm-none-eabi/bin/arm-none-eabi-gcc -std=c11 -mcpu=cortex-m3 -mthumb -Os -fstack-usage -Ir07-run/FW -c work-r07/docs/coordination/evidence/WORK-R07/arm-fw.c -o r07-run/fw.o
++ arm-gnu-toolchain-13.3.rel1-x86_64-arm-none-eabi/bin/arm-none-eabi-size -A r07-run/fw.o
+r07-run/fw.o  :
+section           size   addr
+.text             3300      0
+.data                0      0
+.bss                 0      0
+.rodata.str1.1      22      0
+.rodata             12      0
+.comment            70      0
+.ARM.attributes     45      0
+Total             3449
+
+
++ arm-gnu-toolchain-13.3.rel1-x86_64-arm-none-eabi/bin/arm-none-eabi-objdump -s -j .rodata r07-run/fw.o
++ tail -10
+
+r07-run/fw.o:     file format elf32-littlearm
+
+Contents of section .rodata:
+ 0000 78010000 2c000000 34000000           x...,...4...    
++ cat r07-run/fw.su
+r07-run/FW/codec.c:12:17:rd	0	static
+r07-run/FW/codec.c:14:13:wr	0	static
+r07-run/FW/codec.c:16:13:zero	0	static
+r07-run/FW/codec.c:64:13:pair	8	static
+r07-run/FW/codec.c:39:13:string_ok	16	static
+r07-run/FW/codec.c:28:13:path_ok	40	static
+r07-run/FW/codec.c:62:13:envelope.constprop	0	static
+work-r07/docs/coordination/evidence/WORK-R07/arm-fw.c:3:6:fw_exchange	112	static
+work-r07/docs/coordination/evidence/WORK-R07/arm-fw.c:4:6:fw_complete	64	static
+work-r07/docs/coordination/evidence/WORK-R07/arm-fw.c:5:6:fw_restore	24	static
++ for mode in fw lm fw-runner lm-runner
++ case "$mode" in
++ s=work-r07/docs/coordination/evidence/WORK-R07/arm-lm.c
++ inc=work-r07/docs/coordination/evidence/WORK-R07/../LM-R11
++ arm-gnu-toolchain-13.3.rel1-x86_64-arm-none-eabi/bin/arm-none-eabi-gcc -std=c11 -mcpu=cortex-m3 -mthumb -Os -fstack-usage -Iwork-r07/docs/coordination/evidence/WORK-R07/../LM-R11 -c work-r07/docs/coordination/evidence/WORK-R07/arm-lm.c -o r07-run/lm.o
++ arm-gnu-toolchain-13.3.rel1-x86_64-arm-none-eabi/bin/arm-none-eabi-size -A r07-run/lm.o
+r07-run/lm.o  :
+section           size   addr
+.text             5724      0
+.data                0      0
+.bss                 0      0
+.rodata.str1.1     105      0
+.rodata            144      0
+.comment            70      0
+.ARM.attributes     45      0
+Total             6088
+
+
++ arm-gnu-toolchain-13.3.rel1-x86_64-arm-none-eabi/bin/arm-none-eabi-objdump -s -j .rodata r07-run/lm.o
++ tail -10
+Contents of section .rodata:
+ 0000 32000000 36000000 3a000000 3e000000  2...6...:...>...
+ 0010 42000000 48000000 4b000000 4e000000  B...H...K...N...
+ 0020 52000000 55000000 59000000 5d000000  R...U...Y...]...
+ 0030 61000000 65000000 ac200000 1a209201  a...e.... ... ..
+ 0040 1e202620 20202120 c6023020 60013920  . &   ! ..0 `.9 
+ 0050 52010000 7d010000 00001820 19201c20  R...}...... . . 
+ 0060 1d202220 13201420 dc022221 61013a20  . " . . .."!a.: 
+ 0070 53010000 7e017801 28020000 a8000000  S...~.x.(.......
+ 0080 f0030000 68000000 0c000000 20000000  ....h....... ...
++ cat r07-run/lm.su
+work-r07/docs/coordination/evidence/WORK-R07/../LM-R11/reader.c:10:17:u32	0	static
+work-r07/docs/coordination/evidence/WORK-R07/../LM-R11/reader.c:12:15:byte	32	static
+work-r07/docs/coordination/evidence/WORK-R07/../LM-R11/reader.c:26:15:utf	0	static
+work-r07/docs/coordination/evidence/WORK-R07/../LM-R11/pipeline.c:25:17:fold	0	static
+work-r07/docs/coordination/evidence/WORK-R07/../LM-R11/pipeline.c:41:15:stop	0	static
+work-r07/docs/coordination/evidence/WORK-R07/../LM-R11/pipeline.c:70:13:after_emit	8	static
+work-r07/docs/coordination/evidence/WORK-R07/../LM-R11/pipeline.c:167:12:live	12	static
+work-r07/docs/coordination/evidence/WORK-R07/../LM-R11/pipeline.c:171:15:pick_stop	16	static
+work-r07/docs/coordination/evidence/WORK-R07/../LM-R11/pipeline.c:30:12:equal_ascii	16	static
+work-r07/docs/coordination/evidence/WORK-R07/../LM-R11/pipeline.c:32:12:path_ok	48	static
+work-r07/docs/coordination/evidence/WORK-R07/../LM-R11/pipeline.c:26:12:cp1252	0	static
+work-r07/docs/coordination/evidence/WORK-R07/../LM-R11/pipeline.c:77:13:compare_done	16	static
+work-r07/docs/coordination/evidence/WORK-R07/../LM-R11/pipeline.c:72:13:accept_query	0	static
+work-r07/docs/coordination/evidence/WORK-R07/arm-lm.c:3:8:lm_open	32	static
+work-r07/docs/coordination/evidence/WORK-R07/arm-lm.c:4:8:lm_page	72	static
+work-r07/docs/coordination/evidence/WORK-R07/arm-lm.c:5:8:lm_start	168	static
+work-r07/docs/coordination/evidence/WORK-R07/arm-lm.c:8:8:lm_pick_begin	32	static
+work-r07/docs/coordination/evidence/WORK-R07/arm-lm.c:9:8:lm_pick_tick	40	static
+work-r07/docs/coordination/evidence/WORK-R07/arm-lm.c:10:8:lm_pick_copy	24	static
++ for mode in fw lm fw-runner lm-runner
++ case "$mode" in
++ s=r07-run/FW/test.c
++ inc=r07-run/FW
++ arm-gnu-toolchain-13.3.rel1-x86_64-arm-none-eabi/bin/arm-none-eabi-gcc -std=c11 -mcpu=cortex-m3 -mthumb -Os -fstack-usage -Ir07-run/FW -c r07-run/FW/test.c -o r07-run/fw-runner.o
++ arm-gnu-toolchain-13.3.rel1-x86_64-arm-none-eabi/bin/arm-none-eabi-size -A r07-run/fw-runner.o
+r07-run/fw-runner.o  :
+section           size   addr
+.text             4076      0
+.data                0      0
+.bss                 4      0
+.rodata.str1.1     940      0
+.text.startup     1724      0
+.comment            70      0
+.ARM.attributes     45      0
+Total             6859
+
+
++ arm-gnu-toolchain-13.3.rel1-x86_64-arm-none-eabi/bin/arm-none-eabi-objdump -s -j .rodata r07-run/fw-runner.o
++ tail -10
+arm-gnu-toolchain-13.3.rel1-x86_64-arm-none-eabi/bin/arm-none-eabi-objdump: section '.rodata' mentioned in a -j option, but not found in any input file
+
+r07-run/fw-runner.o:     file format elf32-littlearm
+
++ cat r07-run/fw-runner.su
+r07-run/FW/codec.c:12:17:rd	0	static
+r07-run/FW/codec.c:14:13:wr	0	static
+r07-run/FW/codec.c:16:13:zero	0	static
+r07-run/FW/codec.c:64:13:pair	8	static
+r07-run/FW/codec.c:39:13:string_ok	16	static
+r07-run/FW/test.c:17:13:fixture.constprop	24	static
+r07-run/FW/codec.c:62:13:envelope.constprop	0	static
+r07-run/FW/codec.c:28:13:path_ok.constprop	40	static
+r07-run/FW/codec.c:105:13:restore_once.constprop	24	static
+r07-run/FW/codec.c:54:13:complete	64	static
+r07-run/FW/codec.c:66:13:exchange.constprop	112	static
+r07-run/FW/test.c:6:13:send	32	static
+r07-run/FW/test.c:20:13:drain	56	static
+r07-run/FW/test.c:9:13:hello	56	static
+r07-run/FW/test.c:10:13:submit	120	static
+r07-run/FW/test.c:26:5:main	2392	static
++ for mode in fw lm fw-runner lm-runner
++ case "$mode" in
++ s=work-r07/docs/coordination/evidence/WORK-R07/../LM-R11/test.c
++ inc=work-r07/docs/coordination/evidence/WORK-R07/../LM-R11
++ arm-gnu-toolchain-13.3.rel1-x86_64-arm-none-eabi/bin/arm-none-eabi-gcc -std=c11 -mcpu=cortex-m3 -mthumb -Os -fstack-usage -Iwork-r07/docs/coordination/evidence/WORK-R07/../LM-R11 -c work-r07/docs/coordination/evidence/WORK-R07/../LM-R11/test.c -o r07-run/lm-runner.o
++ arm-gnu-toolchain-13.3.rel1-x86_64-arm-none-eabi/bin/arm-none-eabi-size -A r07-run/lm-runner.o
+r07-run/lm-runner.o  :
+section            size   addr
+.text              6164      0
+.data                 0      0
+.bss              32780      0
+.rodata.str1.1     2213      0
+.text.startup      3740      0
+.rodata             148      0
+.comment             70      0
+.ARM.attributes      45      0
+Total             45160
+
+
++ arm-gnu-toolchain-13.3.rel1-x86_64-arm-none-eabi/bin/arm-none-eabi-objdump -s -j .rodata r07-run/lm-runner.o
++ tail -10
+ 0000 6e080000 72080000 76080000 7a080000  n...r...v...z...
+ 0010 7e080000 84080000 87080000 8a080000  ~...............
+ 0020 8e080000 91080000 95080000 99080000  ................
+ 0030 9d080000 a1080000 ac200000 1a209201  ......... ... ..
+ 0040 1e202620 20202120 c6023020 60013920  . &   ! ..0 `.9 
+ 0050 52010000 7d010000 00001820 19201c20  R...}...... . . 
+ 0060 1d202220 13201420 dc022221 61013a20  . " . . .."!a.: 
+ 0070 53010000 7e017801 00000000 01000000  S...~.x.........
+ 0080 0b000000 21000000 00000000 02000000  ....!...........
+ 0090 01000000                             ....            
++ cat r07-run/lm-runner.su
+work-r07/docs/coordination/evidence/WORK-R07/../LM-R11/reader.c:10:17:u32	0	static
+work-r07/docs/coordination/evidence/WORK-R07/../LM-R11/reader.c:12:15:byte	32	static
+work-r07/docs/coordination/evidence/WORK-R07/../LM-R11/reader.c:26:15:utf	0	static
+work-r07/docs/coordination/evidence/WORK-R07/../LM-R11/pipeline.c:25:17:fold	0	static
+work-r07/docs/coordination/evidence/WORK-R07/../LM-R11/pipeline.c:41:15:stop	0	static
+work-r07/docs/coordination/evidence/WORK-R07/../LM-R11/pipeline.c:70:13:after_emit	8	static
+work-r07/docs/coordination/evidence/WORK-R07/../LM-R11/pipeline.c:167:12:live	12	static
+work-r07/docs/coordination/evidence/WORK-R07/../LM-R11/pipeline.c:171:15:pick_stop	16	static
+work-r07/docs/coordination/evidence/WORK-R07/../LM-R11/test.c:10:13:put	0	static
+work-r07/docs/coordination/evidence/WORK-R07/../LM-R11/test.c:17:15:perm	0	static
+work-r07/docs/coordination/evidence/WORK-R07/../LM-R11/test.c:9:15:rd	16	static
+work-r07/docs/coordination/evidence/WORK-R07/../LM-R11/test.c:11:13:fixture	72	static
+work-r07/docs/coordination/evidence/WORK-R07/../LM-R11/pipeline.c:30:12:equal_ascii	16	static
+work-r07/docs/coordination/evidence/WORK-R07/../LM-R11/pipeline.c:32:12:path_ok	48	static
+work-r07/docs/coordination/evidence/WORK-R07/../LM-R11/pipeline.c:26:12:cp1252	0	static
+work-r07/docs/coordination/evidence/WORK-R07/../LM-R11/pipeline.c:77:13:compare_done	16	static
+work-r07/docs/coordination/evidence/WORK-R07/../LM-R11/test.c:14:21:st	8	static
+work-r07/docs/coordination/evidence/WORK-R07/../LM-R11/pipeline.c:225:15:pick_copy.part.0	24	static
+work-r07/docs/coordination/evidence/WORK-R07/../LM-R11/pipeline.c:185:15:pick_tick.constprop	40	static
+work-r07/docs/coordination/evidence/WORK-R07/../LM-R11/pipeline.c:175:15:pick_begin.constprop	32	static
+work-r07/docs/coordination/evidence/WORK-R07/../LM-R11/pipeline.c:45:15:start_view.constprop	168	static
+work-r07/docs/coordination/evidence/WORK-R07/../LM-R11/pipeline.c:64:15:start.constprop	48	static
+work-r07/docs/coordination/evidence/WORK-R07/../LM-R11/reader.c:36:15:tick.constprop	40	static
+work-r07/docs/coordination/evidence/WORK-R07/../LM-R11/test.c:15:15:open_all	16	static
+work-r07/docs/coordination/evidence/WORK-R07/../LM-R11/pipeline.c:72:13:accept_query	0	static
+work-r07/docs/coordination/evidence/WORK-R07/../LM-R11/pipeline.c:88:15:pump.constprop	72	static
+work-r07/docs/coordination/evidence/WORK-R07/../LM-R11/test.c:16:15:all	16	static
+work-r07/docs/coordination/evidence/WORK-R07/../LM-R11/test.c:18:5:main	2320	static
++ a=arm-gnu-toolchain-13.3.rel1-x86_64-arm-none-eabi/bin/arm-none-eabi-
++ arm-gnu-toolchain-13.3.rel1-x86_64-arm-none-eabi/bin/arm-none-eabi-nm -S r07-run/lm.o
++ rg lm_sizes
+00000078 00000018 R lm_sizes
++ arm-gnu-toolchain-13.3.rel1-x86_64-arm-none-eabi/bin/arm-none-eabi-objdump -s -j .rodata r07-run/lm.o
+
+r07-run/lm.o:     file format elf32-littlearm
+
+Contents of section .rodata:
+ 0000 32000000 36000000 3a000000 3e000000  2...6...:...>...
+ 0010 42000000 48000000 4b000000 4e000000  B...H...K...N...
+ 0020 52000000 55000000 59000000 5d000000  R...U...Y...]...
+ 0030 61000000 65000000 ac200000 1a209201  a...e.... ... ..
+ 0040 1e202620 20202120 c6023020 60013920  . &   ! ..0 `.9 
+ 0050 52010000 7d010000 00001820 19201c20  R...}...... . . 
+ 0060 1d202220 13201420 dc022221 61013a20  . " . . .."!a.: 
+ 0070 53010000 7e017801 28020000 a8000000  S...~.x.(.......
+ 0080 f0030000 68000000 0c000000 20000000  ....h....... ...
++ sha256sum r07-run/FW/codec.c work-r07/docs/coordination/evidence/WORK-R07/fw-compile.patch
+057e8be87a9c4ed6afeb251b4c0020a8433af7f421da7be98e8c72e96e621c27  r07-run/FW/codec.c
+cdda3ea87cc0c4a8796668cdb51b45ed73208f288e2df20829751c1c9a0b1762  work-r07/docs/coordination/evidence/WORK-R07/fw-compile.patch

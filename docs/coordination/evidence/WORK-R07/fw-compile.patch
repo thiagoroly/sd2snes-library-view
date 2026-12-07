@@ -1,0 +1,11 @@
+--- original/codec.c
++++ diagnostic/codec.c
+@@ -94,7 +94,7 @@
+  envelope(o,i,true);
+  if(op==BEGIN||op==END||op==ABORT)memcpy(o+4,i+4,8);
+  if(op==COMMIT||op==POLL){wr(o+4,s->source);o[8]=s->state;}
+- if(op==BEGIN_READ){wr16(o+4,(unsigned)s->total);o[6]=s->reply[47];wr(o+8,s->source);}
++ if(op==BEGIN_READ){wr16(o+4,(unsigned)s->total);o[6]=s->header[47];wr(o+8,s->source);}
+  if(op==READ){size_t k=s->total-s->r;if(k>8)k=8;for(size_t j=0;j<k;j++){size_t pos=s->r+j;o[4+j]=pos<64?s->header[pos]:s->backing[pos-64];}s->r+=k;}
+  s->seq++;s->outstanding=true;return true;
+ }
