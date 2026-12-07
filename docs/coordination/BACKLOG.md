@@ -1,2 +1,2 @@
-# Backlog ciclo 04
-DONE documental: comunicação Git, recuperação LV-BOOT-01/02, inventário/pesquisas R01/R02, protótipos R03, build MK3 baseline. P0 G1 hardware oficial/rebuild WORK-R03 (aguarda proprietário). P0 G2 ABI/ownership, paginação escalável, restore verificado, auditoria R04. P1 Work futuro diff C3/C4, FFD7, marker, golden tests/benchmark. P1 port MVP somente após G1/G2. P2 paridade histórica e QA amplo. H1 opcional. Nenhuma regressão aceita.
+# Backlog ciclo 06
+DONE documental: Git, preservação LV-BOOT-01/02, pesquisas R01–R05, protótipos JS, build MK3 baseline. P0 G1 físico oficial/rebuild WORK-R03 aguarda proprietário. P0 G2 contrato auditável FW/UI/LM/UQ-R06 e WORK-R04 execução host/diff binário. P1 port MVP após G1/G2. P2 paridade histórica e QA amplo. H1 opcional. Nenhuma regressão aceita.

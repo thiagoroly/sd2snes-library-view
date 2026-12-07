@@ -1,0 +1,2 @@
+# UQ-R06 — Auditoria congelada R05
+Audite arquivos reais R05 FW/UI/LM (header/i65/modelos), não aguardar R06. Reexecute vetores FAIL R04 contra R05 onde aplicável, identifique correções e lacunas, lease/stage/cursor/USB/availability/flags/path. Valide consistência offsets e status, prepare fixtures adversariais reproduzíveis para Work, checklist C01-C13 com níveis de evidência. Revise R06 apenas se disponíveis, sem simular resultados. Relatório reports/uq/UQ-R06.md.
