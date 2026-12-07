@@ -1,0 +1,37 @@
+function run(){
+ const assert=(v,m)=>{if(!v)throw Error(m);checks++};let checks=0;
+ const cmp=(a,b)=>a<b?-1:a>b?1:0,fold=s=>s.replace(/[A-Z]/g,c=>c.toLowerCase()),key=r=>r.g?"G"+r.g:"S"+r.i;
+ function path(s){if(typeof s!=="string"||!s||s.startsWith("/")||/[\\:\x00-\x1f\x7f]/.test(s))return "BAD_PATH";let a=s.split("/");if(a[0].toLowerCase()==="sd2snes"||a.some(x=>!x||x==="."||x===".."||/[<>:"|?*]/.test(x)||/[. ]$/.test(x)||/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(x)))return "BAD_PATH";if(!/\.(sfc|smc|swc|fig|sfrom|bs|st|sgb|gb|gbc|nes|sms|a26|fds)$/i.test(s))return "UNSUPPORTED_PATH";let n=0;for(let c of s){let v=c.codePointAt(0);if(!(v>=32&&v<=126||v>=160&&v<=255||"€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ".includes(c)))return "ENCODING";n++}return n>254?"PATH_LIMIT":"OK"}
+ function validate(r){for(let [k,max] of [["g",4294967295],["year",65535],["rev",255],["kind",2],["flags",255],["players",255],["rank",65535]])if(!Number.isInteger(r[k])||r[k]<0||r[k]>max)return "BAD_NUMERIC";if(r.kind===1&&r.rev===255||r.kind===2&&r.rev!==255)return "BAD_REV";if(r.flags&254)return "UNSUPPORTED_FLAGS";return path(r.path)}
+ function pref(a,b,p){function rank(r){if(!r.reg)return 254;if(!p.regions.length)return 0;let i=p.regions.map(fold).indexOf(fold(r.reg));return i<0?253:i}let x=rank(a),y=rank(b);return cmp(x,y)||(x===253?cmp(fold(a.reg),fold(b.reg)):0)||cmp(a.kind===1?0:a.kind===2?1:2,b.kind===1?0:b.kind===2?1:2)||(a.kind===1&&b.kind===1?cmp(a.rev,b.rev)*(p.original?1:-1):0)||cmp(a.i,b.i)}
+ function order(a,b,p){let f=p.sort||"title",d=p.desc?-1:1;if(f!=="title"){if(!a[f]!==!b[f])return !a[f]?1:-1;let c=cmp(a[f],b[f])*d;if(c)return c;d=1}return cmp(fold(a.t),fold(b.t))*d||cmp(a.i,b.i)}
+ const defaultP={regions:[],original:false,query:"",sort:"title",desc:false};
+ function group(rs){let m=new Map;for(let r of rs){let k=key(r);if(!m.has(k))m.set(k,[]);m.get(k).push(r)}return m}
+ function dynamic(rs,p,exists){let result=[];for(let a of group(rs).values()){let r=a.filter(x=>validate(x)==="OK"&&exists(x)).sort((a,b)=>pref(a,b,p))[0];if(r&&fold(r.t).includes(fold(p.query)))result.push(r)}return result.sort((a,b)=>order(a,b,p))}
+ function precompute(rs){let m=group(rs),r=dynamic(rs,defaultP,()=>true);return {ids:r.map(x=>x.i),groups:m}}
+ // Fast view requires complete availability witness for all eligible releases, not just page.
+ function open(rs,index,witness,epoch){if(!index||!witness||witness.epoch!==epoch||!witness.complete)return {mode:"DYNAMIC",rows:rs};if(witness.missing.length)return {mode:"DYNAMIC",rows:rs};let expected=precompute(rs).ids;if(JSON.stringify(expected)!==JSON.stringify(index.ids))return {mode:"BAD_INDEX",rows:rs};return {mode:"FAST",rows:rs,index,epoch}}
+ function query(s,p,ctx,cursor,reverse=false){if(!Number.isInteger(ctx.limit)||ctx.limit<1||ctx.limit>32||!/^[\x20-\x7e]{0,12}$/.test(p.query))return {status:"BAD_REQUEST"};let signature=JSON.stringify([ctx.snapshot,ctx.view,ctx.key,ctx.limit,p]);if(cursor&&cursor.sig!==signature)return {status:"STALE"};let fast=s.mode==="FAST"&&JSON.stringify(p)===JSON.stringify(defaultP)&&ctx.view==="titles";let rows=fast?s.index.ids.map(i=>s.rows[i]):dynamic(s.rows,p,ctx.exists||(()=>true));if(ctx.view==="releases"){rows=s.rows.filter(x=>key(x)===ctx.key&&validate(x)==="OK"&&(ctx.exists||(()=>true))(x)).sort((a,b)=>pref(a,b,p))}
+ let start=cursor?cursor.at:reverse?rows.length:0;if(!Number.isInteger(start)||start<0||start>rows.length)return {status:"STALE"};let lo=reverse?Math.max(0,start-ctx.limit):start,hi=reverse?start:Math.min(rows.length,start+ctx.limit);return {status:"DONE",ids:rows.slice(lo,hi).map(x=>x.i),total:rows.length,next:hi<rows.length?{sig:signature,at:hi}:null,prev:lo>0?{sig:signature,at:lo}:null,mode:fast?"FAST":"DYNAMIC"}}
+ const make=(i,g,t,reg,rev=0)=>({i,g,t,reg,rev,kind:1,year:0,flags:0,players:0,rank:0,path:"R"+i+".sfc"});
+ let rs=[make(0,99,"Game","USA",0),make(1,0,"Same",""),make(2,99,"Alias","JP",2),make(3,0,"Same",""),make(4,4294967295,"Zed","",254),make(5,4294967295,"Beta","JP",0)];
+ for(let [s,v] of [["sd2snes-backup/A.sfc","OK"],["sd2snes/A.sfc","BAD_PATH"],["ROM/sd2snes/A.sfc","OK"],["A?.sfc","BAD_PATH"],["A\n.sfc","BAD_PATH"],["A\u007f.sfc","BAD_PATH"],["A\u0081.sfc","ENCODING"],["Pokémon.sfc","OK"],["日本.sfc","ENCODING"],["../A.sfc","BAD_PATH"],["C:/A.sfc","BAD_PATH"],["CON.sfc","BAD_PATH"],["A. /B.sfc","BAD_PATH"],["a".repeat(250)+".sfc","OK"],["a".repeat(251)+".sfc","PATH_LIMIT"],["A.txt","UNSUPPORTED_PATH"]])assert(path(s)===v,s);
+ for(let k of ["g","year","rev","kind","flags","players","rank"])for(let val of [-1,1.5,4294967296,NaN])assert(validate({...rs[0],[k]:val})==="BAD_NUMERIC",k);
+ assert(validate({...rs[0],kind:1,rev:255})==="BAD_REV","rev");assert(validate({...rs[0],flags:2})==="UNSUPPORTED_FLAGS","flags");
+ let ix=precompute(rs),s=open(rs,ix,{epoch:1,complete:true,missing:[]},1);
+ assert(JSON.stringify(ix.ids)===JSON.stringify([2,5,1,3]),"default C03");
+ assert(s.mode==="FAST","fast");assert(open(rs,ix,{epoch:1,complete:true,missing:[2]},1).mode==="DYNAMIC","missing");assert(open(rs,ix,{epoch:1,complete:false,missing:[]},1).mode==="DYNAMIC","incomplete");assert(open(rs,ix,{epoch:1,complete:true,missing:[]},2).mode==="DYNAMIC","epoch");
+ assert(open(rs,{ids:[2,2,1,3]},{epoch:1,complete:true,missing:[]},1).mode==="BAD_INDEX","duplicate");
+ let c={snapshot:1,view:"titles",key:"",limit:2};let a=query(s,defaultP,c),b=query(s,defaultP,c,a.next),back=query(s,defaultP,c,b.prev,true);
+ assert(JSON.stringify(a.ids)===JSON.stringify(back.ids),"prev");assert(JSON.stringify([...a.ids,...b.ids])===JSON.stringify(ix.ids),"forward");
+ for(let change of [{snapshot:2},{view:"releases"},{key:"G99"},{limit:1}])assert(query(s,defaultP,{...c,...change},a.next).status==="STALE","cursor");
+ assert(query(s,{...defaultP,query:"Game"},c,a.next).status==="STALE","query");assert(query(s,defaultP,{...c,limit:-1}).status==="BAD_REQUEST","limit");
+ assert(query(s,{...defaultP,regions:["USA","JP"]},c).mode==="DYNAMIC","preferences");
+ let fallback=query(open(rs,ix,{epoch:1,complete:true,missing:[2]},1),defaultP,{...c,limit:10,exists:r=>r.i!==2});assert(fallback.ids.includes(0)&&!fallback.ids.includes(2),"fallback");
+ let rel=query(s,defaultP,{...c,view:"releases",key:"G99"});assert(JSON.stringify(rel.ids)===JSON.stringify([2,0]),"releases");
+ // abstract durability model: staged writes, durable marker, publish, verify, clear last.
+ for(let fail=0;fail<=7;fail++){let disk={dirty:false,v:1,aux:1},steps=[()=>disk.dirty=true,()=>disk.stageV=2,()=>disk.stageA=2,()=>disk.v=disk.stageV,()=>disk.aux=disk.stageA,()=>{if(disk.v!==disk.aux)throw Error("verify")},()=>disk.dirty=false];for(let i=0;i<fail;i++)steps[i]();let readable=!disk.dirty&&disk.v===disk.aux;assert(readable===(fail===0||fail===7),"fault "+fail)}
+ let costs=[];for(let n of [1000,16000]){let g=n/2,rr=Array.from({length:n},(_,i)=>make(i,i%g+1,"T"+String(i%g).padStart(5,"0"),i<g?"JP":"USA",i<g?0:1)),idx=precompute(rr),ss=open(rr,idx,{epoch:1,complete:true,missing:[]},1),cc={snapshot:1,view:"titles",key:"",limit:10};let pp=query(ss,defaultP,cc);assert(pp.ids.length===10&&pp.total===g,"scale");assert(JSON.stringify(pp.ids)===JSON.stringify(dynamic(rr,defaultP,()=>true).slice(0,10).map(r=>r.i)),"equiv");costs.push({n,g,groupPermutation:4*n,defaultTitleVector:4*g,openStat:n,linearPage:n,fastPageOrdinalBytes:40,fastPageRecordBytes:480,fastPageStatUpper:10,fastPageSectorUpper:20*512+1024})}
+ return {checks,costs}
+}
+console.log(JSON.stringify(run(),null,2));
