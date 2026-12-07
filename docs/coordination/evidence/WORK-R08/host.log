@@ -1,0 +1,17 @@
+gcc (Debian 14.2.0-19) 14.2.0
+057e8be87a9c4ed6afeb251b4c0020a8433af7f421da7be98e8c72e96e621c27  work-r08/docs/coordination/evidence/WORK-R08/codec.c
+5975100c298bdcdf61a064f3d6d3549e8f3cfc456d58a5ed2e13b255c61fd2ac  work-r08/docs/coordination/evidence/WORK-R08/test.c
+be65a3eb4a2151cb36111b0aebf1236009c2988c410af0e7b1a2729f175f59ef  work-r08/docs/coordination/evidence/WORK-R08/golden-chain.json
+432da92c8a118a53f0b53da8c4cfbb95a4f2e47eb9209a281368ee9103d7ed34  work-r08/docs/coordination/evidence/WORK-R08/replay.py
+5b4eda7fce92e538d7fb10a1da3f933670e51cd55c7bdad10941c0c08c3ed1cd  work-r08/docs/coordination/evidence/WORK-R08/codec.diff
+0a66aedd1e2cab66de84bf2be8ff2f9365dabbee3aedd803d5e1f528e53cc235  work-r08/docs/coordination/evidence/WORK-R08/golden.diff
++ gcc -std=c11 -Wall -Wextra -Werror -pedantic -g -fsanitize=address,undefined -fno-sanitize-recover=all -no-pie work-r08/docs/coordination/evidence/WORK-R08/test.c -o r08-run/fw
++ rc=0
++ echo 'compile exit=0'
+compile exit=0
++ '[' 0 = 0 ']'
++ ASAN_OPTIONS=detect_leaks=0
++ r08-run/fw
+PASS 60 checks; Session=400 backing=1370
++ echo 'run exit=0'
+run exit=0

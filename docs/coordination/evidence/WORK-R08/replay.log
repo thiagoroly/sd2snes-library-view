@@ -1,0 +1,517 @@
++ ASAN_OPTIONS=detect_leaks=0
++ python3 work-r08/docs/coordination/evidence/WORK-R08/replay.py work-r08/docs/coordination/evidence/WORK-R08/golden-chain.json work-r08/docs/coordination/evidence/WORK-R08 r08-run/replay
+gcc -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -fno-sanitize-recover=all -no-pie -Iwork-r08/docs/coordination/evidence/WORK-R08 r08-run/replay.c -o r08-run/replay
+PASS frame 1 main_chain HELLO
+PASS frame 2 main_chain TITLES BEGIN
+PASS frame 3 main_chain TITLES WRITE
+PASS invalid request leaves state/output untouched
+PASS frame 4 main_chain TITLES WRITE
+PASS frame 5 main_chain TITLES WRITE
+PASS frame 6 main_chain TITLES WRITE
+PASS frame 7 main_chain TITLES WRITE
+PASS frame 8 main_chain TITLES WRITE
+PASS frame 9 main_chain TITLES COMMIT
+PASS main_chain TITLES COMPLETE
+PASS frame 10 main_chain TITLES POLL
+PASS frame 11 main_chain TITLES BEGIN_READ
+PASS frame 12 main_chain TITLES READ
+PASS frame 13 main_chain TITLES READ
+PASS frame 14 main_chain TITLES READ
+PASS frame 15 main_chain TITLES READ
+PASS frame 16 main_chain TITLES READ
+PASS frame 17 main_chain TITLES READ
+PASS frame 18 main_chain TITLES READ
+PASS frame 19 main_chain TITLES READ
+PASS frame 20 main_chain TITLES READ
+PASS frame 21 main_chain TITLES READ
+PASS frame 22 main_chain TITLES READ
+PASS frame 23 main_chain TITLES READ
+PASS frame 24 main_chain TITLES READ
+PASS frame 25 main_chain TITLES READ
+PASS frame 26 main_chain TITLES READ
+PASS frame 27 main_chain TITLES READ
+PASS frame 28 main_chain TITLES READ
+PASS frame 29 main_chain TITLES READ
+PASS frame 30 main_chain TITLES READ
+PASS frame 31 main_chain TITLES READ
+PASS frame 32 main_chain TITLES READ
+PASS frame 33 main_chain TITLES READ
+PASS frame 34 main_chain TITLES READ
+PASS frame 35 main_chain TITLES READ
+PASS frame 36 main_chain TITLES READ
+PASS frame 37 main_chain TITLES READ
+PASS frame 38 main_chain TITLES END
+PASS frame 39 main_chain RELEASES BEGIN
+PASS frame 40 main_chain RELEASES WRITE
+PASS frame 41 main_chain RELEASES WRITE
+PASS frame 42 main_chain RELEASES WRITE
+PASS frame 43 main_chain RELEASES WRITE
+PASS frame 44 main_chain RELEASES WRITE
+PASS frame 45 main_chain RELEASES WRITE
+PASS frame 46 main_chain RELEASES COMMIT
+PASS main_chain RELEASES COMPLETE
+PASS frame 47 main_chain RELEASES POLL
+PASS frame 48 main_chain RELEASES BEGIN_READ
+PASS frame 49 main_chain RELEASES READ
+PASS frame 50 main_chain RELEASES READ
+PASS frame 51 main_chain RELEASES READ
+PASS frame 52 main_chain RELEASES READ
+PASS frame 53 main_chain RELEASES READ
+PASS frame 54 main_chain RELEASES READ
+PASS frame 55 main_chain RELEASES READ
+PASS frame 56 main_chain RELEASES READ
+PASS frame 57 main_chain RELEASES READ
+PASS frame 58 main_chain RELEASES READ
+PASS frame 59 main_chain RELEASES READ
+PASS frame 60 main_chain RELEASES READ
+PASS frame 61 main_chain RELEASES READ
+PASS frame 62 main_chain RELEASES READ
+PASS frame 63 main_chain RELEASES READ
+PASS frame 64 main_chain RELEASES READ
+PASS frame 65 main_chain RELEASES READ
+PASS frame 66 main_chain RELEASES READ
+PASS frame 67 main_chain RELEASES READ
+PASS frame 68 main_chain RELEASES READ
+PASS frame 69 main_chain RELEASES READ
+PASS frame 70 main_chain RELEASES READ
+PASS frame 71 main_chain RELEASES READ
+PASS frame 72 main_chain RELEASES READ
+PASS frame 73 main_chain RELEASES READ
+PASS frame 74 main_chain RELEASES READ
+PASS frame 75 main_chain RELEASES END
+PASS frame 76 main_chain PICK BEGIN
+PASS frame 77 main_chain PICK WRITE
+PASS frame 78 main_chain PICK WRITE
+PASS frame 79 main_chain PICK WRITE
+PASS frame 80 main_chain PICK WRITE
+PASS frame 81 main_chain PICK WRITE
+PASS frame 82 main_chain PICK WRITE
+PASS frame 83 main_chain PICK COMMIT
+PASS main_chain PICK COMPLETE
+PASS frame 84 main_chain PICK POLL
+PASS frame 85 main_chain PICK BEGIN_READ
+PASS frame 86 main_chain PICK READ
+PASS frame 87 main_chain PICK READ
+PASS frame 88 main_chain PICK READ
+PASS frame 89 main_chain PICK READ
+PASS frame 90 main_chain PICK READ
+PASS frame 91 main_chain PICK READ
+PASS frame 92 main_chain PICK READ
+PASS frame 93 main_chain PICK READ
+PASS frame 94 main_chain PICK READ
+PASS frame 95 main_chain PICK READ
+PASS frame 96 main_chain PICK READ
+PASS frame 97 main_chain PICK READ
+PASS frame 98 main_chain PICK READ
+PASS frame 99 main_chain PICK READ
+PASS frame 100 main_chain PICK READ
+PASS frame 101 main_chain PICK READ
+PASS frame 102 main_chain PICK READ
+PASS frame 103 main_chain PICK READ
+PASS frame 104 main_chain PICK READ
+PASS frame 105 main_chain PICK READ
+PASS frame 106 main_chain PICK READ
+PASS frame 107 main_chain PICK READ
+PASS frame 108 main_chain PICK READ
+PASS frame 109 main_chain PICK READ
+PASS frame 110 main_chain PICK READ
+PASS frame 111 main_chain PICK READ
+PASS frame 112 main_chain PICK READ
+PASS frame 113 main_chain PICK READ
+PASS frame 114 main_chain PICK READ
+PASS frame 115 main_chain PICK READ
+PASS frame 116 main_chain PICK READ
+PASS frame 117 main_chain PICK READ
+PASS frame 118 main_chain PICK READ
+PASS frame 119 main_chain PICK READ
+PASS frame 120 main_chain PICK READ
+PASS frame 121 main_chain PICK READ
+PASS frame 122 main_chain PICK READ
+PASS frame 123 main_chain PICK READ
+PASS frame 124 main_chain PICK READ
+PASS frame 125 main_chain PICK READ
+PASS frame 126 main_chain PICK END
+PASS frame 127 main_chain CLOSE BEGIN
+PASS frame 128 main_chain CLOSE WRITE
+PASS frame 129 main_chain CLOSE WRITE
+PASS frame 130 main_chain CLOSE WRITE
+PASS frame 131 main_chain CLOSE WRITE
+PASS frame 132 main_chain CLOSE WRITE
+PASS frame 133 main_chain CLOSE WRITE
+PASS frame 134 main_chain CLOSE COMMIT
+PASS main_chain CLOSE COMPLETE
+PASS frame 135 main_chain CLOSE POLL
+PASS frame 136 main_chain CLOSE BEGIN_READ
+PASS frame 137 main_chain CLOSE READ
+PASS frame 138 main_chain CLOSE READ
+PASS frame 139 main_chain CLOSE READ
+PASS frame 140 main_chain CLOSE READ
+PASS frame 141 main_chain CLOSE READ
+PASS frame 142 main_chain CLOSE READ
+PASS frame 143 main_chain CLOSE READ
+PASS frame 144 main_chain CLOSE READ
+PASS frame 145 main_chain CLOSE END
+PASS frame 146 main_chain FENCE
+PASS invalid request leaves state/output untouched
+PASS restore wrong epoch
+PASS restore wrong token
+PASS restore wrong context
+PASS restore wrong source/CLOSE ticket
+PASS restore wrong ordinal
+PASS restore wrong path
+PASS restore correct
+PASS restore replay
+PASS frame 147 abort_idle HELLO
+probe ABORT wrong token
+PASS invalid request leaves state/output untouched
+probe ABORT wrong source
+PASS invalid request leaves state/output untouched
+PASS ABORT client accepts full echo
+PASS ABORT client rejects wrong token echo
+PASS ABORT client rejects wrong source echo
+PASS frame 148 abort_idle ABORT
+PASS invalid request leaves state/output untouched
+PASS frame 149 abort_idle FENCE
+PASS frame 150 abort_partial HELLO
+PASS frame 151 abort_partial BEGIN
+PASS frame 152 abort_partial WRITE
+probe ABORT wrong token
+PASS invalid request leaves state/output untouched
+probe ABORT wrong source
+PASS invalid request leaves state/output untouched
+PASS ABORT client accepts full echo
+PASS ABORT client rejects wrong token echo
+PASS ABORT client rejects wrong source echo
+PASS frame 153 abort_partial ABORT
+PASS invalid request leaves state/output untouched
+PASS frame 154 abort_partial FENCE
+PASS frame 155 abort_busy HELLO
+PASS frame 156 abort_busy BEGIN
+PASS frame 157 abort_busy WRITE
+PASS frame 158 abort_busy WRITE
+PASS frame 159 abort_busy WRITE
+PASS frame 160 abort_busy WRITE
+PASS frame 161 abort_busy WRITE
+PASS frame 162 abort_busy WRITE
+PASS frame 163 abort_busy COMMIT
+probe ABORT wrong token
+PASS invalid request leaves state/output untouched
+probe ABORT wrong source
+PASS invalid request leaves state/output untouched
+PASS ABORT client accepts full echo
+PASS ABORT client rejects wrong token echo
+PASS ABORT client rejects wrong source echo
+PASS frame 164 abort_busy ABORT
+PASS invalid request leaves state/output untouched
+PASS late after BUSY abort
+PASS frame 165 abort_busy FENCE
+PASS close_error 0 accepted
+PASS close_error 1 accepted
+PASS close_error 2 accepted
+PASS close_error 3 accepted
+PASS close_error 4 accepted
+PASS close_error 5 accepted
+PASS close_error 6 accepted
+PASS close_error 7 accepted
+PASS close_error 8 accepted
+PASS close_error TITLES COMPLETE
+PASS close_error 10 accepted
+PASS close_error 11 accepted
+PASS close_error 12 accepted
+PASS close_error 13 accepted
+PASS close_error 14 accepted
+PASS close_error 15 accepted
+PASS close_error 16 accepted
+PASS close_error 17 accepted
+PASS close_error 18 accepted
+PASS close_error 19 accepted
+PASS close_error 20 accepted
+PASS close_error 21 accepted
+PASS close_error 22 accepted
+PASS close_error 23 accepted
+PASS close_error 24 accepted
+PASS close_error 25 accepted
+PASS close_error 26 accepted
+PASS close_error 27 accepted
+PASS close_error 28 accepted
+PASS close_error 29 accepted
+PASS close_error 30 accepted
+PASS close_error 31 accepted
+PASS close_error 32 accepted
+PASS close_error 33 accepted
+PASS close_error 34 accepted
+PASS close_error 35 accepted
+PASS close_error 36 accepted
+PASS close_error 37 accepted
+PASS close_error 38 accepted
+PASS close_error 39 accepted
+PASS close_error 40 accepted
+PASS close_error 41 accepted
+PASS close_error 42 accepted
+PASS close_error 43 accepted
+PASS close_error 44 accepted
+PASS close_error 45 accepted
+PASS close_error 46 accepted
+PASS close_error RELEASES COMPLETE
+PASS close_error 48 accepted
+PASS close_error 49 accepted
+PASS close_error 50 accepted
+PASS close_error 51 accepted
+PASS close_error 52 accepted
+PASS close_error 53 accepted
+PASS close_error 54 accepted
+PASS close_error 55 accepted
+PASS close_error 56 accepted
+PASS close_error 57 accepted
+PASS close_error 58 accepted
+PASS close_error 59 accepted
+PASS close_error 60 accepted
+PASS close_error 61 accepted
+PASS close_error 62 accepted
+PASS close_error 63 accepted
+PASS close_error 64 accepted
+PASS close_error 65 accepted
+PASS close_error 66 accepted
+PASS close_error 67 accepted
+PASS close_error 68 accepted
+PASS close_error 69 accepted
+PASS close_error 70 accepted
+PASS close_error 71 accepted
+PASS close_error 72 accepted
+PASS close_error 73 accepted
+PASS close_error 74 accepted
+PASS close_error 75 accepted
+PASS close_error 76 accepted
+PASS close_error 77 accepted
+PASS close_error 78 accepted
+PASS close_error 79 accepted
+PASS close_error 80 accepted
+PASS close_error 81 accepted
+PASS close_error 82 accepted
+PASS close_error 83 accepted
+PASS close_error 84 accepted
+PASS close_error PICK COMPLETE
+PASS close_error 86 accepted
+PASS close_error 87 accepted
+PASS close_error 88 accepted
+PASS close_error 89 accepted
+PASS close_error 90 accepted
+PASS close_error 91 accepted
+PASS close_error 92 accepted
+PASS close_error 93 accepted
+PASS close_error 94 accepted
+PASS close_error 95 accepted
+PASS close_error 96 accepted
+PASS close_error 97 accepted
+PASS close_error 98 accepted
+PASS close_error 99 accepted
+PASS close_error 100 accepted
+PASS close_error 101 accepted
+PASS close_error 102 accepted
+PASS close_error 103 accepted
+PASS close_error 104 accepted
+PASS close_error 105 accepted
+PASS close_error 106 accepted
+PASS close_error 107 accepted
+PASS close_error 108 accepted
+PASS close_error 109 accepted
+PASS close_error 110 accepted
+PASS close_error 111 accepted
+PASS close_error 112 accepted
+PASS close_error 113 accepted
+PASS close_error 114 accepted
+PASS close_error 115 accepted
+PASS close_error 116 accepted
+PASS close_error 117 accepted
+PASS close_error 118 accepted
+PASS close_error 119 accepted
+PASS close_error 120 accepted
+PASS close_error 121 accepted
+PASS close_error 122 accepted
+PASS close_error 123 accepted
+PASS close_error 124 accepted
+PASS close_error 125 accepted
+PASS close_error 126 accepted
+PASS close_error 127 accepted
+PASS close_error 128 accepted
+PASS close_error 129 accepted
+PASS close_error 130 accepted
+PASS close_error 131 accepted
+PASS close_error 132 accepted
+PASS close_error 133 accepted
+PASS close_error 134 accepted
+PASS close_error 135 accepted
+PASS close_error 136 accepted
+PASS close_error CLOSE COMPLETE
+PASS close_error 138 accepted
+PASS close_error 139 accepted
+PASS close_error 140 accepted
+PASS close_error 141 accepted
+PASS close_error 142 accepted
+PASS close_error 143 accepted
+PASS close_error 144 accepted
+PASS close_error 145 accepted
+PASS close_error 146 accepted
+PASS close_error 147 accepted
+PASS close_error 148 accepted
+PASS close_error 149 accepted
+PASS CLOSE error cannot restore
+PASS invalidate_reuse 0 accepted
+PASS invalidate_reuse 1 accepted
+PASS invalidate_reuse 2 accepted
+PASS invalidate_reuse 3 accepted
+PASS invalidate_reuse 4 accepted
+PASS invalidate_reuse 5 accepted
+PASS invalidate_reuse 6 accepted
+PASS invalidate_reuse 7 accepted
+PASS invalidate_reuse 8 accepted
+PASS invalidate_reuse TITLES COMPLETE
+PASS invalidate_reuse 10 accepted
+PASS invalidate_reuse 11 accepted
+PASS invalidate_reuse 12 accepted
+PASS invalidate_reuse 13 accepted
+PASS invalidate_reuse 14 accepted
+PASS invalidate_reuse 15 accepted
+PASS invalidate_reuse 16 accepted
+PASS invalidate_reuse 17 accepted
+PASS invalidate_reuse 18 accepted
+PASS invalidate_reuse 19 accepted
+PASS invalidate_reuse 20 accepted
+PASS invalidate_reuse 21 accepted
+PASS invalidate_reuse 22 accepted
+PASS invalidate_reuse 23 accepted
+PASS invalidate_reuse 24 accepted
+PASS invalidate_reuse 25 accepted
+PASS invalidate_reuse 26 accepted
+PASS invalidate_reuse 27 accepted
+PASS invalidate_reuse 28 accepted
+PASS invalidate_reuse 29 accepted
+PASS invalidate_reuse 30 accepted
+PASS invalidate_reuse 31 accepted
+PASS invalidate_reuse 32 accepted
+PASS invalidate_reuse 33 accepted
+PASS invalidate_reuse 34 accepted
+PASS invalidate_reuse 35 accepted
+PASS invalidate_reuse 36 accepted
+PASS invalidate_reuse 37 accepted
+PASS invalidate_reuse 38 accepted
+PASS invalidate_reuse 39 accepted
+PASS invalidate_reuse 40 accepted
+PASS invalidate_reuse 41 accepted
+PASS invalidate_reuse 42 accepted
+PASS invalidate_reuse 43 accepted
+PASS invalidate_reuse 44 accepted
+PASS invalidate_reuse 45 accepted
+PASS invalidate_reuse 46 accepted
+PASS invalidate_reuse RELEASES COMPLETE
+PASS invalidate_reuse 48 accepted
+PASS invalidate_reuse 49 accepted
+PASS invalidate_reuse 50 accepted
+PASS invalidate_reuse 51 accepted
+PASS invalidate_reuse 52 accepted
+PASS invalidate_reuse 53 accepted
+PASS invalidate_reuse 54 accepted
+PASS invalidate_reuse 55 accepted
+PASS invalidate_reuse 56 accepted
+PASS invalidate_reuse 57 accepted
+PASS invalidate_reuse 58 accepted
+PASS invalidate_reuse 59 accepted
+PASS invalidate_reuse 60 accepted
+PASS invalidate_reuse 61 accepted
+PASS invalidate_reuse 62 accepted
+PASS invalidate_reuse 63 accepted
+PASS invalidate_reuse 64 accepted
+PASS invalidate_reuse 65 accepted
+PASS invalidate_reuse 66 accepted
+PASS invalidate_reuse 67 accepted
+PASS invalidate_reuse 68 accepted
+PASS invalidate_reuse 69 accepted
+PASS invalidate_reuse 70 accepted
+PASS invalidate_reuse 71 accepted
+PASS invalidate_reuse 72 accepted
+PASS invalidate_reuse 73 accepted
+PASS invalidate_reuse 74 accepted
+PASS invalidate_reuse 75 accepted
+PASS invalidate_reuse 76 accepted
+PASS invalidate_reuse 77 accepted
+PASS invalidate_reuse 78 accepted
+PASS invalidate_reuse 79 accepted
+PASS invalidate_reuse 80 accepted
+PASS invalidate_reuse 81 accepted
+PASS invalidate_reuse 82 accepted
+PASS invalidate_reuse 83 accepted
+PASS invalidate_reuse 84 accepted
+PASS invalidate_reuse PICK COMPLETE
+PASS invalidate_reuse 86 accepted
+PASS invalidate_reuse 87 accepted
+PASS invalidate_reuse 88 accepted
+PASS invalidate_reuse 89 accepted
+PASS invalidate_reuse 90 accepted
+PASS invalidate_reuse 91 accepted
+PASS invalidate_reuse 92 accepted
+PASS invalidate_reuse 93 accepted
+PASS invalidate_reuse 94 accepted
+PASS invalidate_reuse 95 accepted
+PASS invalidate_reuse 96 accepted
+PASS invalidate_reuse 97 accepted
+PASS invalidate_reuse 98 accepted
+PASS invalidate_reuse 99 accepted
+PASS invalidate_reuse 100 accepted
+PASS invalidate_reuse 101 accepted
+PASS invalidate_reuse 102 accepted
+PASS invalidate_reuse 103 accepted
+PASS invalidate_reuse 104 accepted
+PASS invalidate_reuse 105 accepted
+PASS invalidate_reuse 106 accepted
+PASS invalidate_reuse 107 accepted
+PASS invalidate_reuse 108 accepted
+PASS invalidate_reuse 109 accepted
+PASS invalidate_reuse 110 accepted
+PASS invalidate_reuse 111 accepted
+PASS invalidate_reuse 112 accepted
+PASS invalidate_reuse 113 accepted
+PASS invalidate_reuse 114 accepted
+PASS invalidate_reuse 115 accepted
+PASS invalidate_reuse 116 accepted
+PASS invalidate_reuse 117 accepted
+PASS invalidate_reuse 118 accepted
+PASS invalidate_reuse 119 accepted
+PASS invalidate_reuse 120 accepted
+PASS invalidate_reuse 121 accepted
+PASS invalidate_reuse 122 accepted
+PASS invalidate_reuse 123 accepted
+PASS invalidate_reuse 124 accepted
+PASS invalidate_reuse 125 accepted
+PASS invalidate_reuse 126 accepted
+PASS invalidate_reuse 127 accepted
+PASS invalidate_reuse 128 accepted
+PASS invalidate_reuse 129 accepted
+PASS invalidate_reuse 130 accepted
+PASS invalidate_reuse 131 accepted
+PASS invalidate_reuse 132 accepted
+PASS invalidate_reuse 133 accepted
+PASS invalidate_reuse 134 accepted
+PASS invalidate_reuse 135 accepted
+PASS invalidate_reuse 136 accepted
+PASS invalidate_reuse CLOSE COMPLETE
+PASS invalidate_reuse 138 accepted
+PASS invalidate_reuse 139 accepted
+PASS invalidate_reuse 140 accepted
+PASS invalidate_reuse 141 accepted
+PASS invalidate_reuse 142 accepted
+PASS invalidate_reuse 143 accepted
+PASS invalidate_reuse 144 accepted
+PASS invalidate_reuse 145 accepted
+PASS invalidate_reuse 146 accepted
+PASS invalidate_reuse 147 accepted
+PASS invalidate_reuse 148 accepted
+PASS invalidate_reuse 149 accepted
+PASS invalidate before backing reuse
+PASS unchanged old ACK
+PASS partial reply marker not committed
+PASS partial payload with committed marker
+PASS semantic traversal
+PASS DOS and extension policy remains external
+frames=165 mismatches=0 abort_echo_delta=0 fences=4 negative_fail=0
++ echo 'replay exit=0'
+replay exit=0
