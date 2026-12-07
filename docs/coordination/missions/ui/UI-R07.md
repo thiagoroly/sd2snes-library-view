@@ -1,0 +1,2 @@
+# UI-R07 — EXT1 e transporte SNES
+Leia WORK-R04 binary audit e C06. Investigue referências EXT1 C3FF00/FF10/FF30 e C4D900/D904, propósito e hooks, magics, restaging/manual, fontes upstream fixadas e release recipe; use dumps/scripts existentes, não presumir proveniência nem copiar extensão. Alinhe alternativas mailbox vs lease com FW, custo de cópia, row layout e golden replies negativos/positivos, compact WRAM e contexts. Não repetir modelo JS genérico nem modificar produção. reports/ui/UI-R07.md.
