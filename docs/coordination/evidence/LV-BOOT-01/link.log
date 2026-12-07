@@ -1,0 +1,109 @@
+code of reset.o65 will be linked to page $C0
+code of main.o65 will be linked to page $C0
+code of font.o65 will be linked to page $C1
+code of palette.o65 will be linked to page $C0
+data of data.o65 will be linked to page $7E
+code of const_lang.o65 will be linked to page $C0
+code of const_lang_str.o65 will be linked to page $C2
+code of logo.o65 will be linked to page $C0
+code of dma.o65 will be linked to page $C0
+code of filesel.o65 will be linked to page $C0
+code of cover.o65 will be linked to page $C0
+code of gameinfo.o65 will be linked to page $C0
+code of sfx.o65 will be linked to page $C0
+code of pad.o65 will be linked to page $C0
+code of time.o65 will be linked to page $C0
+code of sysinfo.o65 will be linked to page $C0
+code of sysinfo_render.o65 will be linked to page $C1
+code of spc700.o65 will be linked to page $C0
+code of spcplay.o65 will be linked to page $C0
+code of menu.o65 will be linked to page $C0
+code of menudata.o65 will be linked to page $C1
+code of contextdata.o65 will be linked to page $C1
+code of ui.o65 will be linked to page $C0
+code of nmihook.o65 will be linked to page $C0
+code of common.o65 will be linked to page $C0
+code of savestate.o65 will be linked to page $C0
+code of savestate_cx4.o65 will be linked to page $C1
+code of cheatoverlay.o65 will be linked to page $C1
+code of manhost.o65 will be linked to page $C1
+code of near.o65 will be linked to page $C0
+code of patch.o65 will be linked to page $C0
+code of cheatmenu.o65 will be linked to page $C0
+code of iris.o65 will be linked to page $C0
+Writing a seg with base=$C00000, size=$2000 to offset $0
+Writing a seg with base=$C02000, size=$2000 to offset $2000
+Writing a seg with base=$C04000, size=$2000 to offset $4000
+Writing a seg with base=$C06000, size=$2000 to offset $6000
+Writing a seg with base=$C08000, size=$2000 to offset $8000
+Writing a seg with base=$C0A000, size=$2000 to offset $A000
+Writing a seg with base=$C0C000, size=$2000 to offset $C000
+Writing a seg with base=$C0E000, size=$2000 to offset $E000
+Writing a seg with base=$C10000, size=$2000 to offset $10000
+Writing a seg with base=$C12000, size=$2000 to offset $12000
+Writing a seg with base=$C14000, size=$2000 to offset $14000
+Writing a seg with base=$C20000, size=$2000 to offset $20000
+Writing a seg with base=$C22000, size=$2000 to offset $22000
+Writing a seg with base=$C24000, size=$2000 to offset $24000
+Writing a seg with base=$C26000, size=$2000 to offset $26000
+Writing a seg with base=$C28000, size=$2000 to offset $28000
+Writing a seg with base=$C2A000, size=$2000 to offset $2A000
+Writing a seg with base=$C2C000, size=$B24 to offset $2C000
+Writing a seg with base=$7E0000, size=$5E6 to offset $0
+  base=$C00000, size=$0, write_to=$0, write_count=$2000
+  base=$C02000, size=$0, write_to=$2000, write_count=$2000
+  base=$C04000, size=$0, write_to=$4000, write_count=$2000
+  base=$C06000, size=$0, write_to=$6000, write_count=$2000
+  base=$C08000, size=$0, write_to=$8000, write_count=$2000
+  base=$C0A000, size=$0, write_to=$A000, write_count=$2000
+  base=$C0C000, size=$0, write_to=$C000, write_count=$2000
+  base=$C0E000, size=$0, write_to=$E000, write_count=$2000
+  base=$C10000, size=$0, write_to=$10000, write_count=$2000
+  base=$C12000, size=$0, write_to=$12000, write_count=$2000
+  base=$C14000, size=$0, write_to=$14000, write_count=$2000
+  base=$C20000, size=$0, write_to=$20000, write_count=$2000
+  base=$C22000, size=$0, write_to=$22000, write_count=$2000
+  base=$C24000, size=$0, write_to=$24000, write_count=$2000
+  base=$C26000, size=$0, write_to=$26000, write_count=$2000
+  base=$C28000, size=$0, write_to=$28000, write_count=$2000
+  base=$C2A000, size=$0, write_to=$2A000, write_count=$2000
+  base=$C2C000, size=$0, write_to=$2C000, write_count=$B24
+  base=$7E0000, size=$0, write_to=$0, write_count=$5E6
+Score as HiROM: 8, score as LoROM: 0
+O65 linker: Writing checksum (do=131072,cc=262144, sum1=$3F44, sum2=$C0BB)
+Labels in the TEXT segment:
+ C04B02 object_10_code
+ C04BA8 object_11_code
+ C06EC3 object_12_code
+ C0774E object_13_code
+ C0887A object_14_code
+ C08933 object_15_code
+ C089E1 object_16_code
+ C08F82 object_17_code
+ C11000 object_18_code
+ C09095 object_19_code
+ C0FF00 object_1_code
+ C09136 object_20_code
+ C09604 object_21_code
+ C11656 object_22_code
+ C1233D object_23_code
+ C0A85A object_24_code
+ C0AE1D object_25_code
+ C0AEEA object_26_code
+ C0AF56 object_27_code
+ C1250C object_28_code
+ C1295D object_29_code
+ C00000 object_2_code
+ C1397C object_30_code
+ C0BA16 object_31_code
+ C0EB1B object_32_code
+ C0F339 object_33_code
+ C0F9D6 object_34_code
+ C0014D object_3_code
+ C10000 object_4_code
+ C00B61 object_5_code
+ C00D61 object_7_code
+ C20000 object_8_code
+ C012C2 object_9_code
+Labels in the DATA segment:
+ 7E0000 object_6_data

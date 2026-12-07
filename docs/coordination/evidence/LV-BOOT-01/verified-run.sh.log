@@ -1,0 +1,20 @@
+== build ==
+== corpus ==
+corpus written to corpus/
+== run ==
+PASS  ok-small-bps (exit 0)
+PASS  huge-target (exit 1)
+PASS  overflow-window (exit 1)
+PASS  target-overrun (exit 1)
+PASS  source-oob (exit 1)
+PASS  tiny-truncated (exit 1)
+PASS  vli-straddles-eof (exit 1)
+PASS  probe-tiny (exit 1)
+PASS  ok-small-ips (exit 0)
+PASS  ips-oob-offset (exit 1)
+PASS  ips-truncated-noeof (exit 1)
+PASS  ips-hdr-forced-on (exit 0)
+PASS  ips-hdr-forced-off (exit 0)
+PASS  ips-hdr-auto-literal (exit 0)
+PASS  copier-ok-bps (exit 0)
+== summary: 15 pass, 0 fail, 0 xfail, 0 xpass ==

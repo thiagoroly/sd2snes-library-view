@@ -1,0 +1,89 @@
+070ceb0f1874d61369b34284737a8b4d783fedbf fix(boot): wait for the MCU before the menu
+
+diff --git a/snes/main.a65 b/snes/main.a65
+index 2db46eba..ef79e86f 100644
+--- a/snes/main.a65
++++ b/snes/main.a65
+@@ -171 +171,5 @@ cb_apu_done:
+-  jsr wait_mcu_ready
++  ; The firmware raises $55 only once it reaches its menu loop, and between releasing the
++  ; console and that point it still checks the CIC, looks for autoboot.cfg on the card and
++  ; reads the PSRAM sentinel: a slow card there outlasts one wait_mcu_ready (~0.3 s), and
++  ; emu_mode is a dead end on a real cart (no command is ever sent: logo and an empty list
++  ; until power-off). Up to 16 waits (~5 s) before deciding there is no MCU at all.
+@@ -172,0 +177,15 @@ cb_apu_done:
++  lda #$10
++  pha
++cb_wait_mcu:
++  .as
++  jsr wait_mcu_ready
++  lda @SNES_CMD
++  cmp #$55
++  beq cb_mcu_up
++  lda 1,s
++  dec
++  sta 1,s
++  bne cb_wait_mcu
++cb_mcu_up:
++  .as
++  pla
+diff --git a/src/main.c b/src/main.c
+index bf427db8..fc0161c0 100644
+--- a/src/main.c
++++ b/src/main.c
+@@ -282 +282,2 @@ int main(void) {
+-    if(!onboarding_pending || !load_rom((uint8_t*)ONBOARDING_FILENAME, SRAM_MENU_ADDR, 0)) {
++    if(!onboarding_pending || !load_rom((uint8_t*)ONBOARDING_FILENAME, SRAM_MENU_ADDR, 0)
++       || load_stream_res) {
+@@ -284 +285,14 @@ int main(void) {
+-      load_rom((uint8_t*)MENU_FILENAME, SRAM_MENU_ADDR, 0);
++      /* The menu image, whole or not at all: a load that could not open the file or stopped
++         short of its end (load_stream_res) is done again, never booted -- the banks it did
++         not reach would still hold the image before it.  Meanwhile the console stays in
++         reset and a USB host is served: it can put the file back. */
++      while(!load_rom((uint8_t*)MENU_FILENAME, SRAM_MENU_ADDR, 0) || load_stream_res) {
++        printf("menu load failed\n");
++        snes_reset(1);
++        menu_handoff = 0;
++        for(int i = 0; i < 50; i++) {
++          usbint_handler();
++          cli_entrycheck();
++          sleep_ms(10);
++        }
++      }
+@@ -352,0 +367,3 @@ int main(void) {
++    /* The card is read here, with the console still held: once it is released the menu
++       waits for this loop's ready, and every card access in between lengthens that wait. */
++    STM.autoboot_enabled = cfg_is_autoboot_enabled();
+@@ -354,2 +371,2 @@ int main(void) {
+-       autoboot is about to start a game (the file is read only on that first load). */
+-    snescmd_writebyte((firstboot && CFG.boot_intro && !cfg_is_autoboot_enabled())
++       autoboot is about to start a game. */
++    snescmd_writebyte((firstboot && CFG.boot_intro && !STM.autoboot_enabled)
+@@ -399 +415,0 @@ int main(void) {
+-    STM.autoboot_enabled = cfg_is_autoboot_enabled();
+@@ -543 +559,10 @@ int main(void) {
+-    if(menu_reload) continue; /* reload menu.bin from SD (outer loop) */
++    if(menu_reload) {
++      /* reload menu.bin from SD (outer loop).  The console is held in reset from HERE, as it
++         is on the way back from a game, not only at the end of the load: the load streams
++         the image over the one the menu is running from, and the SD DMA takes the memory
++         bus while it does, so a console left running executes whatever the bus holds for as
++         long as the load takes -- and it can write banks $F0-$FF.  Not the tour's
++         hand-over: that one waits in WRAM and is never reset. */
++      if(!menu_handoff) snes_reset(1);
++      continue;
++    }
+diff --git a/src/memory.c b/src/memory.c
+index 6dab6276..5bb57379 100644
+--- a/src/memory.c
++++ b/src/memory.c
+@@ -372,0 +373,2 @@ typedef struct {
++uint8_t load_stream_res;   /* memory.h */
++
+@@ -390,0 +393 @@ static void load_stream(const load_ctx_t *c) {
++  load_stream_res = 0;
+@@ -411,0 +415,3 @@ static void load_stream(const load_ctx_t *c) {
++    /* a read error, or (a plain file) an end before the file's own */
++    load_stream_res = file_res ? file_res
++                    : (!(flags & LOADROM_WITH_COMBO) && f_tell(&file_handle) < f_size(&file_handle)) ? 0xff : 0;
