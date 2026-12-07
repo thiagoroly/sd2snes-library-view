@@ -1,0 +1,2 @@
+# UI-R04 — Navegação verificável
+Leia C03 e FW/UI/LM R03. Especifique tabela local de handlers whitelisted (ou alternativa justificada), controles Prev/Next separados, query12/default sem regiões Latest, estado GONE/close e cursor reversível sem histórico ilimitado. Prototipe modelo isolado do controlador e restore fail-closed: componente ausente, pontuação AND DF, hidden ext, MSU multi-ROM, stale, origin rollback, sem autoboot. Audite refs mm_tab e orçamento WRAM/stack, canários; não modificar assembly produção. Testes leves se viável. reports/ui/UI-R04.md.
