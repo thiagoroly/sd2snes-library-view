@@ -1,0 +1,2 @@
+# UQ-R09 — Auditoria R08 e critérios experimento
+Audite arquivos reais R08 FW/LM, UI e WORK-R05 logs/probes; atualize checklist C01-C13 por evidência, contraprovas concretas (context, premature finish, budget exact, duplicate/anchor, availability, status). Avalie contrato BRAM candidato e riscos de request-as-reply, alias/USB/reset, latência e 5B old firmware, proponha critérios mínimos para experimento isolado após G1/autorizações, não exigir paridade EXT1 nesta etapa. Não repetir execução Work ou pesquisa EXT1. R09 novos se disponíveis, não esperar. reports/uq/UQ-R09.md.
