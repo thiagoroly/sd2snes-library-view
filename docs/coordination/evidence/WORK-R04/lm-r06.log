@@ -1,0 +1,11 @@
++ sha256sum r04-r06/docs/coordination/evidence/LM-R06/parser.c r04-r06/docs/coordination/evidence/LM-R06/test.c
+f019a9531d1a138e7a0cadab719ce5b97c0972bb99af94a9fab144405927a9ee  r04-r06/docs/coordination/evidence/LM-R06/parser.c
+0aa7bc0082e7c44667f38d9393295eb007cfacb108369a53c64bff8883eeded0  r04-r06/docs/coordination/evidence/LM-R06/test.c
++ gcc -std=c99 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -fno-sanitize-recover=all -no-pie r04-r06/docs/coordination/evidence/LM-R06/test.c -o r04-binaries/lm
++ ASAN_OPTIONS=detect_leaks=0
++ r04-binaries/lm
+PASS 122 checks; sizeof(index_t)=64 record=52
++ gcc -std=c99 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -fno-sanitize-recover=all -no-pie -Ir04-r06/docs/coordination/evidence/LM-R06 r04-coord/docs/coordination/evidence/WORK-R04/lm-extra.c -o r04-binaries/lm-extra
++ ASAN_OPTIONS=detect_leaks=0
++ r04-binaries/lm-extra
+empty title at nonzero offset: result=OK expected=BAD

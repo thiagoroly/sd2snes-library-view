@@ -1,0 +1,9 @@
+196:O65 linker: Your code tells that the ROM should be 262144 bytes in size. It is 449276 bytes.
+197:            Fixing this by changing the size byte.
+198:O65 linker: Writing checksum (do=262144,cc=524288, sum1=$F865, sum2=$079A)
+274: C3FC1C object_77_code
+289: C46E1F object_90_code
+000000 01 00 6f 36 35 00 00 90 00 00 9c 02 00 00 00 00
+000010 00 00 00 00
+000014
+3f61965fcf2ba3dd934c91750264dbacec7ab8fd

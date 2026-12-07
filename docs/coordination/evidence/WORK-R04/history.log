@@ -1,0 +1,40 @@
++ set -euo pipefail
+++ mktemp -d
++ tmp=/tmp/tmp.3FNIAvOjXX
++ trap 'rm -rf "$tmp"' EXIT
++ cp firmware/src/library_index.c firmware/src/library_index.h /tmp/tmp.3FNIAvOjXX/
++ cp manager/web/src/app/core/library-index.ts /tmp/tmp.3FNIAvOjXX/
++ printf '#define CONFIG_MCU_H "mcu.h"\n'
++ printf '#include <stdint.h>\n'
++ cat
++ cat
++ gcc -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -no-pie /tmp/tmp.3FNIAvOjXX/library_index.c /tmp/tmp.3FNIAvOjXX/probe.c -o /tmp/tmp.3FNIAvOjXX/probe
++ node --experimental-transform-types --input-type=module - /tmp/tmp.3FNIAvOjXX
+golden TS validate=true
+sentinel TS validate=false
+interior-offset TS validate=true
+unsupported-kind TS validate=false
+huge-count TS validate=false
+(node:19) ExperimentalWarning: Transform Types is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
++ for test in golden sentinel interior-offset unsupported-kind huge-count
++ printf '%s ' golden
+golden + /tmp/tmp.3FNIAvOjXX/probe /tmp/tmp.3FNIAvOjXX/golden
+C open=0 record=1 path=1 [Gam] count=1 group=1
++ for test in golden sentinel interior-offset unsupported-kind huge-count
++ printf '%s ' sentinel
+sentinel + /tmp/tmp.3FNIAvOjXX/probe /tmp/tmp.3FNIAvOjXX/sentinel
+C open=0 record=1 path=1 [Gam] count=1 group=1
++ for test in golden sentinel interior-offset unsupported-kind huge-count
++ printf '%s ' interior-offset
+interior-offset + /tmp/tmp.3FNIAvOjXX/probe /tmp/tmp.3FNIAvOjXX/interior-offset
+C open=0 record=1 path=1 [ame] count=1 group=1
++ for test in golden sentinel interior-offset unsupported-kind huge-count
++ printf '%s ' unsupported-kind
+unsupported-kind + /tmp/tmp.3FNIAvOjXX/probe /tmp/tmp.3FNIAvOjXX/unsupported-kind
+C open=0 record=0
++ for test in golden sentinel interior-offset unsupported-kind huge-count
++ printf '%s ' huge-count
+huge-count + /tmp/tmp.3FNIAvOjXX/probe /tmp/tmp.3FNIAvOjXX/huge-count
+C open=3
++ rm -rf /tmp/tmp.3FNIAvOjXX

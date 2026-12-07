@@ -1,0 +1,7 @@
+r03-official/sd2snes/firmware.im3 marker 0x26dda { kind: 'official', raw: '3.0.1', base: '3.0.1' } legacy
+r03-official/sd2snes/firmware.stm marker 0x25821 { kind: 'official', raw: '3.0.1', base: '3.0.1' } legacy
+r03-official/sd2snes/firmware.img marker absent { kind: 'unknown' } legacy
+r03-package/sd2snes/firmware.im3 marker 0x26c66 { kind: 'official', raw: '3.0.1', base: '3.0.1' } legacy
+r03-package/sd2snes/firmware.stm marker 0x25665 { kind: 'official', raw: '3.0.1', base: '3.0.1' } legacy
+(node:7) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)

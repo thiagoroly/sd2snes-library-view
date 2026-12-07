@@ -1,0 +1,405 @@
+ZIP lv02-assets/v3.0.1.zip 10154099 be4befb7285d021d385e75fe439a511d3021b8536190b47b26dfae63a63e6478
+member 0 sd2snes/
+member 32768 sd2snes/a26_snes.bin
+member 147889 sd2snes/fpga_nesmk2_m3k.bit
+member 127146 sd2snes/fpga_sdd1.bit
+member 32768 sd2snes/sms_snes.bi3
+member 0 sd2snes/music/
+member 66048 sd2snes/music/28.spc
+member 66048 sd2snes/music/un-tarde.spc
+member 1713 sd2snes/music/CREDITS.txt
+member 66048 sd2snes/music/jungle-song.spc
+member 32768 sd2snes/gbc_snes.bi3
+member 130807 sd2snes/fpga_atari.bit
+member 147553 sd2snes/fpga_nesmk2_k1e.bit
+member 147546 sd2snes/fpga_st0018.bi3
+member 1058408 sd2snes/welcome.pcm
+member 32768 sd2snes/nes_snes.bi3
+member 148326 sd2snes/fpga_nesmk2_k1b.bit
+member 85087 sd2snes/fpga_obc1.bit
+member 216739 sd2snes/fpga_sgb.bi3
+member 2212 sd2snes/fdsdisk.bin
+member 119560 sd2snes/firmware.img
+member 147745 sd2snes/fpga_nesmk2_k1c.bit
+member 145872 sd2snes/fpga_nesmk2_k1a.bit
+member 4300 sd2snes/romidx.bin
+member 137410 sd2snes/fpga_bootleg.bit
+member 145430 sd2snes/fpga_gsu.bit
+member 246968 sd2snes/sfx_achievement.pcm
+member 2304 sd2snes/cgb_boot.bin
+member 33280 sd2snes/xc_soc.bin
+member 1772 sd2snes/memtest.bin
+member 226228 sd2snes/fpga_gbc.bi3
+member 1694 sd2snes/savestate_inputs.yml
+member 143999 sd2snes/fpga_dsp.bit
+member 1491 sd2snes/bootscr.img
+member 220591 sd2snes/fpga_sa1.bi3
+member 149476 sd2snes/fpga_base.bit
+member 204570 sd2snes/fpga_sms.bi3
+member 2636 sd2snes/ovl7.img
+member 234974 sd2snes/fpga_xc.bi3
+member 1704 sd2snes/ovl6.img
+member 136761 sd2snes/fpga_gsulp.bit
+member 458752 sd2snes/m3nu.bin
+member 91167 sd2snes/fpga_col20.bit
+member 136763 sd2snes/fpga_st0011.bit
+member 134964 sd2snes/fpga_spc7110.bit
+member 407224 sd2snes/welcome.fmv
+member 20931 sd2snes/fpga_mini.bit
+member 8400 sd2snes/ovl5.img
+member 144555 sd2snes/fpga_nesmk2_ck.bit
+member 67118 sd2snes/fpga_test.bit
+member 17202 sd2snes/classic.thm
+member 9852 sd2snes/ovl1.img
+member 0 sd2snes/bsx/
+member 47333 sd2snes/bsx/es.bps
+member 47069 sd2snes/bsx/de.bps
+member 46808 sd2snes/bsx/it.bps
+member 48028 sd2snes/bsx/pt.bps
+member 0 sd2snes/bsx/conv/
+member 54 sd2snes/bsx/conv/B6BFB9B9.bps
+member 41200 sd2snes/bsx/conv/8ECC1963.bps
+member 41222 sd2snes/bsx/conv/E5A91AD4.bps
+member 46484 sd2snes/bsx/nl.bps
+member 48308 sd2snes/bsx/zh.bps
+member 23057 sd2snes/bsx/en.bps
+member 47286 sd2snes/bsx/fr.bps
+member 46150 sd2snes/bsx/ru.bps
+member 3800 sd2snes/README.Savestates.FURiOUS.md
+member 133680 sd2snes/fpga_gsu3.bit
+member 146124 sd2snes/fpga_nesmk2_m1.bit
+member 8908 sd2snes/ovl2.img
+member 186486 sd2snes/fpga_a26.bi3
+member 144609 sd2snes/fpga_nesmk2_d.bit
+member 524036 sd2snes/bsxpage.bin
+member 1660 sd2snes/ovl3.img
+member 8728 sd2snes/nsfplay.bin
+member 153449 sd2snes/fpga_cx4.bit
+member 1800 sd2snes/rtc7110.bin
+member 32768 sd2snes/a26_snes.bi3
+member 3240 sd2snes/rmdir.bin
+member 155 sd2snes/README.md
+member 146340 sd2snes/fpga_nesmk2_c6.bit
+member 0 sd2snes/lang/
+member 70988 sd2snes/lang/zh.fnt
+member 52693 sd2snes/lang/ja.bin
+member 47567 sd2snes/lang/zh.bin
+member 70758 sd2snes/lang/ja.fnt
+member 207007 sd2snes/fpga_nes_mmc3.bi3
+member 148496 sd2snes/fpga_fds.bit
+member 32768 sd2snes/gbc_snes.bin
+member 10620 sd2snes/ovl1.stm
+member 143087 sd2snes/fpga_sdd1.bi3
+member 138058 sd2snes/fpga_st0018.bit
+member 217120 sd2snes/fpga_nes_k.bi3
+member 79388 sd2snes/sfx_achievement4.pcm
+member 32768 sd2snes/nes_snes.bin
+member 9932 sd2snes/ovl2.stm
+member 1920 sd2snes/ovl6.stm
+member 172804 sd2snes/fpga_gsu.bi3
+member 139115 sd2snes/fpga_gbc.bit
+member 198234 sd2snes/fpga_nes_mmc5.bi3
+member 152590 sd2snes/fpga_bsx.bit
+member 164852 sd2snes/firmware.im3
+member 144636 sd2snes/fpga_dspx.bit
+member 143604 sd2snes/fpga_bootleg.bi3
+member 2636 sd2snes/ovl7.stm
+member 9824 sd2snes/ovl5.stm
+member 199303 sd2snes/fpga_nes_fds.bi3
+member 238148 sd2snes/sfx_achievement3.pcm
+member 108109 sd2snes/fpga_obc1.bi3
+member 154642 sd2snes/fpga_basex.bit
+member 9184 sd2snes/fileops.bin
+member 229328 sd2snes/sfx_achievement2.pcm
+member 58005 sd2snes/igmenu.bin
+member 149972 sd2snes/fpga_sgb.bit
+member 712 sd2snes/pcmplay.bin
+member 165376 sd2snes/firmware.stm
+member 169213 sd2snes/fpga_spc7110.bi3
+member 17020 sd2snes/sfx_cursor.pcm
+member 2644 sd2snes/ovl7.im3
+member 148409 sd2snes/fpga_sgb_msu.bit
+member 145133 sd2snes/fpga_nesmk2_m1k.bit
+member 1920 sd2snes/ovl6.im3
+member 101357 sd2snes/fpga_col20.bi3
+member 1495 sd2snes/cgb_boot.LICENSE
+member 146055 sd2snes/fpga_st0011.bi3
+member 144894 sd2snes/fpga_nesmk2_k2b.bit
+member 142890 sd2snes/fpga_xc.bit
+member 1048576 sd2snes/onboarding.bin
+member 148346 sd2snes/fpga_nesmk2_m3v.bit
+member 165192 sd2snes/fpga_dsp.bi3
+member 9824 sd2snes/ovl5.im3
+member 458752 sd2snes/menu.bin
+member 169008 sd2snes/fpga_base.bi3
+member 145563 sd2snes/fpga_sa1.bit
+member 50536 sd2snes/sfx_error.pcm
+member 177257 sd2snes/fpga_cx4.bi3
+member 10644 sd2snes/ovl1.im3
+member 145723 sd2snes/fpga_nesmk2_m3r.bit
+member 168665 sd2snes/fpga_gsu3.bi3
+member 196152 sd2snes/fpga_nes.bi3
+member 66048 sd2snes/menu.spc
+member 5879 sd2snes/README.SGB.txt
+member 36424 sd2snes/sfx_confirm.pcm
+member 9940 sd2snes/ovl2.im3
+member 36424 sd2snes/sfx_back.pcm
+member 81850 sd2snes/fpga_test.bi3
+member 32768 sd2snes/fds_snes.bin
+member 17402 sd2snes/savestate_fixes.yml
+menus 458752 067f6564471620815af370330b94aca3c6fc6f8af96fa663c91e127499c06c2f FFD7 0x9
+00FF00 e4 ab 53 32 01 ff 62 c7 c1 c1 ed c2 20 10 6c 2d
+00FF10 02 10 01 10 78 18 fb c2 20 a9 ff 1f 1b 5c a6 01
+00FF20 c0 08 c2 30 48 da 5a 0b 8b 22 00 00 c0 c2 30 e2
+00FF30 20 a9 00 48 ab a9 ff 8d 06 20 c2 20 ab 2b 7a fa
+00FF40 68 28 40 08 c2 30 48 da 5a 0b 8b 22 9a 01 c0 c2
+00FF50 30 80 e9 cb af ef cd ab 80 f9 00 00 00 00 00 00
+00FF60 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+00FF70 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+00FF80 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+00FF90 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+00FFA0 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+00FFB0 4d 52 53 4e 53 44 00 00 00 00 00 00 00 00 00 00
+00FFC0 53 44 32 53 4e 45 53 20 4d 45 4e 55 20 76 31 2e
+00FFD0 31 31 2e 32 20 31 55 09 03 01 33 00 9a 07 65 f8
+00FFE0 00 00 00 00 53 ff 53 ff 53 ff 21 ff 00 00 43 ff
+00FFF0 00 00 00 00 53 ff 00 00 53 ff 53 ff 14 ff 53 ff
+03FF00 45 58 54 31 5c 10 ff c3 5c 30 ff c3 00 00 00 00
+03FF10 08 c2 20 48 af 00 00 c4 c9 4c 4e d0 0f af 02 00
+03FF20 c4 c9 4b 31 d0 06 68 28 5c 00 d9 c4 68 28 6b 00
+03FF30 08 c2 20 48 af 00 00 c4 c9 4c 4e d0 0f af 02 00
+03FF40 c4 c9 4b 31 d0 06 68 28 5c 04 d9 c4 68 28 6b 00
+046E10 08 22 24 ab c1 e2 20 68 8d 11 06 6b e2 20 6b 43
+046E20 34 45 4e 44 a5 5a c4 ff ff ff ff ff ff ff ff ff
+046E30 ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff
+04D900 5c 08 d9 c4 5c de d9 c4 08 8b e2 20 c2 10 a2 00
+04D910 00 bf 6a 04 7e d0 08 e8 e0 0c 00 d0 f4 80 57 af
+04D920 14 ff 7f c9 0a 90 02 a9 00 8f 14 ff 7f c2 20 29
+04D930 ff 00 a8 e2 20 20 79 d9 8f 15 ff 7f 8a cf 15 ff
+menu marker b'FMB1' ['0x30000']
+menu marker b'LNK1' ['0x40000']
+menu marker b'LNK5' ['0x50000']
+menu marker b'LNK6' ['0x60000']
+menu marker b'C4END\xa5Z\xc4' ['0x46e1f']
+menu marker b'EXT1' ['0x3ff00']
+firmware.im3 bfe7980a2220e331f0765c96506a67c12f208dffb4252a1034b98629aae1618e string bare version ['0x278a8']
+firmware.stm 8224f29209c251f83c4fdd99c02aa35a425fd0923d738b1571d69d512c08a227 string bare version ['0x27ae8']
+firmware.img 9a9fe7545e651327a4420c539ccf821eb2db0a3923ccb1d6e4bcd99b75d39106 string bare version ['0x1d04a']
+C4 non-FF before 7000 / after 27830 9514
+C4 after C4END distribution [(0, 1028), (1, 209), (2, 194), (3, 216), (4, 227), (5, 71), (6, 47), (7, 77), (8, 37), (9, 33), (10, 49), (11, 34)]
+ZIP deliverables/WORK-R03-MK3-v3.0.1.zip 1171703 5511d57e8b6e36593ec54dd0f6ca39681ab83adf2096d21921f0dc607a5356a7
+member 4642 artifacts.tsv
+member 0 sd2snes/
+member 0 sd2snes/lang/
+member 47567 sd2snes/lang/zh.bin
+member 52693 sd2snes/lang/ja.bin
+member 70758 sd2snes/lang/ja.fnt
+member 70988 sd2snes/lang/zh.fnt
+member 9152 sd2snes/fileops.bin
+member 9824 sd2snes/ovl5.stm
+member 1920 sd2snes/ovl6.im3
+member 164932 sd2snes/firmware.stm
+member 2208 sd2snes/fdsdisk.bin
+member 4292 sd2snes/romidx.bin
+member 10276 sd2snes/xc_fw.bin
+member 458752 sd2snes/menu.bin
+member 58005 sd2snes/igmenu.bin
+member 712 sd2snes/pcmplay.bin
+member 2644 sd2snes/ovl7.im3
+member 9824 sd2snes/ovl5.im3
+member 33280 sd2snes/xc_soc.bin
+member 3200 sd2snes/rmdir.bin
+member 1800 sd2snes/rtc7110.bin
+member 8604 sd2snes/nsfplay.bin
+member 458752 sd2snes/m3nu.bin
+member 9940 sd2snes/ovl2.stm
+member 1920 sd2snes/ovl6.stm
+member 10620 sd2snes/ovl1.im3
+member 9948 sd2snes/ovl2.im3
+member 1772 sd2snes/memtest.bin
+member 164480 sd2snes/firmware.im3
+member 10596 sd2snes/ovl1.stm
+member 1048576 sd2snes/onboarding.bin
+member 2636 sd2snes/ovl7.stm
+member 14644 sd2snes/xc_bootrom.bin
+member 17987 LICENSE
+member 1540 TESTE-R03.md
+menus 458752 f57c280deab065cf414725cd283be0be6ccc4b3bbf47d4b384a9a7ce8cea66fd FFD7 0x9
+00FF00 e4 ab 53 32 01 ff 62 c7 c1 c1 ed c2 20 10 6c 2d
+00FF10 02 10 01 10 78 18 fb c2 20 a9 ff 1f 1b 5c a6 01
+00FF20 c0 08 c2 30 48 da 5a 0b 8b 22 00 00 c0 c2 30 e2
+00FF30 20 a9 00 48 ab a9 ff 8d 06 20 c2 20 ab 2b 7a fa
+00FF40 68 28 40 08 c2 30 48 da 5a 0b 8b 22 9a 01 c0 c2
+00FF50 30 80 e9 cb af ef cd ab 80 f9 00 00 00 00 00 00
+00FF60 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+00FF70 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+00FF80 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+00FF90 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+00FFA0 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+00FFB0 4d 52 53 4e 53 44 00 00 00 00 00 00 00 00 00 00
+00FFC0 53 44 32 53 4e 45 53 20 4d 45 4e 55 20 76 31 2e
+00FFD0 31 31 2e 32 20 31 55 09 03 01 33 00 9a 07 65 f8
+00FFE0 00 00 00 00 53 ff 53 ff 53 ff 21 ff 00 00 43 ff
+00FFF0 00 00 00 00 53 ff 00 00 53 ff 53 ff 14 ff 53 ff
+03FF00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+03FF10 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+03FF20 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+03FF30 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+03FF40 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+046E10 08 22 24 ab c1 e2 20 68 8d 11 06 6b e2 20 6b 43
+046E20 34 45 4e 44 a5 5a c4 ff ff ff ff ff ff ff ff ff
+046E30 ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff
+04D900 ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff
+04D910 ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff
+04D920 ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff
+04D930 ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff
+menu marker b'FMB1' ['0x30000']
+menu marker b'LNK1' ['0x40000']
+menu marker b'LNK5' ['0x50000']
+menu marker b'LNK6' ['0x60000']
+menu marker b'C4END\xa5Z\xc4' ['0x46e1f']
+menu marker b'EXT1' []
+firmware.im3 d0ef16c05b283c80cb067663d91626210ea9f6f48b0203f70cc3a14b06575649 string bare version ['0x27734']
+firmware.stm 8bbd5c5e5eed7670c030fc1e444454b5e6d1dc53e21220ea0e0089cd88ef3000 string bare version ['0x2792c']
+firmware.img NOT AVAILABLE
+C4 non-FF before 7000 / after 27830 0
+C4 after C4END distribution [(255, 37337)]
+header.ips writes C0FFD7=08; assembled records parsed
+diff 9581 0x3ff00 0x4feaf
+C0 0 5e13b2f74bf65677943c4eb39bfab47847f98a487e69c0a081c42da0cef538bc 5e13b2f74bf65677943c4eb39bfab47847f98a487e69c0a081c42da0cef538bc non-filler pairs 0
+C1 0 1cabf140295dc9ae4bbb9a5acad66144311c3a7bd411a492e8ab44e644feace0 1cabf140295dc9ae4bbb9a5acad66144311c3a7bd411a492e8ab44e644feace0 non-filler pairs 0
+C2 0 0ba9eb1e63e1968a814b1bf9cf71863a63822bebc5c985229c99ebec3ecc1562 0ba9eb1e63e1968a814b1bf9cf71863a63822bebc5c985229c99ebec3ecc1562 non-filler pairs 0
+C3 67 60a444d9200c29d094ee75b1b678323d85ab2769d05d84e7708250209e377fa0 8cc0e515db3209e23643047a6f205654c0c4a60f29a4e85dd15793fd33cc8e57 non-filler pairs 65
+C4 9514 39d9f6b9efd0c9f59fb387a48ddf7f23f9ddcc67caa1df4194df9549a124bd3e 8c8d9dbc9a8f184ee0a893f3e9600626eaaa61f89e192db64c6738588d215e1d non-filler pairs 8486
+C5 0 99e1fa40af18ab00c6cd2cf821f224d0f196ebca37423931d9642b473411799e 99e1fa40af18ab00c6cd2cf821f224d0f196ebca37423931d9642b473411799e non-filler pairs 0
+C6 0 7889a014620f8a2b055ad5686369cac633e7e89fbd6cb976b2fa66350b13e601 7889a014620f8a2b055ad5686369cac633e7e89fbd6cb976b2fa66350b13e601 non-filler pairs 0
+pair histogram [((0, 255), 1028), ((1, 255), 209), ((2, 0), 2), ((2, 255), 194), ((3, 255), 216), ((4, 0), 1), ((4, 255), 227), ((5, 255), 71), ((6, 0), 2), ((6, 255), 47), ((7, 255), 77), ((8, 0), 2), ((8, 255), 37), ((9, 255), 33), ((10, 255), 49), ((11, 255), 34), ((12, 255), 44), ((13, 255), 32), ((14, 255), 42), ((15, 0), 2), ((15, 255), 68), ((16, 0), 1), ((16, 255), 49), ((17, 255), 33), ((18, 255), 53), ((19, 255), 32), ((20, 255), 41), ((21, 255), 26), ((22, 255), 38), ((23, 255), 23), ((24, 255), 63), ((25, 255), 26), ((26, 255), 29), ((27, 255), 26), ((28, 255), 31), ((29, 255), 20), ((30, 255), 32), ((31, 255), 49), ((32, 0), 2), ((32, 255), 115), ((33, 255), 59), ((34, 255), 85), ((35, 255), 87), ((36, 255), 21), ((37, 255), 21), ((38, 255), 24), ((39, 255), 22), ((40, 0), 4), ((40, 255), 21), ((41, 255), 19), ((42, 255), 23), ((43, 255), 16), ((44, 255), 16), ((45, 255), 21), ((46, 255), 18), ((47, 255), 26), ((48, 0), 1), ((48, 255), 50), ((49, 0), 3), ((49, 255), 22), ((50, 255), 23), ((51, 255), 17), ((52, 255), 25), ((53, 255), 14), ((54, 255), 25), ((55, 255), 23), ((56, 255), 40), ((57, 255), 20), ((58, 255), 19), ((59, 255), 25), ((60, 255), 33), ((61, 255), 24), ((62, 255), 21), ((63, 255), 43), ((64, 255), 44), ((65, 255), 21), ((66, 255), 42), ((67, 255), 60), ((68, 255), 21), ((69, 0), 1), ((69, 255), 27), ((70, 255), 35), ((71, 255), 20), ((72, 0), 2), ((72, 255), 32), ((73, 255), 14), ((74, 255), 28), ((75, 0), 2), ((75, 255), 12), ((76, 0), 2), ((76, 255), 90), ((77, 255), 15), ((78, 0), 2), ((78, 255), 18), ((79, 255), 29), ((80, 255), 13), ((81, 255), 23), ((82, 255), 20), ((83, 255), 17), ((84, 0), 1), ((84, 255), 23), ((85, 255), 18), ((86, 255), 25), ((87, 255), 18), ((88, 0), 1), ((88, 255), 21), ((89, 255), 18), ((90, 255), 19), ((91, 255), 24), ((92, 0), 4), ((92, 255), 194), ((93, 255), 19), ((94, 255), 23), ((95, 255), 25), ((96, 255), 68), ((97, 255), 17), ((98, 255), 20), ((99, 255), 14), ((100, 255), 39), ((101, 255), 20), ((102, 255), 22), ((103, 255), 20), ((104, 0), 4), ((104, 255), 28), ((105, 255), 22), ((106, 255), 24), ((107, 0), 2), ((107, 255), 16), ((108, 255), 27), ((109, 255), 18), ((110, 255), 14), ((111, 255), 22), ((112, 255), 34), ((113, 255), 27), ((114, 255), 31), ((115, 255), 16), ((116, 255), 27), ((117, 255), 22), ((118, 255), 26), ((119, 255), 19), ((120, 255), 26), ((121, 255), 21), ((122, 255), 22), ((123, 255), 20), ((124, 255), 27), ((125, 255), 19), ((126, 255), 33), ((127, 255), 100), ((128, 255), 84), ((129, 255), 19), ((130, 255), 24), ((131, 255), 24), ((132, 255), 27), ((133, 255), 60), ((134, 255), 18), ((135, 255), 22), ((136, 255), 32), ((137, 255), 12), ((138, 255), 20), ((139, 255), 17), ((140, 255), 28), ((141, 255), 71), ((142, 255), 34), ((143, 255), 44), ((144, 255), 36), ((145, 255), 27), ((146, 255), 15), ((147, 255), 14), ((148, 255), 22), ((149, 255), 15), ((150, 255), 25), ((151, 255), 23), ((152, 255), 24), ((153, 255), 19), ((154, 255), 16), ((155, 255), 24), ((156, 255), 27), ((157, 255), 26), ((158, 255), 31), ((159, 255), 24), ((160, 255), 25), ((161, 255), 14), ((162, 255), 45), ((163, 255), 26), ((164, 255), 13), ((165, 255), 56), ((166, 255), 22), ((167, 255), 19), ((168, 255), 28), ((169, 255), 83), ((170, 255), 22), ((171, 255), 18), ((172, 255), 23), ((173, 255), 28), ((174, 255), 14), ((175, 0), 4), ((175, 255), 23), ((176, 255), 44), ((177, 255), 21), ((178, 255), 22), ((179, 255), 24), ((180, 255), 23), ((181, 255), 13), ((182, 255), 16), ((183, 255), 21), ((184, 255), 15), ((185, 255), 15), ((186, 255), 17), ((187, 255), 27), ((188, 255), 21), ((189, 255), 18), ((190, 255), 20), ((191, 255), 34), ((192, 255), 61), ((193, 255), 18), ((194, 0), 2), ((194, 255), 42), ((195, 0), 2), ((195, 255), 27), ((196, 0), 6), ((196, 255), 32), ((197, 255), 20), ((198, 255), 23), ((199, 255), 23), ((200, 255), 23), ((201, 0), 4), ((201, 255), 39), ((202, 255), 32), ((203, 255), 14), ((204, 255), 31), ((205, 255), 23), ((206, 255), 18), ((207, 255), 27), ((208, 0), 4), ((208, 255), 50), ((209, 255), 16), ((210, 255), 22), ((211, 255), 23), ((212, 255), 24), ((213, 255), 11), ((214, 255), 18), ((215, 255), 17), ((216, 255), 23), ((217, 0), 2), ((217, 255), 23), ((218, 255), 21), ((219, 255), 25), ((220, 255), 24), ((221, 255), 27), ((222, 255), 40), ((223, 255), 18), ((224, 255), 71), ((225, 255), 24), ((226, 255), 44), ((227, 255), 22), ((228, 255), 12), ((229, 255), 23), ((230, 255), 29), ((231, 255), 32), ((232, 255), 39), ((233, 255), 13), ((234, 255), 29), ((235, 255), 18), ((236, 255), 24), ((237, 255), 17), ((238, 255), 25), ((239, 255), 26), ((240, 255), 83), ((241, 255), 21), ((242, 255), 22), ((243, 255), 33), ((244, 255), 32), ((245, 255), 26), ((246, 255), 29), ((247, 255), 27), ((248, 255), 87), ((249, 255), 29), ((250, 255), 20), ((251, 255), 37), ((252, 255), 70), ((253, 255), 35), ((254, 255), 100), ((255, 0), 2)]
+run	03ff00	03ff0b	12
+run	03ff10	03ff14	5
+run	03ff17	03ff1e	8
+run	03ff20	03ff28	9
+run	03ff2a	03ff2e	5
+run	03ff30	03ff34	5
+run	03ff37	03ff3e	8
+run	03ff40	03ff4e	15
+run	04d900	04d920	33
+run	04d922	04d92a	9
+run	04d92c	04d92f	4
+run	04d931	04d939	9
+run	04d93b	04d93e	4
+run	04d940	04d946	7
+run	04d948	04d973	44
+run	04d975	04d989	21
+run	04d98b	04d992	8
+run	04d994	04d99d	10
+run	04d99f	04d9a4	6
+run	04d9a6	04d9ac	7
+run	04d9ae	04d9e4	55
+run	04d9e6	04d9ed	8
+run	04d9ef	04d9f9	11
+run	04d9fb	04d9fd	3
+run	04d9ff	04da11	19
+run	04da13	04dc11	511
+run	04dc13	04dde4	466
+run	04dde6	04de05	32
+run	04de07	04de1b	21
+run	04de1d	04ded6	186
+run	04ded8	04def1	26
+run	04def3	04e20d	795
+run	04e20f	04e30d	255
+run	04e30f	04e3b5	167
+run	04e3b7	04e40d	87
+run	04e40f	04e50d	255
+run	04e50f	04e60d	255
+run	04e60f	04e70d	255
+run	04e70f	04e80d	255
+run	04e80f	04ea0d	511
+run	04ea0f	04eb0d	255
+run	04eb0f	04ec0d	255
+run	04ec0f	04ed0d	255
+run	04ed0f	04ee0d	255
+run	04ee0f	04eee7	217
+run	04eee9	04ef37	79
+run	04ef39	04ef3c	4
+run	04ef3e	04ef43	6
+run	04ef45	04ef5d	25
+run	04ef5f	04ef6e	16
+run	04ef70	04f62b	1724
+run	04f62e	04f6ca	157
+run	04f6cc	04f6cc	1
+run	04f6ce	04f6ce	1
+run	04f6d0	04f6de	15
+run	04f6e0	04f6ea	11
+run	04f6ee	04f6ee	1
+run	04f6f0	04f766	119
+run	04f768	04f76c	5
+run	04f76e	04f76e	1
+run	04f770	04f777	8
+run	04f779	04f78a	18
+run	04f78c	04f7c0	53
+run	04f7c2	04f7c2	1
+run	04f7c4	04f7e0	29
+run	04f7e2	04f806	37
+run	04f808	04f85b	84
+run	04f85d	04f860	4
+run	04f862	04f870	15
+run	04f872	04f87f	14
+run	04f881	04f881	1
+run	04f883	04f899	23
+run	04f89b	04f89b	1
+run	04f89d	04f89d	1
+run	04f89f	04f906	104
+run	04f908	04f908	1
+run	04f90a	04f90a	1
+run	04f90c	04f90c	1
+run	04f90e	04f90e	1
+run	04f910	04f962	83
+run	04f964	04f964	1
+run	04f966	04f966	1
+run	04f968	04f96e	7
+run	04f970	04f985	22
+run	04f987	04f9d8	82
+run	04f9da	04f9e7	14
+run	04f9e9	04f9ed	5
+run	04f9ef	04fa04	22
+run	04fa06	04fad1	204
+run	04fad3	04fae7	21
+run	04fae9	04fb07	31
+run	04fb09	04fb09	1
+run	04fb0b	04fb5f	85
+run	04fb61	04fb6a	10
+run	04fb6e	04fb6e	1
+run	04fb70	04fbac	61
+run	04fbae	04fbae	1
+run	04fbb0	04fbb5	6
+run	04fbb7	04fbe7	49
+run	04fbe9	04fbe9	1
+run	04fbeb	04fbff	21
+run	04fc01	04fc01	1
+run	04fc03	04fc0a	8
+run	04fc0c	04fc0c	1
+run	04fc0e	04fc0e	1
+run	04fc10	04fc58	73
+run	04fc5a	04fc60	7
+run	04fc62	04fc62	1
+run	04fc64	04fc81	30
+run	04fc83	04fca0	30
+run	04fca2	04fcbb	26
+run	04fcbd	04fcbd	1
+run	04fcbf	04fcc0	2
+run	04fcc2	04fcc3	2
+run	04fcc5	04fcef	43
+run	04fcf1	04fcf1	1
+run	04fcf3	04fcf3	1
+run	04fcfa	04fd00	7
+run	04fd02	04fd02	1
+run	04fd04	04fd04	1
+run	04fd06	04fd06	1
+run	04fd08	04fd08	1
+run	04fd0a	04fd97	142
+run	04fd99	04fd99	1
+run	04fd9b	04fda6	12
+run	04fda8	04fda8	1
+run	04fdaa	04fdaa	1
+run	04fdac	04fdc8	29
+run	04fdce	04feaf	226

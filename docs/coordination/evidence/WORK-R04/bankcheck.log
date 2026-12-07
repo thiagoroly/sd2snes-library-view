@@ -1,0 +1,20 @@
+python3 snes/utils/bankcheck.py r04-binaries/v3.0.1.bin 458752
+067f6564471620815af370330b94aca3c6fc6f8af96fa663c91e127499c06c2f  r04-binaries/v3.0.1.bin
+  bank $C0: 726 bytes free
+  bank $C1: 291 bytes free
+  bank $C2: 362 bytes free
+  bank $C3: 177 bytes free
+*** bank $C4: bytes linked at $C4D900 (at or above $C47000) -- the guide viewer overwrites that part of the bank
+exit=1
+067f6564471620815af370330b94aca3c6fc6f8af96fa663c91e127499c06c2f  r04-binaries/v3.0.1.bin
+python3 snes/utils/bankcheck.py r04-binaries/WORK-R03-MK3-v3.0.1.bin 458752
+f57c280deab065cf414725cd283be0be6ccc4b3bbf47d4b384a9a7ce8cea66fd  r04-binaries/WORK-R03-MK3-v3.0.1.bin
+  bank $C0: 726 bytes free
+  bank $C1: 291 bytes free
+  bank $C2: 362 bytes free
+  bank $C3: 328 bytes free
+  bank $C4: 473 bytes free
+  bank $C5: 39403 bytes free
+  bank $C6: 9477 bytes free
+exit=0
+f57c280deab065cf414725cd283be0be6ccc4b3bbf47d4b384a9a7ce8cea66fd  r04-binaries/WORK-R03-MK3-v3.0.1.bin

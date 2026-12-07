@@ -1,0 +1,72 @@
+FW-R04/protocol-model.mjs
+PASS 297 checks
+enum true GAP oracle false
+negative true GAP oracle false
+fraction true GAP oracle false
+pick-count true GAP oracle false
+state true GAP oracle false
+late after cancel false PASS oracle false
+current after cancel true PASS oracle true
+late after reopen false PASS oracle false
+current after reopen true PASS oracle true
+first close true PASS oracle true
+repeated close true GAP oracle false
+second overlap false PASS oracle false
+overflow false PASS oracle false
+negative false PASS oracle false
+CFG true GAP oracle false
+MEMTEST true GAP oracle false
+nine vectors false PASS oracle false
+FW-R05/lease-model.mjs
+PASS 31 checks (abstract lease/context model)
+request op 99 false PASS oracle false
+request op 6 false PASS oracle false
+request op 7 false PASS oracle false
+negative false PASS oracle false
+fraction false PASS oracle false
+flags false PASS oracle false
+cursor type true GAP oracle false
+valid page true PASS oracle true
+transplant different limit false PASS oracle false
+grant true PASS oracle true
+handoff deferred false PASS oracle false
+wrong release false PASS oracle false
+read after release false PASS oracle false
+publish after handoff false PASS oracle false
+UI-R05/controller-model.mjs
+PASS 49
+query transplant false PASS oracle false
+cursor exceeds u32 true GAP oracle false
+description exceeds compact 80 bytes true GAP oracle false
+LM-R04/group-sidecar.mjs
+{
+  "passed": 87,
+  "costs": [
+    {
+      "n": 1000,
+      "groups": 500,
+      "v1Bytes": 60430,
+      "sidecarBytes": 4040,
+      "visits": 1000,
+      "recordBytes": 48000,
+      "ordinalBytes": 4000,
+      "randomRecordSectorUpper": 1024000
+    },
+    {
+      "n": 16000,
+      "groups": 8000,
+      "v1Bytes": 988930,
+      "sidecarBytes": 64040,
+      "visits": 16000,
+      "recordBytes": 768000,
+      "ordinalBytes": 64000,
+      "randomRecordSectorUpper": 16384000
+    }
+  ]
+}
+release limit 0 false GAP oracle true
+release limit -1 false GAP oracle true
+release limit 33 false GAP oracle true
+rechecksummed duplicate true PASS oracle true
+UI-R04 cursor transplant false GAP oracle true
+PASS 27

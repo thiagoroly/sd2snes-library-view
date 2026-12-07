@@ -1,0 +1,16 @@
+C/i65 compiled assertions 76
+gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -fno-sanitize-recover=all -no-pie -Ir04-r06/docs/coordination/evidence/FW-R05 -Ir04-r06/docs/coordination/evidence/FW-R06 /tmp/tmp2ez8f4yl/constants.c -o /tmp/tmp2ez8f4yl/constants
+constants exit=0
+gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -fno-sanitize-recover=all -no-pie -Ir04-r06/docs/coordination/evidence/FW-R05 -Ir04-r06/docs/coordination/evidence/FW-R06 r04-r06/docs/coordination/evidence/FW-R06/wire-host.c -o /tmp/tmp2ez8f4yl/wire
+PASS 315 checks
+wire exit=0
+gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -fno-sanitize-recover=all -no-pie -Ir04-r06/docs/coordination/evidence/FW-R05 -Ir04-r06/docs/coordination/evidence/FW-R06 /tmp/tmp2ez8f4yl/golden.c -o /tmp/tmp2ez8f4yl/golden
+TITLES_NEW request=1
+ACQUIRE_PAGE request=1
+RELEASE_PAGE request=1
+RELEASES_NEW request=1
+PICK request=1
+ACQUIRE_STAGE request=1
+RELEASE_STAGE request=1
+CLOSE request=1
+golden exit=0

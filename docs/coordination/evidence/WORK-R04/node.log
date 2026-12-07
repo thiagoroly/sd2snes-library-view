@@ -1,0 +1,288 @@
+v24.22.3
+node evidence/FW-R03/protocol-model.mjs
+057c649a01919a83df9028598b6515c6f85b5bb0838898b7c655dae785aff037  evidence/FW-R03/protocol-model.mjs
+PASS: token, nonce, seq wrap, busy, cancel, invalidation, bound, close
+exit=0
+node evidence/FW-R04/protocol-model.mjs
+6de72b39c2d4e08e92df6f7ac28156f3fbf3b698e46d5cb349dc100885ecc24b  evidence/FW-R04/protocol-model.mjs
+PASS 297 checks
+exit=0
+node evidence/FW-R05/lease-model.mjs
+ce56c268cdd122badd6572f8fe6085915bab16fa594425da000cf0b520ea80d0  evidence/FW-R05/lease-model.mjs
+PASS 31 checks (abstract lease/context model)
+exit=0
+node evidence/UI-R04/navigation-model.mjs
+e9ef4964291f3746d9011a85648dd923541fecea4fb098c1b2ccc10dcc40cede  evidence/UI-R04/navigation-model.mjs
+PASS 27
+exit=0
+node evidence/UI-R05/controller-model.mjs
+36852bba010518eb079a0d7d81127d44c5c4fcd903424f829bc05921c1e7df0d  evidence/UI-R05/controller-model.mjs
+PASS 49
+exit=0
+node evidence/LM-R03/batch-cost.mjs
+a80fea71142c7d13c2e40e3c9bf4515d36a069db2358ced96c3e998870764750  evidence/LM-R03/batch-cost.mjs
+[
+  {
+    "n": 1000,
+    "b": 16,
+    "ids": [
+      500,
+      501,
+      502,
+      503,
+      504,
+      505,
+      506,
+      507,
+      508,
+      509
+    ],
+    "visits": 34000,
+    "total": 500,
+    "hasMore": true
+  },
+  {
+    "n": 1000,
+    "b": 32,
+    "ids": [
+      500,
+      501,
+      502,
+      503,
+      504,
+      505,
+      506,
+      507,
+      508,
+      509
+    ],
+    "visits": 18000,
+    "total": 500,
+    "hasMore": true
+  },
+  {
+    "n": 1000,
+    "b": 64,
+    "ids": [
+      500,
+      501,
+      502,
+      503,
+      504,
+      505,
+      506,
+      507,
+      508,
+      509
+    ],
+    "visits": 10000,
+    "total": 500,
+    "hasMore": true
+  },
+  {
+    "n": 1000,
+    "b": 128,
+    "ids": [
+      500,
+      501,
+      502,
+      503,
+      504,
+      505,
+      506,
+      507,
+      508,
+      509
+    ],
+    "visits": 6000,
+    "total": 500,
+    "hasMore": true
+  },
+  {
+    "n": 16000,
+    "b": 16,
+    "ids": [
+      8000,
+      8001,
+      8002,
+      8003,
+      8004,
+      8005,
+      8006,
+      8007,
+      8008,
+      8009
+    ],
+    "visits": 8032000,
+    "total": 8000,
+    "hasMore": true
+  },
+  {
+    "n": 16000,
+    "b": 32,
+    "ids": [
+      8000,
+      8001,
+      8002,
+      8003,
+      8004,
+      8005,
+      8006,
+      8007,
+      8008,
+      8009
+    ],
+    "visits": 4032000,
+    "total": 8000,
+    "hasMore": true
+  },
+  {
+    "n": 16000,
+    "b": 64,
+    "ids": [
+      8000,
+      8001,
+      8002,
+      8003,
+      8004,
+      8005,
+      8006,
+      8007,
+      8008,
+      8009
+    ],
+    "visits": 2032000,
+    "total": 8000,
+    "hasMore": true
+  },
+  {
+    "n": 16000,
+    "b": 128,
+    "ids": [
+      8000,
+      8001,
+      8002,
+      8003,
+      8004,
+      8005,
+      8006,
+      8007,
+      8008,
+      8009
+    ],
+    "visits": 1040000,
+    "total": 8000,
+    "hasMore": true
+  }
+]
+exit=0
+node evidence/LM-R03/oracle.mjs
+976bc4f488456a6320f3383d0cda984d9781b8e8dff83f26d4a2790a5fd489a7  evidence/LM-R03/oracle.mjs
+{
+  "passed": 39,
+  "costs": [
+    {
+      "n": 1000,
+      "groups": 500,
+      "visits": 1001000,
+      "passes": 1000,
+      "total": 500,
+      "hasMore": true
+    },
+    {
+      "n": 16000,
+      "groups": 8000,
+      "visits": 256016000,
+      "passes": 16000,
+      "total": 8000,
+      "hasMore": true
+    }
+  ],
+  "g0": "53 32 4c 49 42 49 44 58 01 00 20 00 30 00 00 00 00 00 00 00 20 00 00 00 20 00 00 00 21 00 00 00 00",
+  "g1": "53 32 4c 49 42 49 44 58 01 00 20 00 30 00 00 00 01 00 00 00 20 00 00 00 50 00 00 00 59 00 00 00 01 00 00 00 07 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ff 00 00 00 00 00 00 00 00 00 00 41 2e 73 66 63 00 41 00"
+}
+exit=0
+node evidence/LM-R04/group-sidecar.mjs
+12acd06d4ee9dadcc3eabaf9f788579166eaf9cf02c263730979b1e11b6e01ab  evidence/LM-R04/group-sidecar.mjs
+{
+  "passed": 87,
+  "costs": [
+    {
+      "n": 1000,
+      "groups": 500,
+      "v1Bytes": 60430,
+      "sidecarBytes": 4040,
+      "visits": 1000,
+      "recordBytes": 48000,
+      "ordinalBytes": 4000,
+      "randomRecordSectorUpper": 1024000
+    },
+    {
+      "n": 16000,
+      "groups": 8000,
+      "v1Bytes": 988930,
+      "sidecarBytes": 64040,
+      "visits": 16000,
+      "recordBytes": 768000,
+      "ordinalBytes": 64000,
+      "randomRecordSectorUpper": 16384000
+    }
+  ]
+}
+exit=0
+node evidence/LM-R04/independent-model.mjs
+5a74365cebda7581da4724ac6f286a472a13fea4836c79b7a164f73beb79a9b0  evidence/LM-R04/independent-model.mjs
+{
+  "checks": 194,
+  "costs": [
+    {
+      "n": 1000,
+      "visits": 1000,
+      "recordBytes": 48000,
+      "sidecarBytes": 4040,
+      "recordSectorUpper": 1024000,
+      "temporaryOrdinalBytes": 2000
+    },
+    {
+      "n": 16000,
+      "visits": 16000,
+      "recordBytes": 768000,
+      "sidecarBytes": 64040,
+      "recordSectorUpper": 16384000,
+      "temporaryOrdinalBytes": 32000
+    }
+  ]
+}
+exit=0
+node evidence/LM-R05/precomputed-view.mjs
+afb2469409753a1533cf8211b4ad9879b6c1f3d81388d62ed34d43667a20ef11  evidence/LM-R05/precomputed-view.mjs
+{
+  "checks": 75,
+  "costs": [
+    {
+      "n": 1000,
+      "g": 500,
+      "groupPermutation": 4000,
+      "defaultTitleVector": 2000,
+      "openStat": 1000,
+      "linearPage": 1000,
+      "fastPageOrdinalBytes": 40,
+      "fastPageRecordBytes": 480,
+      "fastPageStatUpper": 10,
+      "fastPageSectorUpper": 11264
+    },
+    {
+      "n": 16000,
+      "g": 8000,
+      "groupPermutation": 64000,
+      "defaultTitleVector": 32000,
+      "openStat": 16000,
+      "linearPage": 16000,
+      "fastPageOrdinalBytes": 40,
+      "fastPageRecordBytes": 480,
+      "fastPageStatUpper": 10,
+      "fastPageSectorUpper": 11264
+    }
+  ]
+}
+exit=0
