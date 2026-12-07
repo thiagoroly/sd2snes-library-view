@@ -1,0 +1,29 @@
+gcc (Debian 14.2.0-19) 14.2.0
+ca1bd9e17df5654922b4cb3d94120bb7f74076ad22842a278f381e0b340b97ef  work-current/docs/coordination/evidence/FW-R09/lifecycle-host.c
+gcc -std=c11 -Wall -Wextra -Werror -pedantic -g -fsanitize=address,undefined -fno-sanitize-recover=all -no-pie work-current/docs/coordination/evidence/FW-R09/lifecycle-host.c -o r06-host/FW-R09
+compile exit=0
+ASAN_OPTIONS=detect_leaks=0 r06-host/FW-R09
+PASS 49 checks
+run exit=0
+2324188a2fafbc4e65ee57a37230f1b1b035a8643788d9e2e4365f6275cce3a6  work-current/docs/coordination/evidence/LM-R09/pipeline.c
+45d913ca633e83cfe9a9cf16b4d77e99b6a68b03436eb00d4fd6c9c8f57418ce  work-current/docs/coordination/evidence/LM-R09/reader.c
+9161ccfb28eacc528d8eea0623b47b536144ceda15cfcd57be3aedc896928cb5  work-current/docs/coordination/evidence/LM-R09/test.c
+gcc -std=c11 -Wall -Wextra -Werror -pedantic -g -fsanitize=address,undefined -fno-sanitize-recover=all -no-pie work-current/docs/coordination/evidence/LM-R09/test.c -o r06-host/LM-R09
+In file included from work-current/docs/coordination/evidence/LM-R09/test.c:3:
+work-current/docs/coordination/evidence/LM-R09/pipeline.c: In function ‘path_ok’:
+work-current/docs/coordination/evidence/LM-R09/pipeline.c:32:2: error: this ‘for’ clause does not guard... [-Werror=misleading-indentation]
+   32 |  for(k=0;k<n&&p[a+k]!='.';k++);if(equal_ascii(p+a,k,"con")||equal_ascii(p+a,k,"prn")||equal_ascii(p+a,k,"aux")||equal_ascii(p+a,k,"nul")||(k==4&&(equal_ascii(p+a,3,"com")||equal_ascii(p+a,3,"lpt"))&&p[a+3]>='1'&&p[a+3]<='9'))return 0;
+      |  ^~~
+work-current/docs/coordination/evidence/LM-R09/pipeline.c:32:32: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘for’
+   32 |  for(k=0;k<n&&p[a+k]!='.';k++);if(equal_ascii(p+a,k,"con")||equal_ascii(p+a,k,"prn")||equal_ascii(p+a,k,"aux")||equal_ascii(p+a,k,"nul")||(k==4&&(equal_ascii(p+a,3,"com")||equal_ascii(p+a,3,"lpt"))&&p[a+3]>='1'&&p[a+3]<='9'))return 0;
+      |                                ^~
+cc1: all warnings being treated as errors
+compile exit=1
+2709ac299d474bb406f4277dcd5f5ce77fbfd322338452916db09398f0b0c16d  work-current/docs/coordination/evidence/LM-R10/test.c
+45d913ca633e83cfe9a9cf16b4d77e99b6a68b03436eb00d4fd6c9c8f57418ce  work-current/docs/coordination/evidence/LM-R10/reader.c
+b2156709ee418e03b58c36ba147752e95a3df1dffd31b313bac729e1a209815d  work-current/docs/coordination/evidence/LM-R10/pipeline.c
+gcc -std=c11 -Wall -Wextra -Werror -pedantic -g -fsanitize=address,undefined -fno-sanitize-recover=all -no-pie work-current/docs/coordination/evidence/LM-R10/test.c -o r06-host/LM-R10
+compile exit=0
+ASAN_OPTIONS=detect_leaks=0 r06-host/LM-R10
+PASS 64 checks; row=12 candidate=16 pipeline=1024 pick=384
+run exit=0

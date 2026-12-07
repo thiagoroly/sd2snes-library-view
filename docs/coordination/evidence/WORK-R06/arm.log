@@ -1,0 +1,138 @@
++ set -ex
++ p=arm-gnu-toolchain-13.3.rel1-x86_64-arm-none-eabi/bin/arm-none-eabi-
++ arm-gnu-toolchain-13.3.rel1-x86_64-arm-none-eabi/bin/arm-none-eabi-gcc --version
++ head -1
+arm-none-eabi-gcc (Arm GNU Toolchain 13.3.Rel1 (Build arm-13.24)) 13.3.1 20240614
++ arm-gnu-toolchain-13.3.rel1-x86_64-arm-none-eabi/bin/arm-none-eabi-gcc -std=c11 -mcpu=cortex-m3 -mthumb -Os -fstack-usage -Iwork-current/docs/coordination/evidence/WORK-R06/../LM-R09 -c work-current/docs/coordination/evidence/WORK-R06/arm-probe.c -o r06-host/lm-arm.o
++ arm-gnu-toolchain-13.3.rel1-x86_64-arm-none-eabi/bin/arm-none-eabi-size -A r06-host/lm-arm.o
+r06-host/lm-arm.o  :
+section           size   addr
+.text             3868      0
+.data                0      0
+.bss              1840      0
+.rodata.str1.1     105      0
+.rodata            136      0
+.comment            70      0
+.ARM.attributes     45      0
+Total             6064
+
+
++ arm-gnu-toolchain-13.3.rel1-x86_64-arm-none-eabi/bin/arm-none-eabi-nm -S r06-host/lm-arm.o
++ rg measur
+0000020a 00000316 T measure_open
+00000520 000007b2 T measure_page
+00000cd2 00000248 T measure_start
+00000508 00000228 B measured_cache
+00000000 00000460 B measured_pipeline
+00000460 000000a8 B measured_reader
+00000078 00000010 R measured_sizes
++ arm-gnu-toolchain-13.3.rel1-x86_64-arm-none-eabi/bin/arm-none-eabi-objdump -s -j .rodata r06-host/lm-arm.o
++ head -12
+
+r06-host/lm-arm.o:     file format elf32-littlearm
+
+Contents of section .rodata:
+ 0000 ac200000 1a209201 1e202620 20202120  . ... ... &   ! 
+ 0010 c6023020 60013920 52010000 7d010000  ..0 `.9 R...}...
+ 0020 00001820 19201c20 1d202220 13201420  ... . . . " . . 
+ 0030 dc022221 61013a20 53010000 7e017801  .."!a.: S...~.x.
+ 0040 32000000 36000000 3a000000 3e000000  2...6...:...>...
+ 0050 42000000 48000000 4b000000 4e000000  B...H...K...N...
+ 0060 52000000 55000000 59000000 5d000000  R...U...Y...]...
+ 0070 61000000 65000000 28020000 a8000000  a...e...(.......
++ cat r06-host/lm-arm.su
+work-current/docs/coordination/evidence/WORK-R06/../LM-R09/reader.c:10:17:u32	0	static
+work-current/docs/coordination/evidence/WORK-R06/../LM-R09/reader.c:12:15:byte	32	static
+work-current/docs/coordination/evidence/WORK-R06/../LM-R09/reader.c:26:15:utf	0	static
+work-current/docs/coordination/evidence/WORK-R06/../LM-R09/pipeline.c:21:17:fold	0	static
+work-current/docs/coordination/evidence/WORK-R06/../LM-R09/pipeline.c:37:15:stop	0	static
+work-current/docs/coordination/evidence/WORK-R06/../LM-R09/pipeline.c:59:13:after_emit	8	static
+work-current/docs/coordination/evidence/WORK-R06/../LM-R09/pipeline.c:26:12:equal_ascii	16	static
+work-current/docs/coordination/evidence/WORK-R06/../LM-R09/pipeline.c:61:13:accept_query	0	static
+work-current/docs/coordination/evidence/WORK-R06/arm-probe.c:6:8:measure_open	32	static
+work-current/docs/coordination/evidence/WORK-R06/arm-probe.c:9:8:measure_page	80	static
+work-current/docs/coordination/evidence/WORK-R06/arm-probe.c:12:8:measure_start	152	static
++ p=arm-gnu-toolchain-13.3.rel1-x86_64-arm-none-eabi/bin/arm-none-eabi-
++ for kind in fw codec
++ inc=work-current/docs/coordination/evidence/WORK-R06/../FW-R09
++ '[' fw = fw ']'
++ arm-gnu-toolchain-13.3.rel1-x86_64-arm-none-eabi/bin/arm-none-eabi-gcc -std=c11 -mcpu=cortex-m3 -mthumb -Os -fstack-usage -Iwork-current/docs/coordination/evidence/WORK-R06/../FW-R09 -c work-current/docs/coordination/evidence/WORK-R06/arm-fw.c -o r06-host/fw-arm.o
++ arm-gnu-toolchain-13.3.rel1-x86_64-arm-none-eabi/bin/arm-none-eabi-size -A r06-host/fw-arm.o
+r06-host/fw-arm.o  :
+section           size   addr
+.text             2576      0
+.data                0      0
+.bss                44      0
+.rodata.str1.1     527      0
+.rodata              8      0
+.comment            70      0
+.ARM.attributes     45      0
+Total             3270
+
+
++ arm-gnu-toolchain-13.3.rel1-x86_64-arm-none-eabi/bin/arm-none-eabi-nm -S r06-host/fw-arm.o
++ rg measur
+00000a08 00000004 T measure_finish
+00000a0c 00000004 T measure_path
+00000a04 00000004 T measure_request
+00000004 00000028 B measured_session
+00000000 00000008 R measured_sizes
++ rg measure_ r06-host/fw-arm.su
+work-current/docs/coordination/evidence/WORK-R06/arm-fw.c:6:6:measure_request	0	static
+work-current/docs/coordination/evidence/WORK-R06/arm-fw.c:7:6:measure_finish	0	static
+work-current/docs/coordination/evidence/WORK-R06/arm-fw.c:8:6:measure_path	0	static
++ for kind in fw codec
++ inc=work-current/docs/coordination/evidence/WORK-R06/../FW-R09
++ '[' codec = fw ']'
++ inc=r06-r10/docs/coordination/evidence/FW-R10
++ arm-gnu-toolchain-13.3.rel1-x86_64-arm-none-eabi/bin/arm-none-eabi-gcc -std=c11 -mcpu=cortex-m3 -mthumb -Os -fstack-usage -Ir06-r10/docs/coordination/evidence/FW-R10 -c work-current/docs/coordination/evidence/WORK-R06/arm-codec.c -o r06-host/codec-arm.o
++ arm-gnu-toolchain-13.3.rel1-x86_64-arm-none-eabi/bin/arm-none-eabi-size -A r06-host/codec-arm.o
+r06-host/codec-arm.o  :
+section           size   addr
+.text             4528      0
+.data                0      0
+.bss              1684      0
+.rodata.str1.1     534      0
+.rodata             12      0
+.comment            70      0
+.ARM.attributes     45      0
+Total             6873
+
+
++ arm-gnu-toolchain-13.3.rel1-x86_64-arm-none-eabi/bin/arm-none-eabi-nm -S r06-host/codec-arm.o
++ rg measur
+000011aa 00000004 T measure_complete
+0000119c 0000000e T measure_exchange
+00000004 00000690 B measured_session
+00000000 0000000c R measured_sizes
++ rg measure_ r06-host/codec-arm.su
+work-current/docs/coordination/evidence/WORK-R06/arm-codec.c:6:6:measure_exchange	4	static
+work-current/docs/coordination/evidence/WORK-R06/arm-codec.c:9:6:measure_complete	0	static
+fw actual frames, including callees
+work-current/docs/coordination/evidence/WORK-R06/../FW-R09/lifecycle-host.c:13:17:get	0	static
+work-current/docs/coordination/evidence/WORK-R06/../FW-R09/lifecycle-host.c:14:13:put	0	static
+work-current/docs/coordination/evidence/WORK-R06/../FW-R09/lifecycle-host.c:34:13:finish	16	static
+work-current/docs/coordination/evidence/WORK-R06/../FW-R09/lifecycle-host.c:15:13:open_session	16	static
+work-current/docs/coordination/evidence/WORK-R06/../FW-R09/lifecycle-host.c:20:13:request	20	static
+work-current/docs/coordination/evidence/WORK-R06/../FW-R09/lifecycle-host.c:38:13:path_ok	32	static
+work-current/docs/coordination/evidence/WORK-R06/../FW-R09/lifecycle-host.c:54:13:echo.constprop	8	static
+work-current/docs/coordination/evidence/WORK-R06/../FW-R09/lifecycle-host.c:53:13:row.constprop	16	static
+work-current/docs/coordination/evidence/WORK-R06/../FW-R09/lifecycle-host.c:57:5:author_main	888	static
+work-current/docs/coordination/evidence/WORK-R06/arm-fw.c:6:6:measure_request	0	static
+work-current/docs/coordination/evidence/WORK-R06/arm-fw.c:7:6:measure_finish	0	static
+work-current/docs/coordination/evidence/WORK-R06/arm-fw.c:8:6:measure_path	0	static
+codec actual frames, including callees
+r06-r10/docs/coordination/evidence/FW-R10/codec-host.c:12:17:rd	0	static
+r06-r10/docs/coordination/evidence/FW-R10/codec-host.c:14:13:wr	0	static
+r06-r10/docs/coordination/evidence/FW-R10/codec-host.c:16:13:zero	0	static
+r06-r10/docs/coordination/evidence/FW-R10/codec-host.c:60:13:pair	8	static
+r06-r10/docs/coordination/evidence/FW-R10/codec-host.c:59:13:accepted	8	static
+r06-r10/docs/coordination/evidence/FW-R10/codec-host.c:97:13:cmd	16	static
+r06-r10/docs/coordination/evidence/FW-R10/codec-host.c:39:13:string_ok	16	static
+r06-r10/docs/coordination/evidence/FW-R10/codec-host.c:58:13:envelope.constprop	0	static
+r06-r10/docs/coordination/evidence/FW-R10/codec-host.c:28:13:path_ok.constprop	40	static
+r06-r10/docs/coordination/evidence/FW-R10/codec-host.c:54:13:complete	56	static
+r06-r10/docs/coordination/evidence/FW-R10/codec-host.c:62:13:exchange	112	static
+r06-r10/docs/coordination/evidence/FW-R10/codec-host.c:98:5:author_main	2280	static
+work-current/docs/coordination/evidence/WORK-R06/arm-codec.c:6:6:measure_exchange	4	static
+work-current/docs/coordination/evidence/WORK-R06/arm-codec.c:9:6:measure_complete	0	static

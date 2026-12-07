@@ -1,0 +1,60 @@
++ flags=(-std=c11 -Wall -Wextra -Werror -pedantic -g -fsanitize=address,undefined -fno-sanitize-recover=all -no-pie)
++ gcc -std=c11 -Wall -Wextra -Werror -pedantic -g -fsanitize=address,undefined -fno-sanitize-recover=all -no-pie -Wno-error=misleading-indentation work-current/docs/coordination/evidence/WORK-R06/../LM-R09/test.c -o r06-host/lm09-retry
+In file included from work-current/docs/coordination/evidence/WORK-R06/../LM-R09/test.c:3:
+work-current/docs/coordination/evidence/WORK-R06/../LM-R09/pipeline.c: In function ‘path_ok’:
+work-current/docs/coordination/evidence/WORK-R06/../LM-R09/pipeline.c:32:2: warning: this ‘for’ clause does not guard... [-Wmisleading-indentation]
+   32 |  for(k=0;k<n&&p[a+k]!='.';k++);if(equal_ascii(p+a,k,"con")||equal_ascii(p+a,k,"prn")||equal_ascii(p+a,k,"aux")||equal_ascii(p+a,k,"nul")||(k==4&&(equal_ascii(p+a,3,"com")||equal_ascii(p+a,3,"lpt"))&&p[a+3]>='1'&&p[a+3]<='9'))return 0;
+      |  ^~~
+work-current/docs/coordination/evidence/WORK-R06/../LM-R09/pipeline.c:32:32: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘for’
+   32 |  for(k=0;k<n&&p[a+k]!='.';k++);if(equal_ascii(p+a,k,"con")||equal_ascii(p+a,k,"prn")||equal_ascii(p+a,k,"aux")||equal_ascii(p+a,k,"nul")||(k==4&&(equal_ascii(p+a,3,"com")||equal_ascii(p+a,3,"lpt"))&&p[a+3]>='1'&&p[a+3]<='9'))return 0;
+      |                                ^~
++ ASAN_OPTIONS=detect_leaks=0
++ r06-host/lm09-retry
+PASS 45 checks
++ echo 'LM-R09 warning-only retry exit=0'
+LM-R09 warning-only retry exit=0
++ for t in lm fw
++ '[' lm = lm ']'
++ src=LM-R09
++ gcc -std=c11 -Wall -Wextra -Werror -pedantic -g -fsanitize=address,undefined -fno-sanitize-recover=all -no-pie -Wno-error=misleading-indentation -Iwork-current/docs/coordination/evidence/WORK-R06/../LM-R09 work-current/docs/coordination/evidence/WORK-R06/probe-lm.c -o r06-host/lm-probe
+In file included from work-current/docs/coordination/evidence/WORK-R06/../LM-R09/test.c:3,
+                 from work-current/docs/coordination/evidence/WORK-R06/probe-lm.c:2:
+work-current/docs/coordination/evidence/WORK-R06/../LM-R09/pipeline.c: In function ‘path_ok’:
+work-current/docs/coordination/evidence/WORK-R06/../LM-R09/pipeline.c:32:2: warning: this ‘for’ clause does not guard... [-Wmisleading-indentation]
+   32 |  for(k=0;k<n&&p[a+k]!='.';k++);if(equal_ascii(p+a,k,"con")||equal_ascii(p+a,k,"prn")||equal_ascii(p+a,k,"aux")||equal_ascii(p+a,k,"nul")||(k==4&&(equal_ascii(p+a,3,"com")||equal_ascii(p+a,3,"lpt"))&&p[a+3]>='1'&&p[a+3]<='9'))return 0;
+      |  ^~~
+work-current/docs/coordination/evidence/WORK-R06/../LM-R09/pipeline.c:32:32: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘for’
+   32 |  for(k=0;k<n&&p[a+k]!='.';k++);if(equal_ascii(p+a,k,"con")||equal_ascii(p+a,k,"prn")||equal_ascii(p+a,k,"aux")||equal_ascii(p+a,k,"nul")||(k==4&&(equal_ascii(p+a,3,"com")||equal_ascii(p+a,3,"lpt"))&&p[a+3]>='1'&&p[a+3]<='9'))return 0;
+      |                                ^~
++ ASAN_OPTIONS=detect_leaks=0
++ r06-host/lm-probe
+OPEN exact - 1: PASS
+OPEN exact: PASS
+OPEN short read: PASS
+query changed with issued cursor: PASS
+forged anchor: PASS
+reverse restores all 10 rows: PASS
+pipeline exact: PASS
+pipeline exact - 1: PASS
+epoch change: PASS
+availability IO: PASS
+pipeline short read: PASS
+duplicate ordinal: PASS
+sizeof cache=560 reader=176 pipeline=1144 cursor=32; OPEN steps=2376 pipeline steps=3970
++ echo 'probe-lm exit=0'
+probe-lm exit=0
++ for t in lm fw
++ '[' fw = lm ']'
++ src=FW-R09
++ gcc -std=c11 -Wall -Wextra -Werror -pedantic -g -fsanitize=address,undefined -fno-sanitize-recover=all -no-pie -Wno-error=misleading-indentation -Iwork-current/docs/coordination/evidence/WORK-R06/../FW-R09 work-current/docs/coordination/evidence/WORK-R06/probe-fw.c -o r06-host/fw-probe
++ ASAN_OPTIONS=detect_leaks=0
++ r06-host/fw-probe
+foreign context ACQUIRE: 0 expected 0
+foreign context RELEASE: 0 expected 0
+late completion: 0 expected 0
+wide next: 0 expected 0
+row accepts traversal (structure only): 0 expected 0
+page completion may manufacture PICK stage: 0 expected 0
+sizeof Session=40 Msg=44
++ echo 'probe-fw exit=0'
+probe-fw exit=0
