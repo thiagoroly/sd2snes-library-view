@@ -77,7 +77,7 @@ static bool exchange(Session *s,const uint8_t *i,size_t n,uint8_t *o,size_t out,
  case BEGIN: if(s->writing||s->reading||s->state==BUSY||s->closing||s->aborted||off||rd(i+4)!=s->token||rd16(i+8)!=48||i[10]!=1||i[11])return false;s->writing=true;s->w=0;memset(s->req,0,48);break;
  case WRITE: if(!s->writing||off!=s->w||s->w>=48)return false;memcpy(s->req+s->w,i+4,8);s->w+=8;break;
  case COMMIT:{Query q;if(!s->writing||off!=48||s->w!=48||!decode(s->req,48,&q)||q.token!=s->token||q.nonce!=s->nonce||q.ticket<=s->last||rd(i+4)!=q.token||rd(i+8)!=q.ticket)return false;
-  if(q.op<=2){unsigned k=q.op-1;if(q.context){if(!same_context(&s->ctx[k],&q))return false;}else{if(s->context_id==UINT32_MAX)return false;q.context=++s->context_id;s->ctx[k]=(Context){.valid=true,.q=q,.id=q.context};if(k==0)s->ctx[1].valid=false;}}
+  if(q.op<=2){if(q.op==2&&!q.context){if(!s->consumed||s->q.op!=1||s->state!=DONE||s->header[47]!=PAGE)return false;bool found=false;for(unsigned j=0;j<s->header[5];j++){const uint8_t *row=s->backing+j*137;if(row[136]==q.kind&&rd(row+132)==q.key)found=true;}if(!found)return false;}unsigned k=q.op-1;if(q.context){if(!same_context(&s->ctx[k],&q))return false;}else{if(s->context_id==UINT32_MAX)return false;q.context=++s->context_id;s->ctx[k]=(Context){.valid=true,.q=q,.id=q.context};if(k==0)s->ctx[1].valid=false;}}
   else if(q.op==3){if(!s->consumed||s->q.op!=2||s->state!=DONE||s->header[47]!=PAGE||q.context!=s->q.context||memcmp(q.q,s->q.q,13))return false;bool found=false;for(unsigned j=0;j<s->header[5];j++)if(s->members[j]==q.key)found=true;if(!found)return false;}
   else if(q.op==4)return false; /* BUSY cancellation uses ABORT */
   else if(!s->consumed||q.context!=s->q.context||memcmp(q.q,s->q.q,13)|| (s->stage&&(s->q.op!=3||s->state!=DONE||s->stage_ticket!=s->source||s->stage_context!=q.context||s->stage_epoch!=epoch)))return false;
@@ -101,7 +101,8 @@ static bool exchange(Session *s,const uint8_t *i,size_t n,uint8_t *o,size_t out,
 /* Consume only after a caller-proven native gate, exact identity and path.
  * External backing remains exclusively owned until consumption or invalidation.
  * No FAT identity proof is supplied by this host codec. */
+static void invalidate_stage(Session *s){s->stage=false;s->stage_consumed=true;}
 static bool restore_once(Session *s,uint32_t epoch,uint32_t token,uint32_t context,uint32_t ticket,uint32_t ordinal,const uint8_t *path,size_t n){
  if(s->live||s->outstanding||!s->closing||s->aborted||!s->stage||s->stage_consumed||s->stage_epoch!=epoch||s->token!=token||s->stage_context!=context||s->stage_ticket!=ticket||s->stage_ordinal!=ordinal||!path_ok(path,n)||!s->backing||s->capacity<256||memcmp(s->backing,path,256))return false;
- s->stage_consumed=true;s->stage=false;return true;
+ invalidate_stage(s);return true;
 }
