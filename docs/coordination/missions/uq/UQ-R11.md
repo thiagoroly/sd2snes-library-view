@@ -1,0 +1,2 @@
+# UQ-R11 — Auditoria R10 e gate final host
+Leia R10 reais e WORK-R06 logs/probes/golden/ARM. Audite full codec, pipeline releases/PICK e memory lifetimes, fresh context mismatch, source/epoch/one-shot, error/ABORT/fence, negativos concretos. Diferencie ARM isolated compile de link/stack real. Prepare checklist mínimo para última validação host e diagnóstico G1+, priorize apenas blockers concretos; não repetir EXT1/FFAC pesquisas. R11 se disponível, não aguardar. reports/uq/UQ-R11.md.

@@ -1,0 +1,2 @@
+# UI-R11 — Golden encadeado e diagnóstico
+Leia C10 e FW-R10 codec real, UI-R10 golden e Work replay. Novo golden independente fresh context1 (não preload contador), sequência TITLES→RELEASES→PICK→CLOSE→FENCE com precondições explícitas, negativos ABORT, stale stage, partial/unchanged reply. Corrija seq final e política error/no overwrite, preserve R10. Cliente diagnóstico 65816 preciso, sem leitura PARAM após fence, gate native ainda pendente, map/WRAM/stack e canários, sem produção/build. Entregar fixture verificável para Work futuro. reports/ui/UI-R11.md.
