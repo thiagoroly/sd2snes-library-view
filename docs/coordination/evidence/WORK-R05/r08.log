@@ -1,0 +1,24 @@
++ d=r05-r08/docs/coordination/evidence/LM-R08
++ sha256sum r05-r08/docs/coordination/evidence/LM-R08/page-test.c r05-r08/docs/coordination/evidence/LM-R08/page.c r05-r08/docs/coordination/evidence/LM-R08/reader.c r05-r08/docs/coordination/evidence/LM-R08/test.c
+c67bc790bad5589a0e1f453c920332d587fd0d1ca1c1da385231f3d2becc0f8f  r05-r08/docs/coordination/evidence/LM-R08/page-test.c
+fc5c8b2a7278cc012d33ad3ffc48487135dc553cddb7f9f473ed2fce0095c911  r05-r08/docs/coordination/evidence/LM-R08/page.c
+9fbdbafa5d0b2531123e9bba7028eb65c561049349d1cacf5fb2f38409ed9202  r05-r08/docs/coordination/evidence/LM-R08/reader.c
+5f1c36142792118c128280dc4950fab9bf4d6d7a33c1a1dbb5c4c47fb9eecfb6  r05-r08/docs/coordination/evidence/LM-R08/test.c
++ for name in test page-test
++ gcc -std=c11 -Wall -Wextra -Werror -pedantic -g -fsanitize=address,undefined -fno-sanitize-recover=all -no-pie r05-r08/docs/coordination/evidence/LM-R08/test.c -o r05-host/lm-r08-test
++ echo 'compile exit=0'
+compile exit=0
++ ASAN_OPTIONS=detect_leaks=0
++ r05-host/lm-r08-test
+PASS 104 checks; reader=176 cache=560
++ echo 'run exit=0'
+run exit=0
++ for name in test page-test
++ gcc -std=c11 -Wall -Wextra -Werror -pedantic -g -fsanitize=address,undefined -fno-sanitize-recover=all -no-pie r05-r08/docs/coordination/evidence/LM-R08/page-test.c -o r05-host/lm-r08-page-test
++ echo 'compile exit=0'
+compile exit=0
++ ASAN_OPTIONS=detect_leaks=0
++ r05-host/lm-r08-page-test
+PASS 103 page checks; page=200
++ echo 'run exit=0'
+run exit=0

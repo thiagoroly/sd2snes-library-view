@@ -1,0 +1,36 @@
++ gcc --version
++ head -1
+gcc (Debian 14.2.0-19) 14.2.0
++ node --version
+v24.22.3
++ sha256sum FW-R07/lifecycle-host.c LM-R07/parser.c LM-R07/test.c LM-R07/contracts.mjs
+63bee988b95da4fc837e8521d71fec87799ffb45608a37f15bf444017717b83b  FW-R07/lifecycle-host.c
+23551f1e849866843e43aba53a297df1d046fa9bacb44b79770b6810c2fa1f75  LM-R07/parser.c
+421d9371e1f12c893cb4d310e531b743dcfa2ce7a215e3dd834a952802d79a12  LM-R07/test.c
+b4b813d6688ff4733dd084b329b26d5d650679501e2d9f7bfb0c4c2ce3389fca  LM-R07/contracts.mjs
++ for f in FW-R07/lifecycle-host.c LM-R07/test.c
+++ basename FW-R07/lifecycle-host.c .c
++ o=../../../../r05-host/lifecycle-host
++ gcc -std=c11 -Wall -Wextra -Werror -pedantic -g -fsanitize=address,undefined -fno-sanitize-recover=all -no-pie FW-R07/lifecycle-host.c -o ../../../../r05-host/lifecycle-host
++ echo 'compile exit=0'
+compile exit=0
++ ASAN_OPTIONS=detect_leaks=0
++ ../../../../r05-host/lifecycle-host
+PASS 37 checks
++ echo 'run exit=0'
+run exit=0
++ for f in FW-R07/lifecycle-host.c LM-R07/test.c
+++ basename LM-R07/test.c .c
++ o=../../../../r05-host/test
++ gcc -std=c11 -Wall -Wextra -Werror -pedantic -g -fsanitize=address,undefined -fno-sanitize-recover=all -no-pie LM-R07/test.c -o ../../../../r05-host/test
++ echo 'compile exit=0'
+compile exit=0
++ ASAN_OPTIONS=detect_leaks=0
++ ../../../../r05-host/test
+PASS 133 checks; sizeof(index_t)=64 record=52
++ echo 'run exit=0'
+run exit=0
++ node LM-R07/contracts.mjs
+PASS 23
++ echo 'node exit=0'
+node exit=0

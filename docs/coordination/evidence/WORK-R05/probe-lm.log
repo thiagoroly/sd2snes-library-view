@@ -1,0 +1,6 @@
++ sha256sum r05-coord/docs/coordination/evidence/WORK-R05/probe-lm.c
+56eba623f55fc01df1fd96021be26e36a1bc21efea6f7f16ea6f3d191fac5cf5  r05-coord/docs/coordination/evidence/WORK-R05/probe-lm.c
++ gcc -std=c11 -Wall -Wextra -Werror -pedantic -g -fsanitize=address,undefined -fno-sanitize-recover=all -no-pie -Ir05-coord/docs/coordination/evidence/WORK-R05/../LM-R07 r05-coord/docs/coordination/evidence/WORK-R05/probe-lm.c -o r05-host/probe-lm
++ ASAN_OPTIONS=detect_leaks=0
++ r05-host/probe-lm
+PASS 6 independent parser and buffer checks

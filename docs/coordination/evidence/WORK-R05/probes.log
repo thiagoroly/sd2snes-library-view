@@ -1,0 +1,14 @@
++ flags=(-std=c11 -Wall -Wextra -Werror -pedantic -g -fsanitize=address,undefined -fno-sanitize-recover=all -no-pie)
++ gcc -std=c11 -Wall -Wextra -Werror -pedantic -g -fsanitize=address,undefined -fno-sanitize-recover=all -no-pie -Ir05-coord/docs/coordination/evidence/WORK-R05/../FW-R07 r05-coord/docs/coordination/evidence/WORK-R05/probe-fw.c -o r05-host/probe-fw
++ ASAN_OPTIONS=detect_leaks=0
++ r05-host/probe-fw
+foreign context ACQUIRE: 1 expected 0
+foreign context RELEASE: 1 expected 0
+late completion: 0 expected 0
+wide next: 0 expected 0
+row accepts traversal (structure only): 1 expected 0
+page completion may manufacture PICK stage: 1 expected 0
++ gcc -std=c11 -Wall -Wextra -Werror -pedantic -g -fsanitize=address,undefined -fno-sanitize-recover=all -no-pie -Ir05-coord/docs/coordination/evidence/WORK-R05/../LM-R07 r05-coord/docs/coordination/evidence/WORK-R05/compare.c -o r05-host/compare
++ ASAN_OPTIONS=detect_leaks=0
++ node r05-coord/docs/coordination/evidence/WORK-R05/compare.ts r05-host/compare
+C R07 × TS candidate comparator 196 pairs PASS

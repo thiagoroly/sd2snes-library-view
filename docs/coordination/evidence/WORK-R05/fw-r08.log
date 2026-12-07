@@ -1,0 +1,6 @@
++ sha256sum r05-r08/docs/coordination/evidence/FW-R08/lifecycle-host.c
+991b920d25d5231ba5d9e86f7dd6cad6669ec2929ddab33fcb375d0bc52d3153  r05-r08/docs/coordination/evidence/FW-R08/lifecycle-host.c
++ gcc -std=c11 -Wall -Wextra -Werror -pedantic -g -fsanitize=address,undefined -fno-sanitize-recover=all -no-pie -Ir05-coord/docs/coordination/evidence/WORK-R05/../FW-R07 r05-r08/docs/coordination/evidence/FW-R08/lifecycle-host.c -o r05-host/fw-r08
++ ASAN_OPTIONS=detect_leaks=0
++ r05-host/fw-r08
+PASS 40 checks
