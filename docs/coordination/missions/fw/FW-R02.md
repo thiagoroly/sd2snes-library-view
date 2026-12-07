@@ -1,0 +1,2 @@
+# FW-R02 — Contrato MCU/memória
+Leia revisão C01 e relatórios UI/LM/UQ/Work. Feche lacunas FW-R01: audite IDs de comandos/config e ranges, lifetimes, módulos e cache; proponha opções concretas não colidentes para ABI Library, com asserts e fallback. Compare módulo dedicado vs extensão romidx, tamanho/limites e dependências. Trace caminho de consulta RIX sem Link e o caminho físico de DMA por variante se relevante. Corrija referências de tag e baseline 448KiB; use correção 070ceb0f já localizada. Não implementar; report reports/fw/FW-R02.md.

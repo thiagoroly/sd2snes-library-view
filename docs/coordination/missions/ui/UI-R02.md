@@ -1,0 +1,2 @@
+# UI-R02 — Design MVP e auditoria binária
+Leia revisão C01 e demais relatórios. Trace gate Search ROMs com índice presente sem Link; proponha entrada Library opt-in, títulos/release paginados e seleção por caminho real via browser nativo, retorno/estado e comportamento com arquivo ausente. Defina interface/estados, limites de tela/strings e dependências ABI FW/LM. Investigue estaticamente diferença header fonte 08 vs oficial 09, e 9581 bytes C3–C4 (logs/manifest existentes, sem pedir novo build até hipótese). Não implementar. reports/ui/UI-R02.md.

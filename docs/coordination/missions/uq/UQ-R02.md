@@ -1,0 +1,2 @@
+# UQ-R02 — Auditoria cruzada e gates
+Leia todos os relatórios C01 e revisão, verifique inconsistências (header, tags, mapas, 448KiB, diferenças rebuild e dependência Link), audite propostas sem duplicar FW/UI/LM. Investigue proveniência histórica apenas onde evidência recuperada permite; não bloquear design por ausência ordinal Stages 1–6. Produza critérios de aceitação MVP, matriz mínima de hardware incremental e plano de baseline/port, preservar histórico. Sem implementação. reports/uq/UQ-R02.md.
