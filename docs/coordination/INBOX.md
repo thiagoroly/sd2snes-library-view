@@ -1,9 +1,9 @@
-# INBOX — ciclo 11 (2026-12-07)
+# INBOX — ciclo 12 (2026-12-07)
 | Agente | Missão | Estado |
 |---|---|---|
-| FW | [FW-R11](missions/fw/FW-R11.md) | READY |
-| UI | [UI-R11](missions/ui/UI-R11.md) | READY |
-| LM | [LM-R11](missions/lm/LM-R11.md) | READY |
-| UQ | [UQ-R11](missions/uq/UQ-R11.md) | READY |
-| WORK | [WORK-R06](missions/work/WORK-R06.md) | REVIEWED |
-WORK-R03 AWAITING_HARDWARE. R10 revisadas, G2 aberto. Ler REVIEW-C10. Última rodada concentrada em lacunas concretas e preparação de diagnóstico; sem build firmware, port integrado, FPGA, cartão ou merge. Não reativar Work nesta rodada. COORD mantém INBOX.
+| FW | FW-R11 | REVIEWED |
+| UI | UI-R11 | REVIEWED |
+| LM | LM-R11 | REVIEWED |
+| UQ | UQ-R11 | REVIEWED |
+| WORK | [WORK-R07](missions/work/WORK-R07.md) | READY |
+WORK-R03 continua AWAITING_HARDWARE. Ler REVIEW-C11. Somente Work deve ser acionado nesta rodada. R11 congelado para validação; sem novos ciclos genéricos. Após WORK-R07, COORD revisa e registra bloqueios concretos; sem G1 não iniciar diagnóstico físico nem port. Sem build firmware, FPGA, merge, produção ou cartão. COORD mantém INBOX.
