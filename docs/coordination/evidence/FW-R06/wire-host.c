@@ -66,9 +66,9 @@ static bool reply_ok(const uint8_t *b,size_t n,const Req *r){
  if(state==LB_CANCELLED)return r->op==LB_CANCEL;
  return state==LB_NOINDEX||state==LB_BAD||state==LB_IO||state==LB_STALE||state==LB_UNSUPPORTED||state==LB_GONE;
 }
-typedef struct {uint32_t token,context,ticket; uint8_t op,kind,limit,sort,query[48];} Context;
+typedef struct {uint32_t token,context,key; uint8_t op,kind,limit,sort,query[48];} Context;
 static bool bound(const Context *c,const Req *r){
- return c->token==r->token&&c->context==r->context&&c->op==r->op&&c->kind==r->kind&&c->limit==r->limit&&c->sort==r->sort&&!memcmp(c->query,r->query,48);
+ return c->token==r->token&&c->context==r->context&&c->key==r->key&&c->op==r->op&&c->kind==r->kind&&c->limit==r->limit&&c->sort==r->sort&&!memcmp(c->query,r->query,48);
 }
 /* Host lifecycle oracle: caller must supply proven CPU quiescence, not just timer expiry. */
 typedef struct {uint32_t epoch,job,lease,stage; bool menu,owner,pending,closed,staged; } Life;
@@ -99,7 +99,7 @@ int main(void){
  b[6]=0;wr(b,16,LB_UNKNOWN);b[3]=2;CHECK(!reply_ok(b,sizeof b,&r));b[3]=3;
  for(unsigned i=0;i<256;i++)CHECK(!(allowed(UI,i,false)&&allowed(MCU,i,false)));
  CHECK(allowed(UI,31,true)&&!allowed(UI,31,false));CHECK(!allowed(MCU,96,false)&&!allowed(UI,96,false));CHECK(!allowed(MCU,256,false));
- Context c={.token=r.token,.context=r.context,.op=r.op,.kind=r.kind,.limit=r.limit};CHECK(bound(&c,&r));r.limit=9;CHECK(!bound(&c,&r));r.limit=10;
+ Context c={.token=r.token,.context=r.context,.op=r.op,.kind=r.kind,.limit=r.limit};CHECK(bound(&c,&r));r.limit=9;CHECK(!bound(&c,&r));r.limit=10;r.key=1;CHECK(!bound(&c,&r));r.key=0;
  Life l={.epoch=1,.menu=true,.owner=true,.job=3};CHECK(publish(&l,1,3));CHECK(!publish(&l,1,2));l.job=0;CHECK(grant(&l,7));CHECK(can_read(&l,7));CHECK(!handoff(&l,false));CHECK(can_read(&l,7));CHECK(!grant(&l,8));CHECK(!release(&l,8));CHECK(!release(&l,7));CHECK(!can_read(&l,7));CHECK(!publish(&l,1,3));
  l=(Life){.epoch=2,.menu=true,.owner=true};CHECK(grant(&l,4));CHECK(!handoff(&l,false));CHECK(handoff(&l,true));CHECK(!can_read(&l,4));
  l=(Life){.epoch=3,.menu=true,.owner=true,.staged=true,.stage=10};CHECK(!close_pick(&l,9));CHECK(close_pick(&l,10));CHECK(consume(&l,10));CHECK(!consume(&l,10));
