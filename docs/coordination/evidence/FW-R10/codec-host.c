@@ -61,7 +61,7 @@ static bool pair(const Session *s,const uint8_t *i){return rd(i+4)==s->token&&rd
 /* Caller supplies positive firmware compatibility and native gate; no physical proof. */
 static bool exchange(Session *s,const uint8_t *i,size_t n,uint8_t *o,size_t out,uint32_t epoch,uint32_t newtoken,bool compatible){
  if(n!=12||out!=12)return false;
- envelope(o,i,false);unsigned op=i[0],off=rd16(i+2);
+ /* Invalid requests leave the previous outstanding reply untouched. */unsigned op=i[0],off=rd16(i+2);
  if(op==HELLO){
   if(!compatible||s->live||s->outstanding||!epoch||epoch<s->epoch||!newtoken||newtoken<=s->token||i[1]||off||!rd(i+4)||memcmp(i+8,"LBR1",4))return false;
   *s=(Session){.epoch=epoch,.token=newtoken,.nonce=rd(i+4),.seq=1,.live=true,.state=IDLE,.outstanding=true};envelope(o,i,true);wr(o+4,s->nonce);wr(o+8,s->token);return true;
@@ -73,16 +73,16 @@ static bool exchange(Session *s,const uint8_t *i,size_t n,uint8_t *o,size_t out,
  case WRITE: if(!s->writing||off!=s->w||s->w>=48)return false;memcpy(s->req+s->w,i+4,8);s->w+=8;break;
  case COMMIT:{Query q;if(!s->writing||off!=48||s->w!=48||!decode(s->req,48,&q)||q.token!=s->token||q.nonce!=s->nonce||q.ticket<=s->last||rd(i+4)!=q.token||rd(i+8)!=q.ticket)return false;
   if(q.op<=2){unsigned k=q.op-1;if(q.context){if(!same_context(&s->ctx[k],&q))return false;}else{if(s->context_id==UINT32_MAX)return false;q.context=++s->context_id;s->ctx[k]=(Context){.valid=true,.q=q,.id=q.context};if(k==0)s->ctx[1].valid=false;}}
-  else if(q.op==3){if(!s->consumed||s->q.op!=2||q.context!=s->q.context)return false;bool found=false;for(unsigned j=0;j<s->reply[5];j++)if(rd(s->reply+64+j*137+128)==q.key)found=true;if(!found)return false;}
+  else if(q.op==3){if(!s->consumed||s->q.op!=2||s->state!=DONE||s->reply[47]!=PAGE||q.context!=s->q.context||memcmp(q.q,s->q.q,13))return false;bool found=false;for(unsigned j=0;j<s->reply[5];j++)if(rd(s->reply+64+j*137+128)==q.key)found=true;if(!found)return false;}
   else if(q.op==4)return false; /* BUSY cancellation uses ABORT */
-  else if(!s->consumed||q.context!=s->q.context)return false;
+  else if(!s->consumed||q.context!=s->q.context||memcmp(q.q,s->q.q,13))return false;
   s->q=q;s->last=q.ticket;s->source=q.ticket;s->writing=false;s->consumed=false;s->state=BUSY;s->total=0;break;}
  case POLL: if(off||!pair(s,i)||s->writing||s->reading)return false;break;
  case BEGIN_READ: if(off||!pair(s,i)||s->writing||s->reading||s->consumed||s->state==BUSY||!s->total)return false;s->reading=true;s->r=0;break;
  case READ: if(!s->reading||!pair(s,i)||off!=s->r||s->r>=s->total)return false;break;
  case END: if(!s->reading||!pair(s,i)||off!=s->total||s->r!=s->total)return false;s->reading=false;s->consumed=true;if(s->q.op==5)s->closing=true;break;
- case ABORT: if(off||!pair(s,i))return false;s->writing=false;s->reading=false;s->consumed=false;s->aborted=true;s->state=CANCELLED;s->total=0;break;
- case FENCE: if(off||!pair(s,i)||s->writing||s->reading||(!s->closing&&!s->aborted))return false;s->outstanding=false;s->live=false;/* one-way, no reply publication in hardware */return true;
+ case ABORT: if(off||rd(i+4)!=s->token||rd(i+8)!=s->source)return false;s->writing=false;s->reading=false;s->consumed=false;s->aborted=true;s->state=CANCELLED;s->total=0;break;
+ case FENCE: if(off||rd(i+4)!=s->token||rd(i+8)!=s->source||s->writing||s->reading||(!s->closing&&!s->aborted))return false;s->outstanding=false;s->live=false;/* one-way, no reply publication in hardware */return true;
  default:return false;
  }
  envelope(o,i,true);
