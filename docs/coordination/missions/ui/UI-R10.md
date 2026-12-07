@@ -1,0 +1,2 @@
+# UI-R10 — Golden independente e cliente mínimo
+C09 escolhe UI-R09 8B. Fixar especificação candidata de envelope/control/header, golden bytes independentes completos, terminal fence (sem PARAM após final emissão), timeout/abort/old ACK, layout compact137 e PATH256, no E8/FFAC. Preparar pseudocódigo preciso 65816 de diagnóstico sintético (não Library integrada), preserve registers/NMI/EXT1 offsets, canários/latência. Auditar divergências FW-R09 e não reabrir opção4B. Se FW-R10 disponível verificar compatibilidade, não esperar. reports/ui/UI-R10.md.

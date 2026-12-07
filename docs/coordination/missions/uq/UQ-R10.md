@@ -1,0 +1,2 @@
+# UQ-R10 — Auditoria congelada R09
+Ler arquivos reais FW/LM-R09 e UI-R09, UQ-R09/WORK-R05. Priorizar pipeline novo (exact ceiling, cache/epoch, query overlap, representative/availability, topK/prev/next, duplicate/anchor, memory) e lifecycle context/path. Revisar 8B contrato escolhido e golden sem auto-oráculo, final fence/USB/reset, preparar negativos concretos Work. Não aguardar R10, não repetir EXT1 ou testes antigos. Checklist C01-C13 por evidência e gates diagnóstico G1/G2. reports/uq/UQ-R10.md.
