@@ -1,0 +1,196 @@
+make: Entering directory 'r03-up/src'
+.dep-mk3
+  AS     crc.S
+  AS     lpc175x/startup.S
+  CC     atari.c
+  CC     bsx_dl.c
+  CC     ccsbcs.c
+  XC_SOC ../obj-mk3/xc_soc.bin (33280 bytes)
+  CC     cdcuser.c
+  CC     cfg.c
+  CC     cheat.c
+  CC     cheatcode.c
+  CC     cheatedit.c
+  CC     cic.c
+  CC     cjkglyph.c
+  CC     cli.c
+awk: line 2: function strtonum never defined
+awk: line 2: function strtonum never defined
+awk: line 2: function strtonum never defined
+awk: line 2: function strtonum never defined
+awk: line 2: function strtonum never defined
+awk: line 2: function strtonum never defined
+  CC     crc16.c
+  CC     crc32.c
+  MODULE ../obj-mk3/nsfplay.bin (8604 bytes, state 928 bytes)
+  CC     dirindex.c
+  MODULE ../obj-mk3/memtest.bin (1772 bytes, state 4 bytes)
+  MODULE ../obj-mk3/pcmplay.bin (712 bytes, state 44 bytes)
+  MODULE ../obj-mk3/rtc7110.bin (1800 bytes, state 272 bytes)
+awk: line 2: function strtonum never defined
+  CC     faulthandler.c
+  MODULE ../obj-mk3/rmdir.bin (3200 bytes, state 864 bytes)
+awk: line 2: function strtonum never defined
+  CC     ff.c
+  MODULE ../obj-mk3/romidx.bin (4292 bytes, state 772 bytes)
+  CC     filecrc.c
+  MODULE ../obj-mk3/fdsdisk.bin (2208 bytes, state 800 bytes)
+  CC     fileman.c
+  MODULE ../obj-mk3/fileops.bin (9152 bytes, state 860 bytes)
+  CC     fileops.c
+  CC     filetypes.c
+  CC     fontname.c
+  CC     fpga.c
+  CC     fpga_spi.c
+  CC     gameinfo.c
+  CC     gameopt.c
+  CC     gbc.c
+  CC     hwinfo.c
+  CC     igmenu.c
+  CC     lpc175x/clock.c
+  CC     lpc175x/led.c
+  CC     lpc175x/power.c
+  CC     lpc175x/rtc.c
+  CC     lpc175x/sdnative.c
+  CC     lpc175x/spi.c
+  CC     lpc175x/timer.c
+  CC     lpc175x/uart.c
+  CC     lpc175x/usbhw.c
+  CC     main.c
+  CC     manual.c
+  CC     memory.c
+  CC     memtest.c
+  CC     menucmd.c
+  CC     module.c
+  CC     msu1.c
+  CC     nes.c
+  CC     nes_chr.c
+  CC     nesave.c
+  CC     netblk.c
+  CC     ovl.c
+  CC     ovl/stub1.c
+  CC     ovl/stub2.c
+  CC     ovl/stub5.c
+  CC     ovl/stub6.c
+  CC     ovl/stub7.c
+  CC     ovl_stub.c
+  CC     patch.c
+  CC     patch_copier.c
+  CC     printf.c
+  CC     psram_io.c
+  CC     qoa.c
+  CC     radio.c
+  CC     rle.c
+  CC     savestate.c
+  CC     scratch.c
+  CC     sgb.c
+  CC     smc.c
+  CC     sms.c
+  CC     snes.c
+  CC     sort.c
+  CC     strtok.c
+  CC     strutil.c
+  CC     sufami.c
+  CC     sysloop.c
+  CC     themereg.c
+  CC     trainer.c
+  CC     usbcore.c
+  CC     usbdesc.c
+  CC     usbinterface.c
+  CC     usbuser.c
+  CC     xc.c
+  CC     yaml.c
+  CC     yamlw.c
+  CC     ymodem.c
+  CC     zx0.c
+  CC     theme.c (ovl1)
+  CC     sysinfo.c (ovl1)
+  CC     cover.c (ovl1)
+  CC     sgbbios.c (ovl1)
+  CC     lpc175x/sdtacc.c (ovl1)
+  CC     spcload.c (ovl1)
+  CC     giload.c (ovl1)
+  CC     patchmeta.c (ovl2)
+  CC     patchui.c (ovl2)
+  CC     patchexp.c (ovl2)
+  CC     savesop.c (ovl2)
+  CC     cloudidx.c (ovl2)
+  CC     menuovl.c (ovl2)
+  CC     cfglist.c (ovl2)
+  CC     linkmenu.c (ovl2)
+  CC     msupack.c (ovl2)
+  CC     msupackname.c (ovl2)
+  CC     smcid.c (ovl5)
+  CC     bootleg.c (ovl5)
+  CC     loadovl.c (ovl5)
+  CC     a26id.c (ovl5)
+  CC     menuaux.c (ovl6)
+  CC     cfgload.c (ovl6)
+  CC     fdsmk2.c (ovl7)
+  CC     fds_disco.c (ovl7)
+  LINK   obj-mk3/sd2snes-intermediate.elf
+Memory region         Used Size  Region Size  %age Used
+           fwhdr:         256 B        256 B    100.00%
+           flash:      164060 B     212736 B     77.12%
+             ram:       13060 B      16272 B     80.26%
+          ahbram:       13232 B        16 KB     80.76%
+  BINTMP obj-mk3/sd2snes-intermediate.bin
+  GENHDR obj-mk3/fw.hdr
+writing header file...
+  ELF    obj-mk3/sd2snes.elf
+  BIN    obj-mk3/sd2snes.bin
+  HEX    obj-mk3/sd2snes.hex
+  LINK   obj-mk3/ovl1.elf
+  LINK   obj-mk3/ovl2.elf
+  LINK   obj-mk3/ovl5.elf
+  MODCHECK fileops.bin: 9152 of a 11344 B block, 400 B over the spare it needs
+  MODCHECK rmdir.bin: 3200 of a 11344 B block, 6352 B over the spare it needs
+  MODCHECK romidx.bin: 4292 of a 11344 B block, 6284 B over the spare it needs
+  LINK   obj-mk3/ovl6.elf
+  LINK   obj-mk3/ovl7.elf
+  ovlptr: ovl6.elf: 36 functions, 0 stores of an own address checked, 0 outside
+  OVLENTRIES overlay 6: 2 entries, header and veneers agree
+  ovlptr: ovl5.elf: 83 functions, 18 stores of an own address checked, 0 outside
+  ovlptr: ovl2.elf: 138 functions, 3 stores of an own address checked, 0 outside
+  ovlptr: ovl1.elf: 125 functions, 1 stores of an own address checked, 0 outside
+  OVL6   obj-mk3/ovl6.im3 (1920 bytes)
+  OVLENTRIES overlay 2: 12 entries, header and veneers agree
+  OVLENTRIES overlay 1: 18 entries, header and veneers agree
+  OVLENTRIES overlay 5: 7 entries, header and veneers agree
+  OVL2   obj-mk3/ovl2.im3 (9948 bytes)
+  OVLCHECK ovl6.im3: image+scratch end 0x2007db30, 8848 B before the loader's FIL
+  OVLCHECK ovl2.im3: image+scratch end 0x2007fc0c, 436 B before the loader's FIL
+  OVL5   obj-mk3/ovl5.im3 (9824 bytes)
+  OVL1   obj-mk3/ovl1.im3 (10620 bytes)
+  OVLCHECK ovl5.im3: image+scratch end 0x2007fa10, 944 B before the loader's FIL
+  OVLCHECK ovl1.im3: image+scratch end 0x2007fd2c, 148 B before the loader's FIL
+  ovlptr: ovl7.elf: 36 functions, 4 stores of an own address checked, 0 outside
+  OVLENTRIES overlay 7: 2 entries, header and veneers agree
+  OVL7   obj-mk3/ovl7.im3 (2644 bytes)
+  OVLCHECK ovl7.im3: image+scratch end 0x2007de04, 8124 B before the loader's FIL
+  ovlreach: game_cmd_serve:                 209 functions reached, 2 through pointers not followed
+  ovlreach: usbint_handler:                 328 functions reached, 3 through pointers not followed
+  ovlreach: exception/interrupt handlers:    35 functions reached, 2 through pointers not followed
+  ovlreach: the module API table:           189 functions reached, 2 through pointers not followed
+  ovlreach: the game loops:                 429 functions reached, 7 through pointers not followed
+  ovlreach: overlay imports:                332 functions reached from 173 overlay imports, 2 through pointers not followed
+  ovlreach: overlay code:                   418 functions, 0 calls through a pointer
+  SIZE   obj-mk3/sd2snes.elf
+obj-mk3/sd2snes.elf  :
+section              size        addr
+.fwhdr                256       49152
+.text              121296       49408
+.ARM.exidx              8      170704
+.rodata             42756      170712
+.data                 164   268435568
+.bss                12896   268435732
+.ahbram             13232   537378816
+.stab                1080           0
+.stabstr               57           0
+.comment               69           0
+.ARM.attributes        43           0
+Total             1194614
+
+
+cp obj-mk3/sd2snes.bin obj-mk3/firmware.im3
+make: Leaving directory 'r03-up/src'

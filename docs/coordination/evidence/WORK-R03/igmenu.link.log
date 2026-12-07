@@ -1,0 +1,26 @@
+code of igmenu.o65 will be linked to page $C8
+Writing a seg with base=$C80000, size=$2000 to offset $80000
+Writing a seg with base=$C82000, size=$2000 to offset $82000
+Writing a seg with base=$C84000, size=$2000 to offset $84000
+Writing a seg with base=$C86000, size=$2000 to offset $86000
+Writing a seg with base=$C88000, size=$2000 to offset $88000
+Writing a seg with base=$C8A000, size=$2000 to offset $8A000
+Writing a seg with base=$C8C000, size=$2000 to offset $8C000
+Writing a seg with base=$C8E000, size=$295 to offset $8E000
+  base=$C80000, size=$0, write_to=$80000, write_count=$2000
+  base=$C82000, size=$0, write_to=$82000, write_count=$2000
+  base=$C84000, size=$0, write_to=$84000, write_count=$2000
+  base=$C86000, size=$0, write_to=$86000, write_count=$2000
+  base=$C88000, size=$0, write_to=$88000, write_count=$2000
+  base=$C8A000, size=$0, write_to=$8A000, write_count=$2000
+  base=$C8C000, size=$0, write_to=$8C000, write_count=$2000
+  base=$C8E000, size=$0, write_to=$8E000, write_count=$295
+Score as HiROM: -7, score as LoROM: -2
+O65 linker: You are trying to write a SMC file, but your 569-kilobyte ROM does
+            not seem to define the header stuff at address $7FB0.
+            (0 bytes found in that region.)
+            This ROM will probably not function properly.
+O65 linker: Patching in the ROM size as 1024 kB (1048576 bytes, from 582293)
+O65 linker: Writing checksum (do=524288,cc=1048576, sum1=$89A3, sum2=$765C)
+Labels in the TEXT segment:
+ C80000 object_1_code

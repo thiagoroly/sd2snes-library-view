@@ -1,0 +1,8 @@
+hdrcheck: header.a65 banks ok
+hookcheck: hook stub 197 B, offsets ok; 6 routine copies fit
+lang_ja.fnt: 7075 glyphs, 70758 bytes
+lang_zh.fnt: 7098 glyphs, 70988 bytes
+34:# never overwritten while the menu runs.  utils/bankcheck.py measures $C4 up to $C47000 and
+35:# fails on any byte above it (utils/c4fill.py first turns the linker's fill after c4end.o65,
+162:	@python3 utils/c4fill.py $@
+163:	@python3 utils/bankcheck.py $@ $(MENU_SIZE)
