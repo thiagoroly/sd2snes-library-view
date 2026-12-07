@@ -1,2 +1,2 @@
-# Backlog ciclo 07
-DONE documental: Git, histórico, pesquisas R01–R06, build MK3, WORK-R04 testes host/diff, FFD7 explicado. P0 G1 hardware oficial/rebuild WORK-R03. P0 G2 transporte/namespace seguro, parser/ABI/restore, R07. P0 paridade/proveniência EXT1 (não comprovada). P1 Manager classifier 3.0.1 e layout seguro, testes C/TS e benchmark. P1 port MVP após G1/G2. P2 paridade histórica e QA amplo. H1 opcional. Nenhuma regressão aceita.
+# Backlog ciclo 08
+DONE documental: Git, histórico, pesquisas R01–R07, build MK3, WORK-R04 testes nativos e binários, FFD7 explicado, EXT1 interface pública localizada. P0 G1 físico oficial/rebuild WORK-R03. P0 G2 opcode/transporte seguro, reader cooperativo e contrato, R08 e WORK-R05. P1 EXT1 comportamento/paridade antes distribuição; Manager classifier/layout seguro, benchmark e QA. Port MVP somente após G1/G2. H1 opcional. Nenhuma regressão aceita.

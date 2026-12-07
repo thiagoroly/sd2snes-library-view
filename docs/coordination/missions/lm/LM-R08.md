@@ -1,0 +1,2 @@
+# LM-R08 — Preparar reader cooperativo
+Leia C07 e R07 reais. Priorize reader setorial/cache e estado resumível com cancel/budget, scan linear e topK/reverse bounded, sem FAST; desenvolver C isolado em evidence/LM-R08 se viável. Aplicar guards a chamadas reais novas (não alterar R07), tests short read/fail-open/path/gaps/flags/default/comparator/cursor. Especificar detecção Manager com evidência verificável e unknown read-only; não implementar migração. Work executa R07 congelado e R08 se disponível. reports/lm/LM-R08.md.

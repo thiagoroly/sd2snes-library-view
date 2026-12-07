@@ -1,0 +1,2 @@
+# UQ-R08 — Auditoria R07 congelada
+Audite arquivos reais R07 FW/LM e UI design; checklist C01-C13, negativos concretos, namespace/transport, parser/cache/status/sidecar guard e marker. Verificar interface EXT1 documentada e corrigir incerteza R07 sem repetir investigação provenance. Definir gates mínimos de prova para integração e casos Work. Não esperar R08, não repetir testes Work. reports/uq/UQ-R08.md.

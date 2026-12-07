@@ -1,0 +1,2 @@
+# UI-R08 — Transporte mínimo e EXT1
+Leia C07/FW-R07. Audite caminho nativo de troca MCU/SNES para compact projection e mailbox, compare custo/WRAM/handshake, defina rotina candidata e golden independentes, sem E8 pointers. EXT1 interface pública estabelecida: não repetir busca; mapear chamadas e efeitos observáveis, fornecer ao Work roteiro de disassembly dos dumps existentes e teste físico específico futuro sem especular sequência secreta. Sem produção. reports/ui/UI-R08.md.
