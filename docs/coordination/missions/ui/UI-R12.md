@@ -1,0 +1,2 @@
+# UI-R12 — Cliente diagnóstico sintético
+Leia C14, WORK-R08 golden e UI-R11. Preparar especificação/patch isolado 65816 para diagnóstico BRAM8 no STM32 conhecido, gate seguro, 0/1/10 rows e PATH sintéticos, CRC/padrão, RTT/frame counters, cancel/fence/timeout, sem PARAM após FENCE, no E8/FFAC. Preservar WRAM offsets EXT1, NMI, hooks, browser, no Library/loader integrado. Propor tela de resultados legível e roteiro hardware mínimo/rollback. Sem build/produção. reports/ui/UI-R12.md.

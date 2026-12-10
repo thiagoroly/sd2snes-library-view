@@ -1,10 +1,10 @@
-# INBOX — encerramento da fase host (ciclo 13)
+# INBOX — ciclo 14 (2026-12-10)
+G1 PASS básico no FXPAK Pro STM32 do proprietário. G2 aberto.
 | Agente | Missão | Estado |
 |---|---|---|
-| FW | FW-R11 | REVIEWED |
-| UI | UI-R11 | REVIEWED |
+| FW | [FW-R12](missions/fw/FW-R12.md) | READY |
+| UI | [UI-R12](missions/ui/UI-R12.md) | READY |
 | LM | LM-R11 | REVIEWED |
-| UQ | UQ-R11 | REVIEWED |
-| WORK | WORK-R08 | REVIEWED |
-| WORK | WORK-R03 | AWAITING_HARDWARE |
-Não há missão READY. Todos agentes aguardam COORD/G1. Ler REVIEW-C13. Não repetir ciclos, não compilar firmware, não iniciar diagnóstico, port, FPGA, produção, merge ou alterações de cartão. G1 depende do teste físico do proprietário, oficial e rebuild separados. COORD retoma após evidência.
+| UQ | [UQ-R12](missions/uq/UQ-R12.md) | READY |
+| WORK | WORK-R03 / WORK-R08 | REVIEWED |
+Leia REVIEW-C14. Preparar diagnóstico sintético BRAM8, sem integração Library, sem build nesta rodada. COORD autorizará build após revisão das especificações e segurança. Preservar históricos, sem merge, FPGA ou cartão.

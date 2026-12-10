@@ -1,2 +1,2 @@
-# Backlog — pausa por hardware
-DONE: Git, histórico, upstream, baseline MK3 build, testes C/TS/Node e ARM compile-only, LM-R11 93+41, WORK-R08 codec60 e golden165/165. P0 G1 oficial/rebuild WORK-R03 AWAITING_HARDWARE. P0 G2 diagnóstico BRAM8/5B candidato após G1 e autorização, fence/USB/reset/mapper, placement/backing, canonical restore. P1 Manager classifier/layout, benchmark, port MVP após G1/G2. P2 EXT1 paridade/exclusão aprovada antes distribuição. H1 opcional. Sem tarefas READY; não repetir host sem falha concreta ou nova evidência.
+# Backlog ciclo 14
+DONE: preservação, upstream, baseline MK3 build, host C/TS/Node/ARM, WORK-R08, G1 físico básico STM32. P0 preparar diagnóstico FW/UI/UQ-R12, posterior autorização build/ensaio isolado. P0 G2 fence/USB/reset/mapper/placement/canonical restore. P1 Manager classifier/layout, benchmark, port MVP após G2. P2 EXT1 paridade/exclusão explícita antes distribuição; demais placas/features QA. H1 opcional.

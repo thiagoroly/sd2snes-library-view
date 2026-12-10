@@ -1,0 +1,2 @@
+# UQ-R12 — Gate diagnóstico pós-G1
+Leia C14, G1 evidence, WORK-R08 e C13. Defina aceite mínimo seguro do diagnóstico STM32, distingua G1 básico de paridade. Revise namespace/gate, memory map, USB/reset/fence e fail closed, teste inicial sem concorrência mutante, canários e rollback; não exigir teste destrutivo. Definir etapas e critérios stop/GO antes Work build. Não repetir investigações antigas. reports/uq/UQ-R12.md.
