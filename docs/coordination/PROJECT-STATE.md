@@ -29,3 +29,6 @@ C23: D21 boot FAIL physical reported 2026-12-11, hashes correct per owner, signa
 
 
 Adendo 2026-12-11 13:14 BRT: proprietário renomeou pasta sd2snes experimental e extraiu pasta oficial limpa na raiz. Confirmou retorno do funcionamento; foto mostra browser oficial, lista ROMs, capa DKC2 e fundo. Rollback boot/browser/cover PASS reportado. SysInfo versão ativa e ROM/retorno pós-rollback ainda não reportados. Não afirmar flash MCU verificada independentemente. D21 permanece STOP; Golden/TEN NOT RUN, G2 aberto. FW/UI-R15 devem incorporar este controle A/B/A; nenhuma alteração ao escopo das missões.
+
+C24: rollback boot/browser/cover/MMX/hotkey PASS reported, SysInfo version not separately confirmed. D21 defect brightness limit0 confirmed source/RTL, FW patch received report absent, UI probe fallback. WORK-R14 READY D24, no hardware authorization.
+

@@ -33,3 +33,6 @@ C23: D21 physical boot FAIL after reported correct hashes; TV signal black, MCU 
 
 
 Adendo 2026-12-11 13:14 BRT: proprietário renomeou pasta sd2snes experimental e extraiu pasta oficial limpa na raiz. Confirmou retorno do funcionamento; foto mostra browser oficial, lista ROMs, capa DKC2 e fundo. Rollback boot/browser/cover PASS reportado. SysInfo versão ativa e ROM/retorno pós-rollback ainda não reportados. Não afirmar flash MCU verificada independentemente. D21 permanece STOP; Golden/TEN NOT RUN, G2 aberto. FW/UI-R15 devem incorporar este controle A/B/A; nenhuma alteração ao escopo das missões.
+
+C24: rollback functional ROM/hotkey PASS. COORD confirmed RTL brightness limit0 defect in D21 featurebits0, approve minimal FW feature fix D24B8-06 build; P0 red fallback preserved, no B2 yet.
+
