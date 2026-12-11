@@ -1,0 +1,36 @@
+{
+  "upstream": "3f61965fcf2ba3dd934c91750264dbacec7ab8fd",
+  "basePatchBlob": "a934e74037b50011053b3344a5e2a9d5232b9f05",
+  "incrementalBlob": "2dc3217c2bdbe7c1dbd9276f0acdc3dcfbea6521",
+  "method": "JS exact sequential old-side context and line count verification; not git apply or build",
+  "results": [
+    {
+      "path": "src/main.c",
+      "hunks": 7
+    },
+    {
+      "path": "src/snes.c",
+      "hunks": 2
+    },
+    {
+      "path": "src/bramdiag.h",
+      "hunks": 1
+    },
+    {
+      "path": "src/bramdiag.c",
+      "hunks": 2
+    },
+    {
+      "path": "src/sysloop.c",
+      "hunks": 3
+    },
+    {
+      "path": "src/sysinfo.c",
+      "hunks": 1
+    },
+    {
+      "path": "src/stm32f4xx/usbhw.c",
+      "hunks": 4
+    }
+  ]
+}
