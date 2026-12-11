@@ -19,3 +19,6 @@ C18: R14 FW report/patch and UI patch received (UI report absent). Work sandbox 
 
 C19: D17 STM32 compile-only PASS with sentinel, menu linker FAIL C6+3010. Approve dedicated diagnostic boot D2, no browser only in experimental image, ID D19B8-03, Work directly implements/builds and fixes placement, controls intact; no physical authorization.
 
+
+C20: D2 paired build PASS, no ZIP or hardware execution yet. Accept compile evidence, dispatch Work targeted release closure/package and UQ independent D2 audit. Physical-only unknowns distinct from source safety blockers; B2 separate COORD authorization.
+

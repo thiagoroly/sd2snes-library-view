@@ -15,3 +15,6 @@ C18: P0 WORK-R10 actual compile/link/map and UQ-R15 R14 audit. Release STOP pend
 
 C19: P0 WORK-R11 D2 dedicated boot and valid menu/real digest STM32 build, placement and containment. B1 review/B2 separate; no production port.
 
+
+C20: D2 paired build and placement solved. P0 WORK-R12 candidate review package/targeted risk closure, UQ-R16 independent actual D2 audit, then B2 controlled physical test if approved. G2 remains open.
+

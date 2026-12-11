@@ -15,3 +15,6 @@ C18: FW-R14 and UI-R14 incremental patches received (UI report pending), no targ
 
 C19: D17 assembly PASS/link FAIL C6+3010, STM32 compile-only sentinel PASS, WRAM111B/core132B. WORK-R11 READY D2 dedicated boot, UQ/FW/UI/LM waiting. G1 STM32 basic PASS/G2 open, no physical package.
 
+
+C20: D19B8-03 paired build PASS real CRC8F4BC21D; C5 free26936 C6 free9477, core132B/WRAM111B, linked358 frames match. No archive or hardware execution. WORK-R12/UQ-R16 READY. G1 STM32 basic PASS, G2 open.
+
