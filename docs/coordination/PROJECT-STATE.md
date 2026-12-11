@@ -1,2 +1,5 @@
 # Estado — G1 PASS básico / ciclo 14
 Alvo v3.0.1 3f61965fcf2ba3dd934c91750264dbacec7ab8fd. Históricos FW333d3ea04d1910ee622c1f0f5f774f1ab10535b6, Manager e58721095f7b47174c6fe22f1830193bec2c19ea. G1 físico oficial/rebuild PASS básico reportado 2026-12-10 no FXPAK PRO STM32, 60Hz CPU/PPU 2/1/3. WORK-R08 host codec60/165 frames PASS, LM-R11 93+41 PASS. G2 aberto, preparar diagnóstico BRAM8/5B candidato sem build até revisão; placement/fence/USB/reset/mapper/FAT pendentes. EXT1 fora caminho crítico. Sem port integrado.
+
+C15 (2026-12-10): contrato D1 consolidado, R12 especificações revisadas, FW/UI/UQ-R13 READY para patches reais e auditoria. Work/LM aguardam. Sem build/diagnóstico físico novo. G1 permanece PASS básico STM32; G2 aberto.
+

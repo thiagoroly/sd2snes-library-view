@@ -1,0 +1,2 @@
+# UQ-R13 — Auditoria B0 do contrato e patches
+Leia FW/UI/UQ-R12 reais, DIAG-D1-CONTRACT e C15. Verifique golden/CRC/ID/inputs, positive gate SysInfo freshness, offline USB/CLI/Link containment, watchdog/reset/mapper, terminal fence/no PARAM, namespace5B, placement/offsets e rollback. Audite patches FW/UI-R13 se publicados, sem aguardar; se ausentes, preparar checklist aplicável e riscos concretos com source anchors. Defina GO/STOP para Work build, não autorização física. Não repetir pesquisas antigas ou exigir concorrência D1. Sem build. reports/uq/UQ-R13.md.

@@ -4,3 +4,6 @@ C02: módulo dedicado library.bin como direção de design, v1 preservado, works
 C03: mm_tab224 candidato, default regiões vazias Latest, query ASCII12, restore fail-closed; scan quadrático não padrão.
 C04: wire v2 candidato, estudar híbrido grouped-v1/sidecar e cópia protegida, sem formato/reserva final.
 C05: compact descriptions 48+80 candidato; snapshot R05 congelado para auditoria, lease e tag ainda não aprovadas; regeneração voluntária pode alterar empates entre grupos, não identidade persistente; vetor rápido só com disponibilidade global comprovada. Autorizar C host isolado e WORK-R04 testes/diagnóstico binário sem novo build firmware. G1 físico e G2 final bloqueiam port integrado.
+
+C06–C13: consultar REVIEW-C06..C13 para decisões detalhadas: EXT1 opcional fora caminho crítico; 5B exclusivo candidato, BRAM8 referência, FAST off/v1 preservado, comparator UTF8 unsigned ASCII fold, fresh context1, ABORT eco token/source, WORK-R08 referência host congelada e LM-R11 pipeline. C14: G1 PASS básico STM32 reportado pelo proprietário, G2 aberto. C15: D1 offline terminal, substituir Memtest somente experimental, SysInfo positive pair ID, MCU menu CRC+manifest, golden principal/TEN prioridade, patches isolados antes Work build; DIAG-D1-CONTRACT.md normativo para D1, não ABI final.
+

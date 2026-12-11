@@ -1,2 +1,5 @@
 # Backlog ciclo 14
 DONE: preservação, upstream, baseline MK3 build, host C/TS/Node/ARM, WORK-R08, G1 físico básico STM32. P0 preparar diagnóstico FW/UI/UQ-R12, posterior autorização build/ensaio isolado. P0 G2 fence/USB/reset/mapper/placement/canonical restore. P1 Manager classifier/layout, benchmark, port MVP após G2. P2 EXT1 paridade/exclusão explícita antes distribuição; demais placas/features QA. H1 opcional.
+
+C15: R12 revisadas; P0 FW/UI-R13 patches aplicáveis e UQ-R13 auditoria B0. Work aguarda autorização B1, proprietário aguarda B2. D1 terminal offline, sem concorrência; G2 pendente.
+
