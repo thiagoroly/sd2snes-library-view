@@ -1,0 +1,261 @@
+diff --git a/src/main.c b/src/main.c
+--- a/src/main.c
++++ b/src/main.c
+@@ -336,5 +336,6 @@
+        like the user's menu.  Fail-safe: a missing/bad theme leaves the baked
+        image untouched. */
+-    theme_apply();
++#ifndef BRAM8_DIAG
++    theme_apply();
+     /* a .sfn picked in the browser replaces the image's font (menu and tour alike) */
+     theme_font_file();
+@@ -343,5 +344,6 @@
+        toggles apply with or without a theme. Must run after theme_apply, which
+        publishes the flags of the theme it just applied. */
+-    theme_font_edges();
++    theme_font_edges();
++#endif
+     /* card overlay check, once per menu load: the menu shows a popup when an ovl*.* file is
+        missing or refused (corrupt, or from another firmware build -- an update of the
+@@ -397,5 +399,6 @@
+     STM.autoboot_enabled = cfg_is_autoboot_enabled();
+ #ifdef BRAM8_DIAG
+-    if(STM.autoboot_enabled) bramdiag_pair = 0;
++    if(STM.autoboot_enabled) bramdiag_pair = 0;
++    STM.autoboot_enabled = 0;
+ #endif
+     /* The power-on screen: only on the first menu load since power-on, and not when
+@@ -456,5 +459,7 @@
+       netblk_init();
+     }
+-    netblk_menu();
++#ifndef BRAM8_DIAG
++    netblk_menu();
++#endif
+     /* a refused USB BOOT served where no loop looks for its GAMELOOP (the menu's own load
+        above): this menu is already where it leads */
+@@ -482,5 +487,7 @@
+       cmd=menu_main_loop();
+ #ifdef BRAM8_DIAG
+-      if(cmd == 0x5b) bramdiag_run(bramdiag_pair && !onboarding_pending && !module_live());
++      if(cmd == 0x5b) bramdiag_run(bramdiag_ready());
++      /* Only read-only browser primitives and SysInfo are admitted in D1. */
++      if(!bramdiag_native_allowed(cmd)) { bramdiag_pair = 0; bramdiag_run(0); }
+ #endif
+       /* acknowledge command */
+@@ -488,5 +495,7 @@
+       printf("cmd: %d\n", cmd);
+       status_save_from_menu();
+-      netblk_pal_refresh();   /* NB_CAP2_PAL from the STS just read (a menu that booted writes ST_IS_PAL) */
++#ifndef BRAM8_DIAG
++      netblk_pal_refresh();   /* NB_CAP2_PAL from the STS just read (a menu that booted writes ST_IS_PAL) */
++#endif
+       uart_putc('-');
+       menucmd_fmv_gate(cmd);
+@@ -493,2 +502,4 @@
+-      menucmd_fmv_gate(cmd);
++#ifndef BRAM8_DIAG
++      menucmd_fmv_gate(cmd);
+       module_gate(cmd);    /* a card module borrows the sort cache: any other command unloads it */
+       switch(cmd) {
+@@ -495,1 +505,4 @@
+-      module_gate(cmd);    /* a card module borrows the sort cache: any other command unloads it */
++      module_gate(cmd);    /* a card module borrows the sort cache: any other command unloads it */
++#endif
+       switch(cmd) {
+         case SNES_CMD_LOADROM:
+@@ -598,5 +609,8 @@
+       }
+     }
+-    if(menu_reload) {
++#ifdef BRAM8_DIAG
++    bramdiag_pair = 0;
++#endif
++    if(menu_reload) {
+       /* reload menu.bin from SD (outer loop).  The console is held in reset from HERE, as it
+          is on the way back from a game, not only at the end of the load: the load streams
+diff --git a/src/snes.c b/src/snes.c
+--- a/src/snes.c
++++ b/src/snes.c
+@@ -766,5 +766,15 @@
+ #define PV_IDLE 5   /* turns of the idle loop (~20 ms each) before a preview starts */
+ uint8_t menu_main_loop() {
+-  static uint8_t pv_want, pv_idle, pv_on;   /* the unlock sound's preview: asked, idle turns, playing */
++#ifdef BRAM8_DIAG
++  /* No native idle services or SFX reads in this experimental menu loop. */
++  extern void bramdiag_run(int) __attribute__((noreturn));
++  for(;;) {
++    if(get_snes_reset()) bramdiag_run(0);
++    uint8_t dcmd = snes_get_mcu_cmd();
++    if(dcmd) return dcmd;
++    sleep_ms(1);
++  }
++#else
++  static uint8_t pv_want, pv_idle, pv_on;   /* the unlock sound's preview: asked, idle turns, playing */
+   uint8_t cmd = 0;
+   /* MCU_CMD is cleared by the caller, BEFORE it raises MCU_CMD_RDY (main.c) */
+@@ -869,8 +879,9 @@
+     }
+   }
+-  return cmd;
+-}
+-
+-void get_selected_name(uint8_t* fn) {
++  return cmd;
++#endif
++}
++
++void get_selected_name(uint8_t* fn) {
+   uint32_t cwdaddr;
+   uint32_t fdaddr;
+diff --git a/src/bramdiag.h b/src/bramdiag.h
+--- a/src/bramdiag.h
++++ b/src/bramdiag.h
+@@ -3,5 +3,7 @@
+ #include <stdint.h>
+ extern uint8_t bramdiag_pair;
+-uint8_t bramdiag_check_menu(uint32_t size);
++uint8_t bramdiag_check_menu(uint32_t size);
++int bramdiag_ready(void);
++int bramdiag_native_allowed(uint8_t cmd);
+ void bramdiag_run(int allowed) __attribute__((noreturn));
+ #endif
+diff --git a/src/bramdiag.c b/src/bramdiag.c
+--- a/src/bramdiag.c
++++ b/src/bramdiag.c
+@@ -11,5 +11,23 @@
+ #include "timer.h"
+ #include "uart.h"
+-#include "msu1.h"
++#include "msu1.h"
++#include "module.h"
++#include "radio.h"
++extern int sd_offload, ff_sd_offload;
++int bramdiag_native_allowed(uint8_t cmd){
++ switch(cmd){
++ case SNES_CMD_READDIR: case SNES_CMD_SYSINFO:
++ case SNES_CMD_MSU_PROBE: case SNES_CMD_MSU_PROBE_PAGE:
++ case SNES_CMD_LOAD_COVER: case SNES_CMD_LOAD_COVER_RECENT: case SNES_CMD_LOAD_COVER_FAVORITE:
++   return 1;
++ default:return 0;
++ }
++}
++int bramdiag_ready(void){
++ return bramdiag_pair && !get_snes_reset() && !module_live() &&
++   !radio_active() && !menu_music_active() && !menu_music_locked() &&
++   !menu_sfx_active() && !sd_offload && !ff_sd_offload &&
++   bramdiag_check_menu(458752u);
++}
+ uint8_t bramdiag_pair;
+ static diag_state state;
+@@ -31,5 +49,5 @@
+  uint8_t req[12],reply[12];
+  if(!allowed||get_snes_reset())lock("gate");
+- menu_sfx_stop();
++ /* No teardown on entry: active DAC/SD ownership is a refusal, not a mutation. */
+  memset(&state,0,sizeof state);
+  for(;;){
+diff --git a/src/sysloop.c b/src/sysloop.c
+--- a/src/sysloop.c
++++ b/src/sysloop.c
+@@ -24,5 +24,8 @@
+   menu_sfx_stop();
+   v2 = sysinfo_open();
+-  while(snes_get_mcu_cmd() == SNES_CMD_SYSINFO) {
++  while(snes_get_mcu_cmd() == SNES_CMD_SYSINFO) {
++#ifdef BRAM8_DIAG
++    if(get_snes_reset()) bramdiag_run(0);
++#endif
+     if(v2) {
+       sd_measured = sysinfo_pass(sd_measured);
+@@ -29,9 +32,13 @@
+ #ifdef BRAM8_DIAG
+-      if(bramdiag_pair && sram_readbyte(SRAM_SYSINFO_ADDR)==SYSINFO_MAGIC0 &&
+-         sram_readbyte(SRAM_SYSINFO_ADDR+1)==SYSINFO_MAGIC1 &&
+-         !(sram_readbyte(SRAM_SYSINFO_ADDR+3)&SYSINFO_FLAG_NOOVL)){
+-        char id[24]="3.0.1-D15B8-01";
+-        sram_writeblock(id,SRAM_SYSINFO_ADDR+offsetof(sysinfo_blk_t,fw_str),sizeof id);
+-      }
++      /* Native publisher deliberately uses invalid magic in D1; resident commits last. */
++      if(sram_readbyte(SRAM_SYSINFO_ADDR+2)==SYSINFO_VERSION &&
++         !(sram_readbyte(SRAM_SYSINFO_ADDR+3)&SYSINFO_FLAG_NOOVL)){
++        if(bramdiag_ready()){
++          char id[24]="3.0.1-D17B8-02";
++          sram_writeblock(id,SRAM_SYSINFO_ADDR+offsetof(sysinfo_blk_t,fw_str),sizeof id);
++        }
++        sram_writebyte(SYSINFO_MAGIC1,SRAM_SYSINFO_ADDR+1);
++        sram_writebyte(SYSINFO_MAGIC0,SRAM_SYSINFO_ADDR);
++      }
+ #endif
+     }
+@@ -38,5 +45,7 @@
+     delay_ms(100);
+     usbint_handler();
+-    netblk_host_watch();   /* the Link's line goes with a Link gone quiet, as in the menu */
++#ifndef BRAM8_DIAG
++    netblk_host_watch();   /* the Link's line goes with a Link gone quiet, as in the menu */
++#endif
+   }
+   echo_mcu_cmd();
+diff --git a/src/sysinfo.c b/src/sysinfo.c
+--- a/src/sysinfo.c
++++ b/src/sysinfo.c
+@@ -181,6 +181,11 @@
+ 
+   memset(&si, 0, sizeof(si));
+-  si.magic[0] = SYSINFO_MAGIC0;
+-  si.magic[1] = SYSINFO_MAGIC1;
++#ifndef BRAM8_DIAG
++  si.magic[0] = SYSINFO_MAGIC0;
++  si.magic[1] = SYSINFO_MAGIC1;
++#else
++  /* First invalidate before either native publication; resident commits after pass. */
++  sram_writebyte(0,SRAM_SYSINFO_ADDR);
++#endif
+   si.version = SYSINFO_VERSION;
+   si_setstr(si.fw_str, sizeof(si.fw_str), CONFIG_VERSION);
+diff --git a/src/stm32f4xx/usbhw.c b/src/stm32f4xx/usbhw.c
+--- a/src/stm32f4xx/usbhw.c
++++ b/src/stm32f4xx/usbhw.c
+@@ -134,5 +134,8 @@
+  */
+ 
+-void USB_Init (void) {
++void USB_Init (void) {
++#ifdef BRAM8_DIAG
++  return;
++#endif
+ 
+   RCC->AHB2ENR |= RCC_AHB2ENR_OTGFSEN_Msk;
+@@ -232,5 +235,8 @@
+  */
+ 
+-void USB_Connect (uint32_t con) {
++void USB_Connect (uint32_t con) {
++#ifdef BRAM8_DIAG
++  return;
++#endif
+   if(con) {
+     USB_OTG_FS_GLOBAL->GCCFG = (USB_OTG_FS_GLOBAL->GCCFG & ~USB_OTG_GCCFG_VBUSBSEN)
+@@ -246,5 +252,8 @@
+  */
+ 
+-void USB_EnableIRQ() {
++void USB_EnableIRQ() {
++#ifdef BRAM8_DIAG
++  return;
++#endif
+   NVIC_EnableIRQ(OTG_FS_IRQn);
+ }
+@@ -988,5 +997,10 @@
+  */
+ 
+-void OTG_FS_IRQHandler (void) {
++void OTG_FS_IRQHandler (void) {
++#ifdef BRAM8_DIAG
++  NVIC_DisableIRQ(OTG_FS_IRQn);
++  NVIC_ClearPendingIRQ(OTG_FS_IRQn);
++  return;
++#endif
+   uint32_t gintsts, gotgintsts = 0;
+   //uint32_t oepint, iepint;
