@@ -1,0 +1,1147 @@
+diff --git a/snes/diag_bram8.a65 b/snes/diag_bram8.a65
+--- a/snes/diag_bram8.a65
++++ b/snes/diag_bram8.a65
+@@ -2,481 +2,636 @@
+-#include "memmap.i65"
+-.link page $c6
+-d1_magic: .byt "D1B8"
+-d1_id: .byt "3.0.1-D15B8-01",0
+-d1_prompt: .byt "A: golden  X: TEN  B: back",0
+-d1_pass: .byt "PASS - FENCE SENT - POWER OFF",0
+-d1_fail: .byt "FAIL - LOCKED - POWER OFF",0
+-d1_abort: .byt "ABORT - FENCE SENT - POWER OFF",0
+-d1_badpair: .byt "PAIR NOT VERIFIED - POWER OFF",0
+-d1_running: .byt "RUNNING - B cancels at boundary",0
+-d1_counts: .byt "HEX: frames / exchanges / offset",0
+-d1_crcs: .byt "FIRST PAYLOAD CRC: actual / expected",0
+-d1_digits: .byt "0123456789ABCDEF"
+-d1_check: .byt "123456789"
+-d1_entry:
+-  php
+-  rep #$30 : .al : .xl
+-  pha
+-  phx
+-  phy
+-  phd
+-  phb
+-  cld
+-  lda #$0000
+-  tcd
+-  sep #$20 : .as
+-  lda #$7e
+-  pha
+-  plb
+-  lda bar_xl
+-  pha
+-  lda bar_yl
+-  pha
+-  lda bar_wl
+-  pha
+-  lda #$ff
+-  sta bar_xl
+-  sta bar_yl
+-  sta bar_wl
+-  lda #^d1_title
+-  sta window_tbank
+-  ldx #!d1_title
+-  stx window_taddr
+-  lda @sysinfo_win_x
+-  sta window_x
+-  lda @sysinfo_win_y
+-  sta window_y
+-  lda @sysinfo_win_w
+-  sta window_w
+-  lda @sysinfo_win_h
+-  sta window_h
+-  jsl @ui_call_wopen
+-  ldx #!d1_id
+-  lda #$02
+-  jsr d1_print
+-  ldx #!d1_prompt
+-  lda #$04
+-  jsr d1_print
+-d1_choose:
+-  lda isr_done
+-  beq d1_choose
+-  stz isr_done
+-  jsl @ui_call_pad
+-  lda pad_b
+-  beq d1_choose_not_b
+-  jmp d1_back
+-d1_choose_not_b:
+-  lda pad_a
+-  bne d1_choose_main
+-  lda pad_x
+-  beq d1_choose
+-  ldx #!d1_ten
+-  bra d1_selected
+-d1_choose_main:
+-  ldx #!d1_golden
+-d1_selected:
+-  stx !d1_ptr
+-  ldx #$0000
+-  lda #$00
+-d1_clear:
+-  sta @d1_zero_start,x
+-  inx
+-  cpx #$0032
+-  bne d1_clear
+-  jsl @ui_call_coversync
+-  jsr d1_pair
+-  bcs d1_pair_ok
+-  jmp d1_pair_fail
+-d1_pair_ok:
+-  ldx #!d1_running
+-  lda #$06
+-  jsr d1_print
+-  jsr d1_crc_init
+-  ldx #$0000
+-d1_selftest:
+-  lda @d1_check,x
+-  phx
+-  jsr d1_crc_byte
+-  plx
+-  inx
+-  cpx #$0009
+-  bne d1_selftest
+-  rep #$20 : .al
+-  lda !d1_crc
+-  cmp #$c6d9
+-  bne d1_selftest_bad
+-  lda !d1_crc+2
+-  cmp #$340b
+-  bne d1_selftest_bad
+-  sep #$20 : .as
+-  jsr d1_crc_init
+-  jmp d1_next
+-d1_selftest_bad:
+-  sep #$20 : .as
+-  jmp d1_failed
+-d1_back:
+-  jsl @ui_call_wclose
+-  pla
+-  sta bar_wl
+-  pla
+-  sta bar_yl
+-  pla
+-  sta bar_xl
+-  rep #$30 : .al : .xl
+-  plb
+-  pld
+-  ply
+-  plx
+-  pla
+-  plp
+-  rtl
+-; Fresh SI2 record; clear and verify magic before CMD_SYSINFO.
+-d1_pair:
+-  .as : .xl
+-  lda @SNES_CMD
+-  cmp #CMD_MCU_RDY
+-  bne d1_pair_no
+-  lda @MCU_CMD
+-  bne d1_pair_no
+-  lda #$00
+-  sta @SYSINFO_BLK+SI2_MAGIC0
+-  lda @SYSINFO_BLK+SI2_MAGIC0
+-  bne d1_pair_no
+-  sta @SNES_CMD
+-  lda #CMD_SYSINFO
+-  sta @MCU_CMD
+-  ldx #$0030
+-  ldy #$0000
+-d1_si_wait:
+-  lda @SNES_CMD
+-  cmp #CMD_SYSINFO
+-  bne d1_si_tick
+-  lda @SYSINFO_BLK+SI2_MAGIC0
+-  cmp #$53
+-  bne d1_si_tick
+-  lda @SYSINFO_BLK+SI2_MAGIC1
+-  cmp #$49
+-  bne d1_si_tick
+-  lda @SYSINFO_BLK+SI2_VERSION
+-  cmp #$02
+-  bne d1_si_tick
+-  lda @SYSINFO_BLK+SI2_FLAGS
+-  bmi d1_si_tick
+-  phx
+-  ldx #$0000
+-d1_si_id:
+-  lda @SYSINFO_BLK+SI2_FW_STR,x
+-  cmp @d1_id,x
+-  bne d1_si_mismatch
+-  inx
+-  cpx #$000f
+-  bne d1_si_id
+-  plx
+-  lda #CMD_MCU_RDY
+-  sta @MCU_CMD
+-  jsr d1_wait
+-  rts
+-d1_si_mismatch:
+-  plx
+-d1_si_tick:
+-  dey
+-  bne d1_si_wait
+-  dex
+-  bne d1_si_wait
+-d1_pair_no:
+-  clc
+-  rts
+-; Bounded spin, observed frames lower bound. Never clear command on timeout.
+-d1_wait:
+-  .as : .xl
+-  ldx #$0030
+-  ldy #$0000
+-d1_wait_loop:
+-  lda isr_done
+-  beq d1_wait_ready
+-  stz isr_done
+-  rep #$20 : .al
+-  inc !d1_frames
+-  sep #$20 : .as
+-d1_wait_ready:
+-  lda @SNES_CMD
+-  cmp #CMD_MCU_RDY
+-  bne d1_wait_tick
+-  lda @MCU_CMD
+-  beq d1_wait_yes
+-d1_wait_tick:
+-  dey
+-  bne d1_wait_loop
+-  dex
+-  bne d1_wait_loop
+-  clc
+-  rts
+-d1_wait_yes:
+-  sec
+-  rts
+-; stride29: req12/reply12/CRC length/expected CRC LE32
+-d1_next:
+-  .as : .xl
+-  ldx !d1_ptr
+-  lda @$c60000,x
+-  cmp #$19
+-  bne d1_not_fence
+-  jsr d1_copy_req
+-  jmp d1_fence
+-d1_not_fence:
+-  jsr d1_copy_req
+-  jsr d1_send
+-  bcs d1_got
+-  jmp d1_failed
+-d1_got:
+-  ldx !d1_ptr
+-  ldy #$0000
+-d1_compare:
+-  lda !d1_reply,y
+-  cmp @$c6000c,x
+-  beq d1_equal
+-  jmp d1_failed
+-d1_equal:
+-  inx
+-  iny
+-  cpy #$000c
+-  bne d1_compare
+-  inc !d1_seq
+-  rep #$20 : .al
+-  inc !d1_count
+-  sep #$20 : .as
+-  lda !d1_req
+-  cmp #$13
+-  bne d1_not_commit
+-  ldx #$0003
+-d1_save_source:
+-  lda @d1_req+8,x
+-  sta @d1_source,x
+-  dex
+-  bpl d1_save_source
+-d1_not_commit:
+-  lda !d1_req
+-  cmp #$14
+-  bne d1_not_begin_read
+-  jsr d1_crc_init
+-d1_not_begin_read:
+-  ldx !d1_ptr
+-  lda @$c60018,x
+-  sta !d1_n
+-  beq d1_not_read
+-  ldx #$0000
+-d1_crc_data:
+-  lda @d1_reply+4,x
+-  phx
+-  jsr d1_crc_byte
+-  plx
+-  inx
+-  dec !d1_n
+-  bne d1_crc_data
+-d1_not_read:
+-  lda !d1_req
+-  cmp #$16
+-  bne d1_advance
+-  ldx !d1_ptr
+-  ldy #$0000
+-d1_crc_check:
+-  lda !d1_crc,y
+-  eor #$ff
+-  cmp @$c60019,x
+-  beq d1_crc_equal
+-  inc !d1_crc_error
+-d1_crc_equal:
+-  pha
+-  lda !d1_crc_kept
+-  bne d1_crc_skip_display
+-  pla
+-  sta !d1_actual,y
+-  lda @$c60019,x
+-  sta !d1_expected,y
+-  bra d1_crc_next_byte
+-d1_crc_skip_display:
+-  pla
+-d1_crc_next_byte:
+-  inx
+-  iny
+-  cpy #$0004
+-  bne d1_crc_check
+-  inc !d1_crc_kept
+-  lda !d1_crc_error
+-  beq d1_advance
+-  jmp d1_failed
+-d1_advance:
+-  rep #$20 : .al
+-  lda !d1_ptr
+-  clc
+-  adc #$001d
+-  sta !d1_ptr
+-  sep #$20 : .as
+-  ldx !d1_ptr
+-  lda @$c60000,x
+-  cmp #$19                  ; CLOSE END has already committed the terminal state
+-  beq d1_continue
+-  lda @$004219
+-  and #$80
+-  beq d1_continue
+-  jmp d1_cancel_now
+-d1_continue:
+-  jmp d1_next
+-d1_copy_req:
+-  ldx !d1_ptr
+-  ldy #$0000
+-d1_copy_loop:
+-  lda @$c60000,x
+-  sta !d1_req,y
+-  inx
+-  iny
+-  cpy #$000c
+-  bne d1_copy_loop
+-  rts
+-d1_send:
+-  lda @SNES_CMD
+-  cmp #CMD_MCU_RDY
+-  bne d1_send_no
+-  lda @MCU_CMD
+-  bne d1_send_no
+-  jsr d1_emit
+-  jsr d1_wait
+-  bcc d1_send_no
+-  ldx #$0000
+-d1_receive:
+-  lda @MCU_PARAM,x
+-  sta @d1_reply,x
+-  inx
+-  cpx #$000c
+-  bne d1_receive
+-  sec
+-  rts
+-d1_send_no:
+-  clc
+-  rts
+-d1_emit:
+-  ldx #$0000
+-d1_emit_loop:
+-  lda @d1_req,x
+-  sta @MCU_PARAM,x
+-  inx
+-  cpx #$000c
+-  bne d1_emit_loop
+-  lda #$00
+-  sta @SNES_CMD
+-  lda #$5b
+-  sta @MCU_CMD
+-  rts
+-d1_cancel_now:
+-  lda #$17
+-  sta !d1_req
+-  lda !d1_seq
+-  sta !d1_req+1
+-  stz !d1_req+2
+-  stz !d1_req+3
+-  ldx #$0003
+-d1_abort_id:
+-  lda @d1_token,x
+-  sta @d1_req+4,x
+-  lda @d1_source,x
+-  sta @d1_req+8,x
+-  dex
+-  bpl d1_abort_id
+-  jsr d1_send
+-  bcc d1_failed_near
+-  lda !d1_reply
+-  cmp #$a5
+-  bne d1_failed_near
+-  ldx #$0001
+-d1_abort_echo:
+-  lda @d1_reply,x
+-  cmp @d1_req,x
+-  bne d1_failed_near
+-  inx
+-  cpx #$000c
+-  bne d1_abort_echo
+-  inc !d1_seq
+-  lda #$19
+-  sta !d1_req
+-  lda !d1_seq
+-  sta !d1_req+1
+-  lda #$01
+-  sta !d1_cancel
+-  bra d1_fence
+-d1_failed_near:
+-  jmp d1_failed
+-d1_fence:
+-  lda @SNES_CMD
+-  cmp #CMD_MCU_RDY
+-  bne d1_failed_near
+-  lda @MCU_CMD
+-  bne d1_failed_near
+-  jsr d1_emit
+-  ; Terminal: no PARAM/ready access after emission.
+-  lda !d1_cancel
+-  bne d1_cancelled
+-  ldx #!d1_pass
+-  bra d1_terminal
+-d1_cancelled:
+-  ldx #!d1_abort
+-  bra d1_terminal
+-d1_failed:
+-  ldx #!d1_fail
+-  bra d1_terminal
+-d1_pair_fail:
+-  ldx #!d1_badpair
+-d1_terminal:
+-  lda #$08
+-  jsr d1_print
+-  ldx #!d1_counts
+-  lda #$0a
+-  jsr d1_print
+-  ldx #$0000
+-  lda !d1_frames+1
+-  jsr d1_hex
+-  lda !d1_frames
+-  jsr d1_hex
+-  lda #$20
+-  sta @d1_line,x
+-  inx
+-  lda !d1_count+1
+-  jsr d1_hex
+-  lda !d1_count
+-  jsr d1_hex
+-  lda #$20
+-  sta @d1_line,x
+-  inx
+-  lda !d1_req+3
+-  jsr d1_hex
+-  lda !d1_req+2
+-  jsr d1_hex
+-  lda #$00
+-  sta @d1_line,x
+-  lda #$0b
+-  jsr d1_print_line
+-  ldx #!d1_crcs
+-  lda #$0d
+-  jsr d1_print
+-  ldx #$0000
+-  ldy #$0003
+-d1_actual_loop:
+-  lda !d1_actual,y
+-  jsr d1_hex
+-  dey
+-  bpl d1_actual_loop
+-  lda #$20
+-  sta @d1_line,x
+-  inx
+-  ldy #$0003
+-d1_expected_loop:
+-  lda !d1_expected,y
+-  jsr d1_hex
+-  dey
+-  bpl d1_expected_loop
+-  lda #$00
+-  sta @d1_line,x
+-  lda #$0e
+-  jsr d1_print_line
+-d1_stop:
+-  bra d1_stop
+-d1_crc_init:
++#include "memmap.i65"
++.link page $c6
++d1_magic: .byt "D1B8"
++d1_id: .byt "3.0.1-D17B8-02",0,0,0,0,0,0,0,0,0,0
++d1_case_main: .byt "CASE GOLDEN / WRAP NOT RUN",0
++d1_case_ten: .byt "CASE TEN / WRAP NOT RUN",0
++d1_close_crc: .byt "LAST LATER CRC: actual / expected",0
++d1_error_label: .byt "ERR op seq offset idx exp got",0
++d1_prompt: .byt "A: golden  X: TEN  B: back",0
++d1_pass: .byt "CRC PASS - FENCE NEXT - POWER OFF",0
++d1_fail: .byt "FAIL - LOCKED - POWER OFF",0
++d1_abort: .byt "ABORT OK - FENCE NEXT - POWER OFF",0
++d1_badpair: .byt "PAIR NOT VERIFIED - POWER OFF",0
++d1_running: .byt "RUNNING - B cancels at boundary",0
++d1_counts: .byt "HEX frames/replies/sent/bytes",0
++d1_crcs: .byt "FIRST PAYLOAD CRC: actual / expected",0
++d1_digits: .byt "0123456789ABCDEF"
++d1_check: .byt "123456789"
++d1_entry:
++  php
++  rep #$30 : .al : .xl
++  pha
++  phx
++  phy
++  phd
++  phb
++  cld
++  lda #$0000
++  tcd
++  sep #$20 : .as
++  lda #$7e
++  pha
++  plb
++  lda bar_xl
++  pha
++  lda bar_yl
++  pha
++  lda bar_wl
++  pha
++  lda #$ff
++  sta bar_xl
++  sta bar_yl
++  sta bar_wl
++  lda #^d1_title
++  sta window_tbank
++  ldx #!d1_title
++  stx window_taddr
++  lda @sysinfo_win_x
++  sta window_x
++  lda @sysinfo_win_y
++  sta window_y
++  lda @sysinfo_win_w
++  sta window_w
++  lda @sysinfo_win_h
++  sta window_h
++  jsl @ui_call_wopen
++  ldx #!d1_id
++  lda #$02
++  jsr d1_print
++  ldx #!d1_prompt
++  lda #$04
++  jsr d1_print
++d1_choose:
++  lda isr_done
++  beq d1_choose
++  stz isr_done
++  jsl @ui_call_pad
++  lda pad_b
++  beq d1_choose_not_b
++  jmp d1_back
++d1_choose_not_b:
++  lda pad_a
++  bne d1_choose_main
++  lda pad_x
++  beq d1_choose
++  ldx #!d1_ten
++  bra d1_selected
++d1_choose_main:
++  ldx #!d1_golden
++d1_selected:
++  stx !d1_ptr
++  ldx #$0000
++  lda #$00
++d1_clear:
++  sta @d1_zero_start,x
++  inx
++  cpx #!d1_zero_end-!d1_zero_start
++  bne d1_clear
++  rep #$20 : .al
++  lda !d1_ptr
++  cmp #!d1_ten
++  sep #$20 : .as
++  bne d1_case_g
++  lda #$01
++  sta !d1_case
++  ldx #!d1_case_ten
++  bra d1_case_show
++d1_case_g:
++  ldx #!d1_case_main
++d1_case_show:
++  lda #$04
++  jsr d1_print
++  jsl @ui_call_coversync
++  jsr d1_pair
++  bcs d1_pair_ok
++  jmp d1_pair_fail
++d1_pair_ok:
++  ldx #!d1_running
++  lda #$06
++  jsr d1_print
++  jsr d1_crc_init
++  ldx #$0000
++d1_selftest:
++  lda @d1_check,x
++  phx
++  jsr d1_crc_byte
++  plx
++  inx
++  cpx #$0009
++  bne d1_selftest
++  rep #$20 : .al
++  lda !d1_crc
++  cmp #$c6d9
++  bne d1_selftest_bad
++  lda !d1_crc+2
++  cmp #$340b
++  bne d1_selftest_bad
++  sep #$20 : .as
++  jsr d1_crc_init
++  jmp d1_next
++d1_selftest_bad:
++  sep #$20 : .as
++  jmp d1_failed
++d1_back:
++  jsl @ui_call_wclose
++  pla
++  sta bar_wl
++  pla
++  sta bar_yl
++  pla
++  sta bar_xl
++  rep #$30 : .al : .xl
++  plb
++  pld
++  ply
++  plx
++  pla
++  plp
++  rtl
++; Fresh SI2 record; clear and verify magic before CMD_SYSINFO.
++d1_pair:
++  .as : .xl
++  lda @SNES_CMD
++  cmp #CMD_MCU_RDY
++  beq d1_pair_idle
++  jmp d1_pair_no
++d1_pair_idle:
++  lda @MCU_CMD
++  beq d1_pair_clear
++  jmp d1_pair_no
++d1_pair_clear:
++  ; No other owner: both native ready and command zero; cover drain already done.
++  lda #$00
++  sta @SYSINFO_BLK+SI2_MAGIC0
++  sta @SYSINFO_BLK+SI2_MAGIC1
++  ldx #$0000
++d1_si_clear_id:
++  sta @SYSINFO_BLK+SI2_FW_STR,x
++  inx
++  cpx #$0018
++  bne d1_si_clear_id
++  lda @SYSINFO_BLK+SI2_MAGIC0
++  ora @SYSINFO_BLK+SI2_MAGIC1
++  beq d1_si_zero_id_start
++  jmp d1_pair_no
++d1_si_zero_id_start:
++  ldx #$0000
++d1_si_zero_id:
++  lda @SYSINFO_BLK+SI2_FW_STR,x
++  beq d1_si_zero_next
++  jmp d1_pair_no
++d1_si_zero_next:
++  inx
++  cpx #$0018
++  bne d1_si_zero_id
++  ; Recheck idle before sending native SYSINFO.
++  lda @SNES_CMD
++  cmp #CMD_MCU_RDY
++  beq d1_si_idle2
++  jmp d1_pair_no
++d1_si_idle2:
++  lda @MCU_CMD
++  beq d1_si_issue
++  jmp d1_pair_no
++d1_si_issue:
++  lda #$00
++  sta @SNES_CMD
++  lda #CMD_SYSINFO
++  sta @MCU_CMD
++  ldy #$0000
++  stz !d1_si_budget
++  lda #$30
++  sta !d1_si_budget
++d1_si_wait:
++  jsr d1_si_snapshot
++  bcc d1_si_tick
++  ; Two independently read exact snapshots, separated by a bounded poll.
++  ldx #$0100
++d1_si_gap:
++  dex
++  bne d1_si_gap
++  jsr d1_si_snapshot
++  bcc d1_si_tick
++  lda #CMD_MCU_RDY
++  sta @MCU_CMD
++  jsr d1_wait
++  rts
++d1_si_tick:
++  dey
++  bne d1_si_wait
++  dec !d1_si_budget
++  bne d1_si_wait
++d1_pair_no:
++  clc
++  rts
++; Marker-last producer required by C17. Read marker before and after exact
++; 24-byte field. NOOVL must be clear; other flags may vary independently.
++d1_si_snapshot:
++  lda @SNES_CMD
++  cmp #CMD_SYSINFO
++  bne d1_si_bad
++  lda @MCU_CMD
++  cmp #CMD_SYSINFO
++  bne d1_si_bad
++  lda @SYSINFO_BLK+SI2_MAGIC0
++  cmp #$53
++  bne d1_si_bad
++  lda @SYSINFO_BLK+SI2_MAGIC1
++  cmp #$49
++  bne d1_si_bad
++  lda @SYSINFO_BLK+SI2_VERSION
++  cmp #$02
++  bne d1_si_bad
++  lda @SYSINFO_BLK+SI2_FLAGS
++  bmi d1_si_bad
++  ldx #$0000
++d1_si_id:
++  lda @SYSINFO_BLK+SI2_FW_STR,x
++  cmp @d1_id,x
++  bne d1_si_bad
++  inx
++  cpx #$0018
++  bne d1_si_id
++  lda @SYSINFO_BLK+SI2_MAGIC0
++  cmp #$53
++  bne d1_si_bad
++  lda @SYSINFO_BLK+SI2_MAGIC1
++  cmp #$49
++  bne d1_si_bad
++  lda @SYSINFO_BLK+SI2_VERSION
++  cmp #$02
++  bne d1_si_bad
++  lda @SYSINFO_BLK+SI2_FLAGS
++  bmi d1_si_bad
++  lda @MCU_CMD
++  cmp #CMD_SYSINFO
++  bne d1_si_bad
++  sec
++  rts
++d1_si_bad:
++  clc
++  rts
++; Bounded spin, observed frames lower bound. Never clear command on timeout.
++d1_wait:
++  .as : .xl
++  ldx #$0030
++  ldy #$0000
++d1_wait_loop:
++  lda isr_done
++  beq d1_wait_ready
++  stz isr_done
++  rep #$20 : .al
++  inc !d1_frames
++  sep #$20 : .as
++d1_wait_ready:
++  lda @SNES_CMD
++  cmp #CMD_MCU_RDY
++  bne d1_wait_tick
++  lda @MCU_CMD
++  beq d1_wait_yes
++d1_wait_tick:
++  dey
++  bne d1_wait_loop
++  dex
++  bne d1_wait_loop
++  clc
++  rts
++d1_wait_yes:
++  sec
++  rts
++; stride29: req12/reply12/CRC length/expected CRC LE32
++d1_next:
++  .as : .xl
++  ldx !d1_ptr
++  lda @$c60000,x
++  cmp #$19
++  bne d1_not_fence
++  jsr d1_copy_req
++  jmp d1_fence
++d1_not_fence:
++  jsr d1_copy_req
++  jsr d1_send
++  bcs d1_got
++  jmp d1_failed
++d1_got:
++  ldx !d1_ptr
++  ldy #$0000
++d1_compare:
++  lda !d1_reply,y
++  cmp @$c6000c,x
++  beq d1_equal
++  sta !d1_err_got
++  lda @$c6000c,x
++  sta !d1_err_exp
++  tya
++  sta !d1_err_idx
++  jmp d1_failed
++d1_equal:
++  inx
++  iny
++  cpy #$000c
++  bne d1_compare
++  inc !d1_seq
++  rep #$20 : .al
++  inc !d1_count
++  sep #$20 : .as
++  lda !d1_req
++  cmp #$13
++  bne d1_not_commit
++  ldx #$0003
++d1_save_source:
++  lda @d1_req+8,x
++  sta @d1_source,x
++  dex
++  bpl d1_save_source
++d1_not_commit:
++  lda !d1_req
++  cmp #$14
++  bne d1_not_begin_read
++  jsr d1_crc_init
++d1_not_begin_read:
++  ldx !d1_ptr
++  lda @$c60018,x
++  sta !d1_n
++  beq d1_not_read
++  rep #$20 : .al
++  and #$00ff
++  clc
++  adc !d1_bytes
++  sta !d1_bytes
++  sep #$20 : .as
++  ldx #$0000
++d1_crc_data:
++  lda @d1_reply+4,x
++  phx
++  jsr d1_crc_byte
++  plx
++  inx
++  dec !d1_n
++  bne d1_crc_data
++d1_not_read:
++  lda !d1_req
++  cmp #$16
++  bne d1_advance
++  ldx !d1_ptr
++  ldy #$0000
++d1_crc_check:
++  lda !d1_crc,y
++  eor #$ff
++  cmp @$c60019,x
++  beq d1_crc_equal
++  inc !d1_crc_error
++  sta !d1_err_got
++  lda @$c60019,x
++  sta !d1_err_exp
++  tya
++  ora #$80
++  sta !d1_err_idx
++  lda !d1_crc,y
++  eor #$ff
++d1_crc_equal:
++  pha
++  lda !d1_crc_kept
++  bne d1_crc_skip_display
++  pla
++  sta !d1_actual,y
++  lda @$c60019,x
++  sta !d1_expected,y
++  bra d1_crc_next_byte
++d1_crc_skip_display:
++  pla
++  sta !d1_close_actual,y
++  lda @$c60019,x
++  sta !d1_close_expected,y
++d1_crc_next_byte:
++  inx
++  iny
++  cpy #$0004
++  bne d1_crc_check
++  inc !d1_crc_kept
++  lda !d1_crc_error
++  beq d1_advance
++  jmp d1_failed
++d1_advance:
++  rep #$20 : .al
++  lda !d1_ptr
++  clc
++  adc #$001d
++  sta !d1_ptr
++  sep #$20 : .as
++  ldx !d1_ptr
++  lda @$c60000,x
++  cmp #$19                  ; CLOSE END has already committed the terminal state
++  beq d1_continue
++  lda @$004219
++  and #$80
++  beq d1_continue
++  jmp d1_cancel_now
++d1_continue:
++  jmp d1_next
++d1_copy_req:
++  ldx !d1_ptr
++  ldy #$0000
++d1_copy_loop:
++  lda @$c60000,x
++  sta !d1_req,y
++  inx
++  iny
++  cpy #$000c
++  bne d1_copy_loop
++  rts
++d1_send:
++  lda @SNES_CMD
++  cmp #CMD_MCU_RDY
++  bne d1_send_no
++  lda @MCU_CMD
++  bne d1_send_no
++  jsr d1_emit
++  jsr d1_wait
++  bcc d1_send_no
++  ldx #$0000
++d1_receive:
++  lda @MCU_PARAM,x
++  sta @d1_reply,x
++  inx
++  cpx #$000c
++  bne d1_receive
++  sec
++  rts
++d1_send_no:
++  clc
++  rts
++d1_emit:
++  ldx #$0000
++d1_emit_loop:
++  lda @d1_req,x
++  sta @MCU_PARAM,x
++  inx
++  cpx #$000c
++  bne d1_emit_loop
++  lda #$00
++  sta @SNES_CMD
++  rep #$20 : .al
++  inc !d1_sent
++  sep #$20 : .as
++  lda #$5b
++  sta @MCU_CMD
++  rts
++d1_cancel_now:
++  lda #$17
++  sta !d1_req
++  lda !d1_seq
++  sta !d1_req+1
++  stz !d1_req+2
++  stz !d1_req+3
++  ldx #$0003
++d1_abort_id:
++  lda @d1_token,x
++  sta @d1_req+4,x
++  lda @d1_source,x
++  sta @d1_req+8,x
++  dex
++  bpl d1_abort_id
++  jsr d1_send
++  bcc d1_failed_near
++  lda !d1_reply
++  cmp #$a5
++  bne d1_failed_near
++  ldx #$0001
++d1_abort_echo:
++  lda @d1_reply,x
++  cmp @d1_req,x
++  bne d1_failed_near
++  inx
++  cpx #$000c
++  bne d1_abort_echo
++  rep #$20 : .al
++  inc !d1_count
++  sep #$20 : .as
++  inc !d1_seq
++  lda #$19
++  sta !d1_req
++  lda !d1_seq
++  sta !d1_req+1
++  lda #$01
++  sta !d1_cancel
++  bra d1_fence
++d1_failed_near:
++  jmp d1_failed
++d1_fence:
++  lda @SNES_CMD
++  cmp #CMD_MCU_RDY
++  bne d1_failed_near
++  lda @MCU_CMD
++  bne d1_failed_near
++  ; Prepare terminal tilemaps BEFORE final emission. Text says planned until
++  ; emit returns; use a pure WRAM tile update after emission only in classic mode.
++  lda !d1_cancel
++  bne d1_cancelled
++  ldx #!d1_pass
++  bra d1_fence_render
++d1_cancelled:
++  ldx #!d1_abort
++d1_fence_render:
++  jsr d1_report
++  ; No post-fence helper: final emit then a local spin. The pre-rendered
++  ; status explicitly says FENCE NEXT, not SENT; external MCU trace confirms.
++  jsr d1_emit
++  jmp d1_stop
++d1_failed:
++  ldx #!d1_fail
++  bra d1_terminal
++d1_pair_fail:
++  ldx #!d1_badpair
++d1_terminal:
++  jsr d1_report
++  jmp d1_stop
++d1_report:
++  lda #$08
++  jsr d1_print
++  ldx #!d1_counts
++  lda #$0a
++  jsr d1_print
++  ldx #$0000
++  lda !d1_frames+1
++  jsr d1_hex
++  lda !d1_frames
++  jsr d1_hex
++  lda #$20
++  sta @d1_line,x
++  inx
++  lda !d1_count+1
++  jsr d1_hex
++  lda !d1_count
++  jsr d1_hex
++  lda #$20
++  sta @d1_line,x
++  inx
++  lda !d1_sent+1
++  jsr d1_hex
++  lda !d1_sent
++  jsr d1_hex
++  lda #$20
++  sta @d1_line,x
++  inx
++  lda !d1_bytes+1
++  jsr d1_hex
++  lda !d1_bytes
++  jsr d1_hex
++  lda #$00
++  sta @d1_line,x
++  lda #$0b
++  jsr d1_print_line
++  ldx #!d1_crcs
++  lda #$0d
++  jsr d1_print
++  ldx #$0000
++  ldy #$0003
++d1_actual_loop:
++  lda !d1_actual,y
++  jsr d1_hex
++  dey
++  bpl d1_actual_loop
++  lda #$20
++  sta @d1_line,x
++  inx
++  ldy #$0003
++d1_expected_loop:
++  lda !d1_expected,y
++  jsr d1_hex
++  dey
++  bpl d1_expected_loop
++  lda #$00
++  sta @d1_line,x
++  lda #$0e
++  jsr d1_print_line
++  ldx #!d1_close_crc
++  lda #$0f
++  jsr d1_print
++  ldx #$0000
++  ldy #$0003
++d1_close_actual_loop:
++  lda !d1_close_actual,y
++  jsr d1_hex
++  dey
++  bpl d1_close_actual_loop
++  lda #$20
++  sta @d1_line,x
++  inx
++  ldy #$0003
++d1_close_expected_loop:
++  lda !d1_close_expected,y
++  jsr d1_hex
++  dey
++  bpl d1_close_expected_loop
++  lda #$00
++  sta @d1_line,x
++  lda #$10
++  jsr d1_print_line
++  ; Actual screen geometry must be verified at build/map review.
++  ; BGX compositor is required to publish hints; audit before enabling.
++  jsl @bgx_flush_gate
++  rts
++d1_stop:
++  bra d1_stop
++d1_crc_init:
+diff --git a/snes/utils/d1_variants.py b/snes/utils/d1_variants.py
+--- a/snes/utils/d1_variants.py
++++ b/snes/utils/d1_variants.py
+@@ -78,6 +78,16 @@
+-d1_expected .byt 0,0,0,0
+-d1_req .byt 0,0,0,0,0,0,0,0,0,0,0,0
+-d1_reply .byt 0,0,0,0,0,0,0,0,0,0,0,0
+-d1_line .byt 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+-_END            .byt 0""")
+-
++d1_expected .byt 0,0,0,0
++d1_req .byt 0,0,0,0,0,0,0,0,0,0,0,0
++d1_reply .byt 0,0,0,0,0,0,0,0,0,0,0,0
++d1_si_budget .byt 0
++d1_case .byt 0
++d1_sent .word 0
++d1_bytes .word 0
++d1_err_idx .byt 0
++d1_err_exp .byt 0
++d1_err_got .byt 0
++d1_close_actual .byt 0,0,0,0
++d1_close_expected .byt 0,0,0,0
++d1_line .byt 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
++d1_zero_end
++_END            .byt 0""")
++
