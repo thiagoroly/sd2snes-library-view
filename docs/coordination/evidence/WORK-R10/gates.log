@@ -1,0 +1,2 @@
+PASS readiness: positive, 63 owner masks, 2 offloads, missing pair, digest mismatch
+PASS allowlist: 256 values, 7 allow; explicitly rejected boot and ingress commands

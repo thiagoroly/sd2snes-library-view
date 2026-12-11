@@ -1,0 +1,309 @@
+code of reset.o65 will be linked to page $C0
+code of main.o65 will be linked to page $C0
+code of font.o65 will be linked to page $C1
+code of palette.o65 will be linked to page $C0
+data of d1_data.o65 will be linked to page $7E
+code of const_lang.o65 will be linked to page $C0
+code of const_lang_str.o65 will be linked to page $C2
+code of const_lang_tab.o65 will be linked to page $C1
+code of const_lang_cv.o65 will be linked to page $C1
+code of cvstr.o65 will be linked to page $C1
+code of const_lang_cjk.o65 will be linked to page $C1
+code of cjk.o65 will be linked to page $C1
+code of logo.o65 will be linked to page $C0
+code of dma.o65 will be linked to page $C0
+code of filesel.o65 will be linked to page $C0
+code of cover.o65 will be linked to page $C0
+code of gameinfo.o65 will be linked to page $C0
+code of sfx.o65 will be linked to page $C0
+code of pad.o65 will be linked to page $C0
+code of time.o65 will be linked to page $C0
+code of sysinfo.o65 will be linked to page $C0
+code of sysinfo_render.o65 will be linked to page $C1
+code of d1_memtest.o65 will be linked to page $C1
+code of pcmplay.o65 will be linked to page $C1
+code of spcview.o65 will be linked to page $C1
+code of nsfplay.o65 will be linked to page $C1
+code of msufolder.o65 will be linked to page $C1
+code of diricon.o65 will be linked to page $C1
+code of gicrcres.o65 will be linked to page $C1
+code of fmres.o65 will be linked to page $C1
+code of spc700.o65 will be linked to page $C0
+code of spcplay.o65 will be linked to page $C0
+code of menu.o65 will be linked to page $C0
+code of menudata.o65 will be linked to page $C0
+code of d1_contextdata.o65 will be linked to page $C1
+code of fileman.o65 will be linked to page $C3
+code of themeask.o65 will be linked to page $C3
+code of const_lang_fm.o65 will be linked to page $C3
+code of gameopt.o65 will be linked to page $C3
+code of savesstub.o65 will be linked to page $C3
+code of savesgate.o65 will be linked to page $C0
+code of gicrc.o65 will be linked to page $C3
+code of kvdata.o65 will be linked to page $C1
+code of ui.o65 will be linked to page $C0
+code of nmihook.o65 will be linked to page $C0
+code of hookxlate.o65 will be linked to page $C1
+code of mouse.o65 will be linked to page $C2
+code of mouselegend.o65 will be linked to page $C1
+code of common.o65 will be linked to page $C0
+code of savestate.o65 will be linked to page $C0
+code of savestate_cx4.o65 will be linked to page $C1
+code of cheatoverlay.o65 will be linked to page $C1
+code of manhost.o65 will be linked to page $C1
+code of near.o65 will be linked to page $C0
+code of patch.o65 will be linked to page $C0
+code of stdlg.o65 will be linked to page $C1
+code of ghlaunch.o65 will be linked to page $C1
+code of expwarn.o65 will be linked to page $C1
+code of cheatmenu.o65 will be linked to page $C0
+code of cegate.o65 will be linked to page $C1
+code of iris.o65 will be linked to page $C1
+code of bootgate.o65 will be linked to page $C1
+code of apugate.o65 will be linked to page $C2
+code of ovlwarn.o65 will be linked to page $C0
+code of lpolicy.o65 will be linked to page $C0
+code of bootintro.o65 will be linked to page $C3
+code of introclip.o65 will be linked to page $C3
+code of ovlwtext.o65 will be linked to page $C3
+code of gimusic.o65 will be linked to page $C1
+code of gimenu.o65 will be linked to page $C3
+code of lock.o65 will be linked to page $C3
+code of wifi.o65 will be linked to page $C3
+code of fwdl.o65 will be linked to page $C3
+code of kbdcur.o65 will be linked to page $C3
+code of menubg.o65 will be linked to page $C3
+code of memtestscr.o65 will be linked to page $C3
+code of menubggate.o65 will be linked to page $C1
+code of onboarding/onboarding_res.o65 will be linked to page $C1
+code of link.o65 will be linked to page $C4
+code of const_lang_c4.o65 will be linked to page $C4
+code of onboarding/onboarding_gate.o65 will be linked to page $C4
+code of ralistm.o65 will be linked to page $C4
+code of room.o65 will be linked to page $C4
+code of gblink.o65 will be linked to page $C4
+code of lpgames.o65 will be linked to page $C4
+code of fwchan.o65 will be linked to page $C4
+code of saves.o65 will be linked to page $C4
+code of textc4.o65 will be linked to page $C4
+code of c4end.o65 will be linked to page $C4
+code of c5magic.o65 will be linked to page $C5
+code of cheatedit.o65 will be linked to page $C5
+code of c5code.o65 will be linked to page $C5
+code of patches.o65 will be linked to page $C5
+code of const_lang_px.o65 will be linked to page $C5
+code of savescv.o65 will be linked to page $C5
+code of sdkask.o65 will be linked to page $C5
+code of const_lang_c6.o65 will be linked to page $C6
+code of romsrch.o65 will be linked to page $C6
+code of lpglist.o65 will be linked to page $C6
+code of const_lang_rx.o65 will be linked to page $C6
+code of diag_bram8.o65 will be linked to page $C6
+ERROR: Page C6 doesn't have 68546 bytes of space (only 65536 there)!
+ERROR: Organization to page C6 failed
+Writing a seg with base=$10000, size=$2000 to offset $0
+Writing a seg with base=$12000, size=$2000 to offset $0
+Writing a seg with base=$C00000, size=$2000 to offset $0
+Writing a seg with base=$C02000, size=$2000 to offset $2000
+Writing a seg with base=$C04000, size=$2000 to offset $4000
+Writing a seg with base=$C06000, size=$2000 to offset $6000
+Writing a seg with base=$C08000, size=$2000 to offset $8000
+Writing a seg with base=$C0A000, size=$2000 to offset $A000
+Writing a seg with base=$C0C000, size=$2000 to offset $C000
+Writing a seg with base=$C0E000, size=$2000 to offset $E000
+Writing a seg with base=$C10000, size=$2000 to offset $10000
+Writing a seg with base=$C12000, size=$2000 to offset $12000
+Writing a seg with base=$C14000, size=$2000 to offset $14000
+Writing a seg with base=$C16000, size=$2000 to offset $16000
+Writing a seg with base=$C18000, size=$2000 to offset $18000
+Writing a seg with base=$C1A000, size=$2000 to offset $1A000
+Writing a seg with base=$C1C000, size=$2000 to offset $1C000
+Writing a seg with base=$C1E000, size=$2000 to offset $1E000
+Writing a seg with base=$C20000, size=$2000 to offset $20000
+Writing a seg with base=$C22000, size=$2000 to offset $22000
+Writing a seg with base=$C24000, size=$2000 to offset $24000
+Writing a seg with base=$C26000, size=$2000 to offset $26000
+Writing a seg with base=$C28000, size=$2000 to offset $28000
+Writing a seg with base=$C2A000, size=$2000 to offset $2A000
+Writing a seg with base=$C2C000, size=$2000 to offset $2C000
+Writing a seg with base=$C2E000, size=$2000 to offset $2E000
+Writing a seg with base=$C30000, size=$2000 to offset $30000
+Writing a seg with base=$C32000, size=$2000 to offset $32000
+Writing a seg with base=$C34000, size=$2000 to offset $34000
+Writing a seg with base=$C36000, size=$2000 to offset $36000
+Writing a seg with base=$C38000, size=$2000 to offset $38000
+Writing a seg with base=$C3A000, size=$2000 to offset $3A000
+Writing a seg with base=$C3C000, size=$2000 to offset $3C000
+Writing a seg with base=$C3E000, size=$2000 to offset $3E000
+Writing a seg with base=$C40000, size=$2000 to offset $40000
+Writing a seg with base=$C42000, size=$2000 to offset $42000
+Writing a seg with base=$C44000, size=$2000 to offset $44000
+Writing a seg with base=$C46000, size=$2000 to offset $46000
+Writing a seg with base=$C50000, size=$2000 to offset $50000
+Writing a seg with base=$C52000, size=$2000 to offset $52000
+Writing a seg with base=$C54000, size=$2000 to offset $54000
+Writing a seg with base=$C56000, size=$2000 to offset $56000
+Writing a seg with base=$C60000, size=$2000 to offset $60000
+Writing a seg with base=$C62000, size=$2000 to offset $62000
+Writing a seg with base=$C64000, size=$2000 to offset $64000
+Writing a seg with base=$C66000, size=$2000 to offset $66000
+Writing a seg with base=$C68000, size=$2000 to offset $68000
+Writing a seg with base=$C6A000, size=$2000 to offset $6A000
+Writing a seg with base=$C6C000, size=$1AFC to offset $6C000
+  base=$10000, size=$0, write_to=$0, write_count=$2000
+  base=$12000, size=$0, write_to=$0, write_count=$2000
+  base=$C00000, size=$0, write_to=$0, write_count=$2000
+  base=$C02000, size=$0, write_to=$2000, write_count=$2000
+  base=$C04000, size=$0, write_to=$4000, write_count=$2000
+  base=$C06000, size=$0, write_to=$6000, write_count=$2000
+  base=$C08000, size=$0, write_to=$8000, write_count=$2000
+  base=$C0A000, size=$0, write_to=$A000, write_count=$2000
+  base=$C0C000, size=$0, write_to=$C000, write_count=$2000
+  base=$C0E000, size=$0, write_to=$E000, write_count=$2000
+  base=$C10000, size=$0, write_to=$10000, write_count=$2000
+  base=$C12000, size=$0, write_to=$12000, write_count=$2000
+  base=$C14000, size=$0, write_to=$14000, write_count=$2000
+  base=$C16000, size=$0, write_to=$16000, write_count=$2000
+  base=$C18000, size=$0, write_to=$18000, write_count=$2000
+  base=$C1A000, size=$0, write_to=$1A000, write_count=$2000
+  base=$C1C000, size=$0, write_to=$1C000, write_count=$2000
+  base=$C1E000, size=$0, write_to=$1E000, write_count=$2000
+  base=$C20000, size=$0, write_to=$20000, write_count=$2000
+  base=$C22000, size=$0, write_to=$22000, write_count=$2000
+  base=$C24000, size=$0, write_to=$24000, write_count=$2000
+  base=$C26000, size=$0, write_to=$26000, write_count=$2000
+  base=$C28000, size=$0, write_to=$28000, write_count=$2000
+  base=$C2A000, size=$0, write_to=$2A000, write_count=$2000
+  base=$C2C000, size=$0, write_to=$2C000, write_count=$2000
+  base=$C2E000, size=$0, write_to=$2E000, write_count=$2000
+  base=$C30000, size=$0, write_to=$30000, write_count=$2000
+  base=$C32000, size=$0, write_to=$32000, write_count=$2000
+  base=$C34000, size=$0, write_to=$34000, write_count=$2000
+  base=$C36000, size=$0, write_to=$36000, write_count=$2000
+  base=$C38000, size=$0, write_to=$38000, write_count=$2000
+  base=$C3A000, size=$0, write_to=$3A000, write_count=$2000
+  base=$C3C000, size=$0, write_to=$3C000, write_count=$2000
+  base=$C3E000, size=$0, write_to=$3E000, write_count=$2000
+  base=$C40000, size=$0, write_to=$40000, write_count=$2000
+  base=$C42000, size=$0, write_to=$42000, write_count=$2000
+  base=$C44000, size=$0, write_to=$44000, write_count=$2000
+  base=$C46000, size=$0, write_to=$46000, write_count=$2000
+  base=$C50000, size=$0, write_to=$50000, write_count=$2000
+  base=$C52000, size=$0, write_to=$52000, write_count=$2000
+  base=$C54000, size=$0, write_to=$54000, write_count=$2000
+  base=$C56000, size=$0, write_to=$56000, write_count=$2000
+  base=$C60000, size=$0, write_to=$60000, write_count=$2000
+  base=$C62000, size=$0, write_to=$62000, write_count=$2000
+  base=$C64000, size=$0, write_to=$64000, write_count=$2000
+  base=$C66000, size=$0, write_to=$66000, write_count=$2000
+  base=$C68000, size=$0, write_to=$68000, write_count=$2000
+  base=$C6A000, size=$0, write_to=$6A000, write_count=$2000
+  base=$C6C000, size=$0, write_to=$6C000, write_count=$1AFC
+Score as HiROM: 8, score as LoROM: 4
+O65 linker: Your code tells that the ROM should be 262144 bytes in size. It is 449276 bytes.
+            Fixing this by changing the size byte.
+O65 linker: Writing checksum (do=262144,cc=524288, sum1=$809E, sum2=$7F61)
+Labels in the TEXT segment:
+ C6B4C9 object_100_code
+ C6B984 object_101_code
+ 10000 object_102_code
+ C1808F object_10_code
+ C18707 object_11_code
+ C187F3 object_12_code
+ C189B6 object_13_code
+ C012F8 object_14_code
+ C04B38 object_15_code
+ C04BE6 object_16_code
+ C0664F object_17_code
+ C06F04 object_18_code
+ C07F91 object_19_code
+ C0FF00 object_1_code
+ C08050 object_20_code
+ C080FA object_21_code
+ C086CF object_22_code
+ C19828 object_23_code
+ C19F24 object_24_code
+ C1A42D object_25_code
+ C1AD66 object_26_code
+ C1B379 object_27_code
+ C1B857 object_28_code
+ C1B9AF object_29_code
+ C00000 object_2_code
+ C1BBBB object_30_code
+ C1BC48 object_31_code
+ C087ED object_32_code
+ C0888E object_33_code
+ C08B67 object_34_code
+ C09E8C object_35_code
+ C1BFD3 object_36_code
+ C30000 object_37_code
+ C318AC object_38_code
+ C31B65 object_39_code
+ C001A4 object_3_code
+ C3B3E9 object_40_code
+ C3BAFE object_41_code
+ C0A561 object_42_code
+ C3BB2F object_43_code
+ C1C5B6 object_44_code
+ C0A594 object_45_code
+ C0ABE4 object_46_code
+ C1C7DD object_47_code
+ C2E820 object_48_code
+ C1C862 object_49_code
+ C10000 object_4_code
+ C0ACE1 object_50_code
+ C0AD4D object_51_code
+ C1CA14 object_52_code
+ C1CECE object_53_code
+ C1DD1D object_54_code
+ C0B8D4 object_55_code
+ C0E9D9 object_56_code
+ C1F460 object_57_code
+ C1F523 object_58_code
+ C1F57D object_59_code
+ C00CB6 object_5_code
+ C0F21C object_60_code
+ C1F8BE object_61_code
+ C1F905 object_62_code
+ C1FB4D object_63_code
+ C2FE10 object_64_code
+ C0F921 object_65_code
+ C0F990 object_66_code
+ C3BC9A object_67_code
+ C3C311 object_68_code
+ C3C9D0 object_69_code
+ C1FBAA object_70_code
+ C3CA02 object_71_code
+ C3CB77 object_72_code
+ C3D230 object_73_code
+ C3DACA object_74_code
+ C3E40E object_75_code
+ C3E54B object_76_code
+ C3FC1C object_77_code
+ C1FDBC object_78_code
+ C1FEFD object_79_code
+ C00EB6 object_7_code
+ C40000 object_80_code
+ C42EF7 object_81_code
+ C43F3F object_82_code
+ C44197 object_83_code
+ C44C64 object_84_code
+ C45E6C object_85_code
+ C46105 object_86_code
+ C46144 object_87_code
+ C46261 object_88_code
+ C46DAC object_89_code
+ C20000 object_8_code
+ C46E1F object_90_code
+ C50000 object_91_code
+ C50004 object_92_code
+ C50E58 object_93_code
+ C50ED0 object_94_code
+ C52AFC object_95_code
+ C55AE9 object_96_code
+ C56401 object_97_code
+ C60000 object_98_code
+ C6AC29 object_99_code
+ C11000 object_9_code
+Labels in the DATA segment:
+ 7E0000 object_6_data

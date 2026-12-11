@@ -1,0 +1,20 @@
+3f61965fcf2ba3dd934c91750264dbacec7ab8fd
+c540552217c978362babe816d59f5362ae78c993688521d6b486afeb4e9dd59f  FW-R13/d1-mcu.patch
+c44b6f280307734ca52974104d44a2dc603b6208fa0b3f6db9519418115d1e46  UI-R13/menu-d1.patch
+f59001b300dc17727a9dfcdefc745124435d1364a6dc5029063f9328d97012f3  WORK-R09/ui-display-fence.patch
+1c152012ad5c26ec5a874ca40d6564476cf14f30b19621167626eef448a78c4e  FW-R14/d1-mcu-incremental.patch
+75b88bf9d8a6c14ae959b6f089a926a7a6aed52323249f3fdbd0baade43b8795  UI-R14/menu-d17.patch
+a3f0d1e59b647ce9b547279cb72c6d3282d817ad5a561a1a8e7a4a21344a836a  WORK-R10/ui-r14-context.patch
+c9d6a93d4a385151f8a6e76cae885a0468d233e891a4e3ee8001dd54ca6f57fb  WORK-R10/usb-root.patch
+R13 FW/UI, WORK-R09 and R14 FW: git apply --check and apply succeeded.
+R14 UI original: both hunks failed with standard git apply --check.
+First hunk old lines matched exactly but no trailing context. Second hunk expected an extra blank line at EOF.
+ui-r14-context.patch regenerates the two hunks with context against the actual predecessor. git apply --check and apply succeeded. Whole diff --check passed.
+R13 core cmp against frozen standalone: exit 0.
+11583f960e217ddc672848979797d62106d40a284e0c17b8acf75d504ba1dbaa  /tmp/r10-tools/snes.tar.gz
+95c011cee430e64dd6087c75c800f04b9c49832cc1000127a92a97f9c8d83af4  /tmp/r10-tools/arm.tar.xz
+40f40d768e028b15598b84de036e884cd0b33f83f7658178407c6751eda297f4  /tmp/r10-tools/gawk.deb
+be4befb7285d021d385e75fe439a511d3021b8536190b47b26dfae63a63e6478  /tmp/r10-tools/official.zip
+3ea9c23fdeef451a17262e2493d858e55adc5e49945c55b6f7389e085303cd0e  /tmp/r10-tools/mini.zx0
+arm-none-eabi-gcc (Arm GNU Toolchain 13.3.Rel1 (Build arm-13.24)) 13.3.1 20240614
+GNU Awk 5.3.2, API 4.0, PMA Avon 8-g1, (GNU MPFR 4.2.2, GNU MP 6.3.0)

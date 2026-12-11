@@ -1,0 +1,13 @@
+--- a/src/usbinterface.c
++++ b/src/usbinterface.c
+@@ -778,6 +778,10 @@
+ __attribute__((weak)) void CDC_BulkOut_resume(void) {}
+ 
+ // top level state machine
++#ifdef BRAM8_DIAG
++/* Keep the inert entry point visible to the overlay reachability checker. */
++__attribute__((noipa, used))
++#endif
+ int usbint_handler(void) {
+ #ifdef BRAM8_DIAG
+     return 0;

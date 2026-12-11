@@ -1,0 +1,40 @@
+ERROR: Page C6 doesn't have 68546 bytes of space (only 65536 there)!
+ C6B4C9 object_100_code
+ C6B984 object_101_code
+ 10000 object_102_code
+ C1FEFD object_79_code
+ 0904 _END
+ 0973 _END
+ 0904 d1_ptr
+ 0973 d1_zero_end
+ 0906 d1_zero_start
+hdrcheck: header.a65 banks ok
+hookcheck: hook stub 197 B, offsets ok; 6 routine copies fit
+f57c280deab065cf414725cd283be0be6ccc4b3bbf47d4b384a9a7ce8cea66fd  ../r10-baseline/snes/menu.bin
+f57c280deab065cf414725cd283be0be6ccc4b3bbf47d4b384a9a7ce8cea66fd  ../r10-baseline/snes/m3nu.bin
+950e49b3e74453e073ba2c9de256c04b40e3ed3a46078cad8700075116ad050a  ../r10-baseline/snes/igmenu.bin
+950e49b3e74453e073ba2c9de256c04b40e3ed3a46078cad8700075116ad050a  snes/igmenu.bin
+baseline menus byte-identical
+igmenu control byte-identical
+                0x20003eb8                        __ahbram_end__ = .
+                0x20006aba                        __bss_end__ = .
+                0x20006abc                        __heap_start = ALIGN (__bss_end__, 0x4)
+                0x20010000                        PROVIDE (__stack = (ORIGIN (ram) + LENGTH (ram)))
+0801c2ac 00000174 T SysTick_Handler
+0801c420 00000028 T TIM2_IRQHandler
+08024be6 0000004c T bramdiag_check_menu
+20004137 00000001 B bramdiag_pair
+0800f17c 0000005c T bramdiag_ready
+0800fd10 00000788 T bramdiag_run
+200042d8 00000084 B state.lto_priv.0
+080265bc 00000004 T usbint_handler
+stm32f4xx/timer.c:27:6:SysTick_Handler	8	static
+stm32f4xx/timer.c:52:6:TIM2_IRQHandler	0	static
+bramdiag_core.h:16:13:dput	0	static
+bramdiag_core.h:18:13:dq	16	static
+bramdiag_core.h:15:17:dget	0	static
+bramdiag.c:34:9:bramdiag_check_menu	88	static
+bramdiag.c:26:5:bramdiag_ready	16	static
+bramdiag.c:44:13:lock	8	static
+bramdiag.c:48:6:bramdiag_run	48	static
+489 prior data.o65 symbols unchanged; old/new _END 0x904 0x973 ; added 111 bytes
