@@ -6,3 +6,6 @@ C15: R12 revisadas; P0 FW/UI-R13 patches aplicáveis e UQ-R13 auditoria B0. Work
 
 C16: R13 patches published; P0 WORK-R09 validation/conditional compile and UQ-R14 actual patch audit. B1 artifact review then B2 explicit physical authorization; no production port.
 
+
+C17: WORK-R09 host PASS/B1 BLOCKED; P0 FW/UI-R14 corrigir SI2/ownership/early dispatch/containment/terminal. Próximo Work somente após revisão; build menu/STM32, ELF/maps, manifest e B2 pendentes.
+

@@ -1,10 +1,10 @@
-# INBOX — ciclo 16 (2026-12-10)
+# INBOX — ciclo 17 (2026-12-10)
 G1 PASS básico STM32; G2 aberto.
 | Agente | Missão | Estado |
 |---|---|---|
-| FW | FW-R13 | REVIEWED |
-| UI | UI-R13 | REVIEWED |
-| UQ | [UQ-R14](missions/uq/UQ-R14.md) | READY |
+| FW | [FW-R14](missions/fw/FW-R14.md) | READY |
+| UI | [UI-R14](missions/ui/UI-R14.md) | READY |
+| UQ | UQ-R14 | REVIEWED |
 | LM | LM-R11 | REVIEWED |
-| WORK | [WORK-R09](missions/work/WORK-R09.md) | READY |
-Leia REVIEW-C16 e DIAG-D1-CONTRACT. Work autorizado validação computacional e compilação isolada condicionada aos gates da missão, NÃO instalação física. UQ audita patches R13 reais em paralelo. Não esperar outro agente; registrar blockers. Preservar históricos, FPGA oficial, controle WORK-R03; não merge/produção/cartão. COORD mantém INBOX.
+| WORK | WORK-R09 | BLOCKED |
+Leia REVIEW-C17 e DIAG-D1-CONTRACT. Corrigir integração concreta dos patches R13 em novos patches incrementais; preservar WORK-R09/ui-display-fence.patch. Sem nova investigação genérica, sem build de destino nesta rodada, sem FPGA/produção/merge/cartão. COORD revisará e liberará próxima compilação. Não acionar Work/UQ/LM agora.

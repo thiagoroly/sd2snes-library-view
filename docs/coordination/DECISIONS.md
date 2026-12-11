@@ -10,3 +10,6 @@ C06–C13: consultar REVIEW-C06..C13 para decisões detalhadas: EXT1 opcional fo
 
 C16: R13 real patches received, main+TEN D1 reduced scope approved; Work isolated validation and conditional build authorized, no physical release, UQ concrete patch audit in parallel. B0 not final; safety/placement/actual build remain gates. No new generic design cycle.
 
+
+C17: R13 real core replay377/377 e 777 negatives PASS, build STOP por integração. Preservar core e fixtures; FW/UI-R14 patches cirúrgicos de fresh SI2, ownership/containment, 5B early gate e terminal evidence. ID comum novo 3.0.1-D17B8-02. Work incremental UI patch preservado. Sem build até review; no physical approval.
+
