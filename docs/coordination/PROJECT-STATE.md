@@ -21,3 +21,6 @@ C20: D19B8-03 paired build PASS real CRC8F4BC21D; C5 free26936 C6 free9477, core
 
 C21: WORK-R12 D20 package published, UQ-R16 independent archive audit DONE STOP physical two P0. WORK-R13 READY D21B8-05 corrections; all other agents wait. G1 basic STM32 PASS, G2 open. No physical authorization.
 
+
+C22: D21B8-05 exact archive SHAaf34c15c3e396f6d75c099131fe843a260962911380eefd027cb7a58cc6f3b15 authorized controlled B2, not yet run. G1 basic STM32 PASS, G2 open. WORK-R13 AWAITING_HARDWARE; D20 STOP.
+

@@ -21,3 +21,6 @@ C20: D2 paired build and placement solved. P0 WORK-R12 candidate review package/
 
 C21: D20 package independently verified but STOP due CRC selftest and BGX. P0 WORK-R13 fix/rebuild/review package; then controlled B2 decision. Preserve D20 evidence. G2 open.
 
+
+C22: D21 candidate built, B2 GO restricted; await owner Golden/TEN and rollback evidence. No READY agents. G2 open.
+

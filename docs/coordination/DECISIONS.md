@@ -25,3 +25,6 @@ C20: D2 paired build PASS, no ZIP or hardware execution yet. Accept compile evid
 
 C21: UQ-R16 real archive audit confirms D20 CRC selftest constant wrong and conditional BGX activation. STOP D20 physical; Work-R13 two minimal fixes, new paired D21B8-05 and rebuild/verify/package. No mandatory extra audit cycle if evidence resolves blockers, B2 COORD separate.
 
+
+C22: WORK-R13 fixes C21 verified by isolated opcode harness and linked checks, D21 exact archive authorized B2 restricted on G1 STM32 only. No new UQ round required; physical-only unknowns remain. Golden then TEN conditional, rollback whole control. D20 STOP, G2 open.
+

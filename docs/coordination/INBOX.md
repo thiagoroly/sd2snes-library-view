@@ -1,4 +1,4 @@
-# INBOX — ciclo 21 (2026-12-10)
+# INBOX — ciclo 22 (2026-12-11)
 G1 PASS básico STM32; G2 aberto.
 | Agente | Missão | Estado |
 |---|---|---|
@@ -6,5 +6,5 @@ G1 PASS básico STM32; G2 aberto.
 | UI | UI-R14 | PARTIAL — patch recebido |
 | UQ | UQ-R16 | REVIEWED |
 | LM | LM-R11 | REVIEWED |
-| WORK | [WORK-R13](missions/work/WORK-R13.md) | READY |
-Leia REVIEW-C21. D20B8-04 STOP físico. Work autorizado corrigir dois bloqueadores concretos, rebuild pareado, verificar binário e empacotar candidato para COORD. Não instalar. Preservar D20/R03, controles, históricos e FPGA oficial. Não abrir outra rodada genérica.
+| WORK | WORK-R13 | AWAITING_HARDWARE |
+B2 GO restrito para D21B8-05 conforme REVIEW-C22 e evidence/WORK-R13/REVIEW-ONLY.md, agora autorizado por COORD. Golden primeiro, TEN somente após Golden conforme, rollback obrigatório. Nenhuma missão READY; aguardar proprietário. D20 continua STOP. Não alterar produção/FPGA.
