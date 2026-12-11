@@ -1,7 +1,7 @@
 diff --git a/snes/diag_bram8.a65 b/snes/diag_bram8.a65
 --- a/snes/diag_bram8.a65
 +++ b/snes/diag_bram8.a65
-@@ -2,481 +2,636 @@
+@@ -2,481 +2,689 @@
 -#include "memmap.i65"
 -.link page $c6
 -d1_magic: .byt "D1B8"
@@ -489,12 +489,12 @@ diff --git a/snes/diag_bram8.a65 b/snes/diag_bram8.a65
 +d1_id: .byt "3.0.1-D17B8-02",0,0,0,0,0,0,0,0,0,0
 +d1_case_main: .byt "CASE GOLDEN / WRAP NOT RUN",0
 +d1_case_ten: .byt "CASE TEN / WRAP NOT RUN",0
-+d1_close_crc: .byt "LAST LATER CRC: actual / expected",0
-+d1_error_label: .byt "ERR op seq offset idx exp got",0
++d1_close_crc: .byt "CLOSE CRC: actual / expected",0
++d1_error_label: .byt "LAST op/seq/off; err idx exp got",0
 +d1_prompt: .byt "A: golden  X: TEN  B: back",0
-+d1_pass: .byt "CRC PASS - FENCE NEXT - POWER OFF",0
++d1_pass: .byt "CRC PASS - FENCE SENT - POWER OFF",0
 +d1_fail: .byt "FAIL - LOCKED - POWER OFF",0
-+d1_abort: .byt "ABORT OK - FENCE NEXT - POWER OFF",0
++d1_abort: .byt "ABORT OK - FENCE SENT - POWER OFF",0
 +d1_badpair: .byt "PAIR NOT VERIFIED - POWER OFF",0
 +d1_running: .byt "RUNNING - B cancels at boundary",0
 +d1_counts: .byt "HEX frames/replies/sent/bytes",0
@@ -571,6 +571,8 @@ diff --git a/snes/diag_bram8.a65 b/snes/diag_bram8.a65
 +  inx
 +  cpx #!d1_zero_end-!d1_zero_start
 +  bne d1_clear
++  lda #$ff
++  sta !d1_err_idx
 +  rep #$20 : .al
 +  lda !d1_ptr
 +  cmp #!d1_ten
@@ -864,6 +866,10 @@ diff --git a/snes/diag_bram8.a65 b/snes/diag_bram8.a65
 +  eor #$ff
 +  cmp @$c60019,x
 +  beq d1_crc_equal
++  pha
++  lda !d1_crc_error
++  bne d1_crc_already_bad
++  pla
 +  inc !d1_crc_error
 +  sta !d1_err_got
 +  lda @$c60019,x
@@ -873,6 +879,9 @@ diff --git a/snes/diag_bram8.a65 b/snes/diag_bram8.a65
 +  sta !d1_err_idx
 +  lda !d1_crc,y
 +  eor #$ff
++  bra d1_crc_equal
++d1_crc_already_bad:
++  pla
 +d1_crc_equal:
 +  pha
 +  lda !d1_crc_kept
@@ -883,6 +892,19 @@ diff --git a/snes/diag_bram8.a65 b/snes/diag_bram8.a65
 +  sta !d1_expected,y
 +  bra d1_crc_next_byte
 +d1_crc_skip_display:
++  pla
++  ; Only final END followed by FENCE is CLOSE. Preserve other CRC checks.
++  pha
++  ; X currently points at record+CRC byte index; use table base to test next op.
++  phx
++  ldx !d1_ptr
++  lda @$c6001d,x
++  plx
++  cmp #$19
++  beq d1_crc_keep_close
++  pla
++  bra d1_crc_next_byte
++d1_crc_keep_close:
 +  pla
 +  sta !d1_close_actual,y
 +  lda @$c60019,x
@@ -985,7 +1007,14 @@ diff --git a/snes/diag_bram8.a65 b/snes/diag_bram8.a65
 +d1_abort_echo:
 +  lda @d1_reply,x
 +  cmp @d1_req,x
-+  bne d1_failed_near
++  beq d1_abort_equal
++  sta !d1_err_got
++  lda @d1_req,x
++  sta !d1_err_exp
++  txa
++  sta !d1_err_idx
++  jmp d1_failed
++d1_abort_equal:
 +  inx
 +  cpx #$000c
 +  bne d1_abort_echo
@@ -1008,20 +1037,16 @@ diff --git a/snes/diag_bram8.a65 b/snes/diag_bram8.a65
 +  bne d1_failed_near
 +  lda @MCU_CMD
 +  bne d1_failed_near
-+  ; Prepare terminal tilemaps BEFORE final emission. Text says planned until
-+  ; emit returns; use a pure WRAM tile update after emission only in classic mode.
++  jsr d1_emit
++  ; Only local ASCII rendering and audited BGX composition after emission.
++  ; No PARAM/ready poll, time, sound, pad, native dispatch or return.
 +  lda !d1_cancel
 +  bne d1_cancelled
 +  ldx #!d1_pass
-+  bra d1_fence_render
++  bra d1_terminal
 +d1_cancelled:
 +  ldx #!d1_abort
-+d1_fence_render:
-+  jsr d1_report
-+  ; No post-fence helper: final emit then a local spin. The pre-rendered
-+  ; status explicitly says FENCE NEXT, not SENT; external MCU trace confirms.
-+  jsr d1_emit
-+  jmp d1_stop
++  bra d1_terminal
 +d1_failed:
 +  ldx #!d1_fail
 +  bra d1_terminal
@@ -1112,9 +1137,37 @@ diff --git a/snes/diag_bram8.a65 b/snes/diag_bram8.a65
 +  sta @d1_line,x
 +  lda #$10
 +  jsr d1_print_line
-+  ; Actual screen geometry must be verified at build/map review.
-+  ; BGX compositor is required to publish hints; audit before enabling.
++  ; On a failure the current request identifies the first failed exchange.
++  ; FF index means no received mismatch (timeout/refusal); CRC index has bit7.
++  ldx #!d1_error_label
++  lda #$06
++  jsr d1_print
++  ldx #$0000
++  lda !d1_req
++  jsr d1_hex
++  lda !d1_req+1
++  jsr d1_hex
++  lda !d1_req+3
++  jsr d1_hex
++  lda !d1_req+2
++  jsr d1_hex
++  lda !d1_err_idx
++  jsr d1_hex
++  lda !d1_err_exp
++  jsr d1_hex
++  lda !d1_err_got
++  jsr d1_hex
++  lda #$00
++  sta @d1_line,x
++  lda #$07
++  jsr d1_print_line
++  ; Only composed mode requires main-loop composition. Gate checks FMB1;
++  ; classic mode NMI uploads the tilemap without a blocking frame helper.
++  lda @BGX_ON
++  cmp #BGX_ON_MAGIC
++  bne d1_report_done
 +  jsl @bgx_flush_gate
++d1_report_done:
 +  rts
 +d1_stop:
 +  bra d1_stop
