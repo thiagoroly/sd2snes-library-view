@@ -1,0 +1,52 @@
+{
+  "upstream": "3f61965fcf2ba3dd934c91750264dbacec7ab8fd",
+  "patchBlob": "a934e74037b50011053b3344a5e2a9d5232b9f05",
+  "method": "JS exact old-side hunk context and length verification against fetched pinned upstream, sequential application; not git apply or compilation",
+  "results": [
+    {
+      "path": "src/Makefile",
+      "hunks": 3,
+      "lines": 671
+    },
+    {
+      "path": "src/main.c",
+      "hunks": 7,
+      "lines": 778
+    },
+    {
+      "path": "src/cli.c",
+      "hunks": 1,
+      "lines": 716
+    },
+    {
+      "path": "src/usbinterface.c",
+      "hunks": 7,
+      "lines": 1600
+    },
+    {
+      "path": "src/bramdiag_core.h",
+      "hunks": 1,
+      "lines": 99
+    },
+    {
+      "path": "src/bramdiag.h",
+      "hunks": 1,
+      "lines": 7
+    },
+    {
+      "path": "src/bramdiag.c",
+      "hunks": 1,
+      "lines": 51
+    },
+    {
+      "path": "src/bramdiag_digest.h",
+      "hunks": 1,
+      "lines": 2
+    },
+    {
+      "path": "src/sysloop.c",
+      "hunks": 2,
+      "lines": 43
+    }
+  ]
+}
