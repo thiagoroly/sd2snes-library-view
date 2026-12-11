@@ -127,23 +127,6 @@ diff --git a/src/main.c b/src/main.c
        /* acknowledge command */
        echo_mcu_cmd();
        printf("cmd: %d\n", cmd);
-diff --git a/src/sysinfo.c b/src/sysinfo.c
---- a/src/sysinfo.c
-+++ b/src/sysinfo.c
-@@ -183,7 +183,12 @@
-   si.magic[0] = SYSINFO_MAGIC0;
-   si.magic[1] = SYSINFO_MAGIC1;
-   si.version = SYSINFO_VERSION;
--  si_setstr(si.fw_str, sizeof(si.fw_str), CONFIG_VERSION);
-+#ifdef BRAM8_DIAG
-+  /* Overlay must not depend on resident diag state; ID only, MCU rechecks pair on entry. */
-+  si_setstr(si.fw_str, sizeof(si.fw_str), "3.0.1-D15B8-01");
-+#else
-+  si_setstr(si.fw_str, sizeof(si.fw_str), CONFIG_VERSION);
-+#endif
-   /* hardware model: DEVICE_NAME, compile-time -- the same string the USB INFO reports */
-   si_setstr(si.model_str, sizeof(si.model_str), DEVICE_NAME);
-   si.sgb_ver = CFG.sgb_bios_version;
 diff --git a/src/cli.c b/src/cli.c
 --- a/src/cli.c
 +++ b/src/cli.c
@@ -425,3 +408,33 @@ new file mode 100644
 @@ -0,0 +1,2 @@
 +/* Work must replace this file using exact diagnostic menu before build. */
 +#error Generate BRAMDIAG_MENU_CRC from paired 458752-byte menu before building D1
+diff --git a/src/sysloop.c b/src/sysloop.c
+--- a/src/sysloop.c
++++ b/src/sysloop.c
+@@ -8,6 +8,11 @@
+ #include "msu1.h"
+ #include "sysinfo.h"
+ #include "netblk.h"
++#ifdef BRAM8_DIAG
++#include "bramdiag.h"
++#include "memory.h"
++#include <stddef.h>
++#endif
+ 
+ void sysinfo_loop(void) {
+   int v2, sd_measured = 0;
+@@ -21,6 +26,14 @@
+   while(snes_get_mcu_cmd() == SNES_CMD_SYSINFO) {
+     if(v2) {
+       sd_measured = sysinfo_pass(sd_measured);
++#ifdef BRAM8_DIAG
++      if(bramdiag_pair && sram_readbyte(SRAM_SYSINFO_ADDR)==SYSINFO_MAGIC0 &&
++         sram_readbyte(SRAM_SYSINFO_ADDR+1)==SYSINFO_MAGIC1 &&
++         !(sram_readbyte(SRAM_SYSINFO_ADDR+3)&SYSINFO_FLAG_NOOVL)){
++        char id[24]="3.0.1-D15B8-01";
++        sram_writeblock(id,SRAM_SYSINFO_ADDR+offsetof(sysinfo_blk_t,fw_str),sizeof id);
++      }
++#endif
+     }
+     delay_ms(100);
+     usbint_handler();
