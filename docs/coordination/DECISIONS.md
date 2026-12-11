@@ -13,3 +13,6 @@ C16: R13 real patches received, main+TEN D1 reduced scope approved; Work isolate
 
 C17: R13 real core replay377/377 e 777 negatives PASS, build STOP por integração. Preservar core e fixtures; FW/UI-R14 patches cirúrgicos de fresh SI2, ownership/containment, 5B early gate e terminal evidence. ID comum novo 3.0.1-D17B8-02. Work incremental UI patch preservado. Sem build até review; no physical approval.
 
+
+C18: R14 FW report/patch and UI patch received (UI report absent). Work sandbox compile-only explicitly authorized despite release blockers, no physical package; UQ audits actual incremental patches. If native allowlist/full CRC incompatible, propose dedicated diagnostic boot for separate approval, no blind widening.
+

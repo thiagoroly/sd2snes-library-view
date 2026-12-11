@@ -9,3 +9,6 @@ C16: FW/UI-R13 patches present NOT RUN; UQ-R13 contract audit only. WORK-R09 and
 
 C17: R13 patches apply PASS, core377 frames e777 negatives PASS, UQ static tables358/358. B1 BLOCKED antes compilação, nenhum ZIP. FW/UI-R14 READY, ID D17B8-02, Work/UQ/LM aguardam. G1 básico STM32 PASS/G2 aberto.
 
+
+C18: FW-R14 and UI-R14 incremental patches received (UI report pending), no target build yet. WORK-R10/UQ-R15 READY; sandbox compile allowed, physical release blocked. G1 STM32 PASS/G2 open.
+

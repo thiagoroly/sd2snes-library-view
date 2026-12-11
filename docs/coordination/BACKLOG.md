@@ -9,3 +9,6 @@ C16: R13 patches published; P0 WORK-R09 validation/conditional compile and UQ-R1
 
 C17: WORK-R09 host PASS/B1 BLOCKED; P0 FW/UI-R14 corrigir SI2/ownership/early dispatch/containment/terminal. Próximo Work somente após revisão; build menu/STM32, ELF/maps, manifest e B2 pendentes.
 
+
+C18: P0 WORK-R10 actual compile/link/map and UQ-R15 R14 audit. Release STOP pending boot/ownership/containment/terminal proof. No new generic design cycle.
+
