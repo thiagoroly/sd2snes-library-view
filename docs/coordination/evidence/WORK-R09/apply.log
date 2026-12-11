@@ -1,0 +1,8 @@
+Upstream 3f61965fcf2ba3dd934c91750264dbacec7ab8fd (v3.0.1), checkout isolado.
+git apply --check d1-mcu.patch: exit 0
+git apply --check menu-d1.patch: exit 0
+git apply --check d1-mcu.patch menu-d1.patch: exit 0
+git apply d1-mcu.patch menu-d1.patch: exit 0
+git diff --check (12 paths, incluindo novos com git add -N): exit 0
+git apply --reverse --check ui-display-fence.patch após edição isolada: exit 0
+git diff --check após edição: exit 0

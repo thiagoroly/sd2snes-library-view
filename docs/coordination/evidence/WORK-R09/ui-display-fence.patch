@@ -1,0 +1,77 @@
+--- a/snes/diag_bram8.a65
++++ b/snes/diag_bram8.a65
+@@ -10,7 +10,7 @@
+ d1_badpair: .byt "PAIR NOT VERIFIED - POWER OFF",0
+ d1_running: .byt "RUNNING - B cancels at boundary",0
+ d1_counts: .byt "HEX: frames / exchanges / offset",0
+-d1_crcs: .byt "HEX: actual CRC / expected CRC",0
++d1_crcs: .byt "FIRST PAYLOAD CRC: actual / expected",0
+ d1_digits: .byt "0123456789ABCDEF"
+ d1_check: .byt "123456789"
+ d1_entry:
+@@ -81,7 +81,7 @@
+ d1_clear:
+   sta @d1_zero_start,x
+   inx
+-  cpx #$0030
++  cpx #$0032
+   bne d1_clear
+   jsl @ui_call_coversync
+   jsr d1_pair
+@@ -282,19 +282,29 @@
+ d1_crc_check:
+   lda !d1_crc,y
+   eor #$ff
+-  sta !d1_actual,y
++  cmp @$c60019,x
++  beq d1_crc_equal
++  inc !d1_crc_error
++d1_crc_equal:
+   pha
++  lda !d1_crc_kept
++  bne d1_crc_skip_display
++  pla
++  sta !d1_actual,y
+   lda @$c60019,x
+   sta !d1_expected,y
++  bra d1_crc_next_byte
++d1_crc_skip_display:
+   pla
+-  cmp !d1_expected,y
+-  beq d1_crc_equal
+-  jmp d1_failed
+-d1_crc_equal:
++d1_crc_next_byte:
+   inx
+   iny
+   cpy #$0004
+   bne d1_crc_check
++  inc !d1_crc_kept
++  lda !d1_crc_error
++  beq d1_advance
++  jmp d1_failed
+ d1_advance:
+   rep #$20 : .al
+   lda !d1_ptr
+@@ -302,6 +312,10 @@
+   adc #$001d
+   sta !d1_ptr
+   sep #$20 : .as
++  ldx !d1_ptr
++  lda @$c60000,x
++  cmp #$19                  ; CLOSE END has already committed the terminal state
++  beq d1_continue
+   lda @$004219
+   and #$80
+   beq d1_continue
+--- a/snes/utils/d1_variants.py
++++ b/snes/utils/d1_variants.py
+@@ -70,6 +70,8 @@
+ d1_source .byt 0,0,0,0
+ d1_seq .byt 0
+ d1_cancel .byt 0
++d1_crc_kept .byt 0
++d1_crc_error .byt 0
+ d1_n .byt 0
+ d1_crc .byt 0,0,0,0
+ d1_actual .byt 0,0,0,0
