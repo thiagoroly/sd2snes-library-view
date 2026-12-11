@@ -43,27 +43,20 @@ diff --git a/src/main.c b/src/main.c
 +      if(!bramdiag_native_allowed(cmd)) { bramdiag_pair = 0; bramdiag_run(0); }
  #endif
        /* acknowledge command */
-@@ -488,5 +495,7 @@
+@@ -488,9 +495,13 @@
        printf("cmd: %d\n", cmd);
        status_save_from_menu();
--      netblk_pal_refresh();   /* NB_CAP2_PAL from the STS just read (a menu that booted writes ST_IS_PAL) */
 +#ifndef BRAM8_DIAG
-+      netblk_pal_refresh();   /* NB_CAP2_PAL from the STS just read (a menu that booted writes ST_IS_PAL) */
+       netblk_pal_refresh();   /* NB_CAP2_PAL from the STS just read (a menu that booted writes ST_IS_PAL) */
 +#endif
        uart_putc('-');
-       menucmd_fmv_gate(cmd);
-@@ -493,2 +502,4 @@
--      menucmd_fmv_gate(cmd);
 +#ifndef BRAM8_DIAG
-+      menucmd_fmv_gate(cmd);
+       menucmd_fmv_gate(cmd);
        module_gate(cmd);    /* a card module borrows the sort cache: any other command unloads it */
-       switch(cmd) {
-@@ -495,1 +505,4 @@
--      module_gate(cmd);    /* a card module borrows the sort cache: any other command unloads it */
-+      module_gate(cmd);    /* a card module borrows the sort cache: any other command unloads it */
 +#endif
        switch(cmd) {
          case SNES_CMD_LOADROM:
+         case SNES_CMD_LOADLAST:
 @@ -598,5 +609,8 @@
        }
      }
