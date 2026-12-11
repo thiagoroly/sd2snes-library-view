@@ -1,0 +1,15 @@
+diff --git a/src/bramdiag.c b/src/bramdiag.c
+--- a/src/bramdiag.c
++++ b/src/bramdiag.c
+@@ -99,7 +99,10 @@
+  if(fpga_config != FPGA_BASE || !fpga_get_done()) lock("base FPGA");
+  set_rom_mask(0x3fffff);
+  set_mapper(7);
+- fpga_set_features(0);
++ /* Preserve the native menu's mandatory command window and unrestricted
++  * PPU brightness. Zero feature bits encode a brightness ceiling of zero.
++  * MSU, DMA1 and other optional features remain disabled. */
++ fpga_set_features(FEAT_CMD_UNLOCK | FEAT_2100_LIMIT_NONE);
+  fpga_write_cheat(7, 0x3f00);
+  dac_pause();
+  dac_reset(0);
