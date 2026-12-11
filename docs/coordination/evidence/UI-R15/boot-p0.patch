@@ -1,0 +1,41 @@
+--- a/snes/utils/d1_variants.py
++++ b/snes/utils/d1_variants.py
+@@ -34,4 +34,38 @@
+ """
++import os
++if os.environ.get("BRAM8_BOOT_PROBE") == "P0":
++    boot = """GAME_MAIN:
++  sei
++  cld
++  rep #$30 : .al : .xl
++  lda #$0000
++  tcd
++  sep #$20 : .as
++  lda #$00
++  pha
++  plb
++  stz $4200
++  stz $420b
++  stz $420c
++  lda #$8f
++  sta $2100
++  stz $212c
++  stz $212d
++  stz $212e
++  stz $212f
++  stz $2130
++  stz $2131
++  stz $2133
++  stz $2121
++  lda #$1f
++  sta $2122
++  stz $2122
++  lda #$0f
++  sta $2100
++d2_probe_stop:
++  bra d2_probe_stop
++
++"""
+ main = main[:start] + boot + main[end:]
+ assert main.count("  jsr cover_init") == 1
+ main = main.replace("  jsr cover_init", "  ; D2 has no cover producer.")
