@@ -3,3 +3,6 @@ Alvo v3.0.1 3f61965fcf2ba3dd934c91750264dbacec7ab8fd. Históricos FW333d3ea04d19
 
 C15 (2026-12-10): contrato D1 consolidado, R12 especificações revisadas, FW/UI/UQ-R13 READY para patches reais e auditoria. Work/LM aguardam. Sem build/diagnóstico físico novo. G1 permanece PASS básico STM32; G2 aberto.
 
+
+C16: FW/UI-R13 patches present NOT RUN; UQ-R13 contract audit only. WORK-R09 and UQ-R14 READY, isolated compile conditional; no physical approval. G1 basic STM32 PASS, G2 open.
+

@@ -7,3 +7,6 @@ C05: compact descriptions 48+80 candidato; snapshot R05 congelado para auditoria
 
 C06–C13: consultar REVIEW-C06..C13 para decisões detalhadas: EXT1 opcional fora caminho crítico; 5B exclusivo candidato, BRAM8 referência, FAST off/v1 preservado, comparator UTF8 unsigned ASCII fold, fresh context1, ABORT eco token/source, WORK-R08 referência host congelada e LM-R11 pipeline. C14: G1 PASS básico STM32 reportado pelo proprietário, G2 aberto. C15: D1 offline terminal, substituir Memtest somente experimental, SysInfo positive pair ID, MCU menu CRC+manifest, golden principal/TEN prioridade, patches isolados antes Work build; DIAG-D1-CONTRACT.md normativo para D1, não ABI final.
 
+
+C16: R13 real patches received, main+TEN D1 reduced scope approved; Work isolated validation and conditional build authorized, no physical release, UQ concrete patch audit in parallel. B0 not final; safety/placement/actual build remain gates. No new generic design cycle.
+

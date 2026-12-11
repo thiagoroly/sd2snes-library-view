@@ -3,3 +3,6 @@ DONE: preservação, upstream, baseline MK3 build, host C/TS/Node/ARM, WORK-R08,
 
 C15: R12 revisadas; P0 FW/UI-R13 patches aplicáveis e UQ-R13 auditoria B0. Work aguarda autorização B1, proprietário aguarda B2. D1 terminal offline, sem concorrência; G2 pendente.
 
+
+C16: R13 patches published; P0 WORK-R09 validation/conditional compile and UQ-R14 actual patch audit. B1 artifact review then B2 explicit physical authorization; no production port.
+
