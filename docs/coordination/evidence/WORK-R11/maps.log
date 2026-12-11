@@ -1,0 +1,80 @@
+======diag_bram8.o65, base=0xC56616======
+C56727 d1_abort
+C56C0E d1_abort_echo
+C56C29 d1_abort_equal
+C56BDE d1_abort_id
+C56C0B d1_abort_status_ok
+C56CEA d1_actual_loop
+C56B3E d1_advance
+snes/d2_main.map:C001A6 GAME_MAIN
+snes/diag_bram8.map:C567E3 d1_entry
+snes/diag_bram8.map:C56E4B d1_golden
+snes/diag_bram8.map:C5661A d1_id
+snes/diag_bram8.map:C57ED5 d1_ten
+                0x20006aea                        __bss_end__ = .
+                0x20006aec                        __heap_start = ALIGN (__bss_end__, 0x4)
+                0x20010000                        PROVIDE (__stack = (ORIGIN (ram) + LENGTH (ram)))
+0801d584 00000180 T SysTick_Handler
+0801d704 00000028 T TIM2_IRQHandler
+20006aec A __heap_start
+20010000 B __stack
+0002d0be W bramdiag.c.97ecb270
+080128e0 00000974 T bramdiag_boot
+0800f208 00000054 t bramdiag_check_menu
+20004d6c 00000001 B bramdiag_offline
+20004137 00000001 b bramdiag_pair
+0800f25c 00000060 t bramdiag_ready
+20004d70 00000084 b state
+08026dc0 00000004 T usbint_handler
+
+src/obj-mk3-stm32/sd2snes.elf:     file format elf32-littlearm
+
+
+Disassembly of section .text:
+
+0800f208 <bramdiag_check_menu>:
+ 800f208:	b5f0      	push	{r4, r5, r6, r7, lr}
+ 800f20a:	b091      	sub	sp, #68	@ 0x44
+ 800f20c:	f5b0 2fe0 	cmp.w	r0, #458752	@ 0x70000
+ 800f210:	d002      	beq.n	800f218 <bramdiag_check_menu+0x10>
+ 800f212:	2000      	movs	r0, #0
+ 800f214:	b011      	add	sp, #68	@ 0x44
+ 800f216:	bdf0      	pop	{r4, r5, r6, r7, pc}
+ 800f218:	f44f 0640 	mov.w	r6, #12582912	@ 0xc00000
+ 800f21c:	f04f 34ff 	mov.w	r4, #4294967295	@ 0xffffffff
+ 800f220:	2240      	movs	r2, #64	@ 0x40
+ 800f222:	4631      	mov	r1, r6
+ 800f224:	4668      	mov	r0, sp
+ 800f226:	f006 fcf9 	bl	8015c1c <sram_readblock>
+ 800f22a:	2840      	cmp	r0, #64	@ 0x40
+ 800f22c:	d1f1      	bne.n	800f212 <bramdiag_check_menu+0xa>
+ 800f22e:	466d      	mov	r5, sp
+ 800f230:	2700      	movs	r7, #0
+ 800f232:	f815 1b01 	ldrb.w	r1, [r5], #1
+ 800f236:	4620      	mov	r0, r4
+ 800f238:	f7ff ffce 	bl	800f1d8 <crc32_update>
+ 800f23c:	4604      	mov	r4, r0
+ 800f23e:	3701      	adds	r7, #1
+ 800f240:	2f40      	cmp	r7, #64	@ 0x40
+ 800f242:	d1f6      	bne.n	800f232 <bramdiag_check_menu+0x2a>
+ 800f244:	3640      	adds	r6, #64	@ 0x40
+ 800f246:	f5b6 0f47 	cmp.w	r6, #13041664	@ 0xc70000
+ 800f24a:	d1e9      	bne.n	800f220 <bramdiag_check_menu+0x18>
+ 800f24c:	4802      	ldr	r0, [pc, #8]	@ (800f258 <bramdiag_check_menu+0x50>)
+ 800f24e:	1a23      	subs	r3, r4, r0
+ 800f250:	4258      	negs	r0, r3
+ 800f252:	4158      	adcs	r0, r3
+ 800f254:	e7de      	b.n	800f214 <bramdiag_check_menu+0xc>
+ 800f256:	bf00      	nop
+ 800f258:	70b43de2 	.word	0x70b43de2
+stm32f4xx/timer.c:30:6:SysTick_Handler	8	static
+stm32f4xx/timer.c:58:6:TIM2_IRQHandler	0	static
+bramdiag_core.h:16:13:dput	0	static
+bramdiag_core.h:18:13:dq	16	static
+bramdiag_core.h:15:17:dget	0	static
+bramdiag.c:34:16:bramdiag_check_menu	88	static
+bramdiag.c:26:12:bramdiag_ready	16	static
+bramdiag.c:44:13:lock	8	static
+bramdiag.c:71:16:wait_command	8	static
+bramdiag.c:100:6:bramdiag_boot	72	static
+Normal STM32 ELF: no bramdiag symbols.

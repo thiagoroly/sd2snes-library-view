@@ -1,0 +1,6 @@
+d1_golden: 146 exact records, C56E4B..C57ED4; CRCs 042DCA50, 5F623279, 702A8F55, 04D41117
+Traceback (most recent call last):
+  File "/workspace/scratch/3c4ce4461ebe/r11-coord/docs/coordination/evidence/WORK-R11/verify-linked.py", line 48, in <module>
+    assert actual[:24]==req+reply,(label, cursor-29,actual[:24].hex(),(req+reply).hex())
+           ^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ('d1_ten', 365891, '12c528000000000000000000a5c528000000000000000000', '12c628000000000000000000a5c628000000000000000000')

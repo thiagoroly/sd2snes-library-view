@@ -1,0 +1,42 @@
+  bank $C0: 1149 bytes free
+  bank $C1: 291 bytes free
+  bank $C2: 362 bytes free
+  bank $C3: 328 bytes free
+  bank $C4: 473 bytes free
+  bank $C5: 26936 bytes free
+  bank $C6: 9477 bytes free
+  bank $C0: 1149 bytes free
+  bank $C1: 291 bytes free
+  bank $C2: 362 bytes free
+  bank $C3: 328 bytes free
+  bank $C4: 473 bytes free
+  bank $C5: 26936 bytes free
+  bank $C6: 9477 bytes free
+hdrcheck: header.a65 banks ok
+hookcheck: hook stub 197 B, offsets ok; 6 routine copies fit
+  bank $C0: 726 bytes free
+  bank $C1: 291 bytes free
+  bank $C2: 362 bytes free
+  bank $C3: 328 bytes free
+  bank $C4: 473 bytes free
+  bank $C5: 39403 bytes free
+  bank $C6: 9477 bytes free
+hdrcheck: header.a65 banks ok
+hookcheck: hook stub 197 B, offsets ok; 6 routine copies fit
+Total             1173022
+
+
+cp obj-mk3-stm32/sd2snes.bin obj-mk3-stm32/firmware.stm
+make: Leaving directory '/workspace/scratch/3c4ce4461ebe/r11-normal/src'
+           flash:      164260 B     212480 B     77.31%
+             ram:       29452 B      65424 B     45.02%
+  MODCHECK fileops.bin: 9152 of a 11264 B block, 320 B over the spare it needs
+  MODCHECK rmdir.bin: 3200 of a 11264 B block, 6272 B over the spare it needs
+  MODCHECK romidx.bin: 4292 of a 11264 B block, 6204 B over the spare it needs
+  OVLCHECK ovl6.stm: image+scratch end 0x20001c40, 8768 B before the loader's FIL
+  OVLCHECK ovl7.stm: image+scratch end 0x20001f0c, 8052 B before the loader's FIL
+  OVLCHECK ovl2.stm: image+scratch end 0x20003d14, 364 B before the loader's FIL
+  OVLCHECK ovl5.stm: image+scratch end 0x20003b20, 864 B before the loader's FIL
+  OVLCHECK ovl1.stm: image+scratch end 0x20003e24, 92 B before the loader's FIL
+  ovlreach: usbint_handler:                 324 functions reached, 3 through pointers not followed
+Normal menu.bin/m3nu.bin/igmenu.bin match the upstream controls.

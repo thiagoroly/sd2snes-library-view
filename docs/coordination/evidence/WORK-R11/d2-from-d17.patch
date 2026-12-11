@@ -1,0 +1,816 @@
+diff --git a/snes/Makefile b/snes/Makefile
+index cdbe8712..f42e681a 100644
+--- a/snes/Makefile
++++ b/snes/Makefile
+@@ -13,9 +13,9 @@ O65 = reset.o65 main.o65 font.o65 palette.o65 data.o65 const_lang.o65 const_lang
+ 
+ ifeq ($(BRAM8_DIAG),1)
+ O65 := $(patsubst data.o65,d1_data.o65,$(O65))
+-O65 := $(patsubst contextdata.o65,d1_contextdata.o65,$(O65))
+-O65 := $(patsubst memtest.o65,d1_memtest.o65,$(O65))
++O65 := $(patsubst main.o65,d2_main.o65,$(O65))
+ O65 += diag_bram8.o65
++HOOK_MAPS := d2_main.map d1_data.map
+ endif
+ 
+ OBJS = $(IPS) $(O65)
+@@ -95,7 +95,7 @@ GENDEPFLAGS = -MM -MP -MF $(DEPDIR)/$(@F).d -MT $(@F) -I.
+ all: $(OUT) $(IGMENU) $(ONB_OUT) $(MAP) lang_ja.fnt lang_zh.fnt
+ 
+ ifeq ($(BRAM8_DIAG),1)
+-d1_data.a65 d1_contextdata.a65 d1_memtest.a65 &: data.a65 contextdata.a65 memtest.a65 utils/d1_variants.py
++d1_data.a65 d2_main.a65 &: data.a65 main.a65 utils/d1_variants.py
+ 	python3 utils/d1_variants.py
+ endif
+ 
+@@ -160,7 +160,7 @@ map: $(MAP)
+ $(MAP) &: menu.bin $(LOG) link.log
+ 	utils/mkmap.sh $(OBJS)
+ 	@python3 utils/hdrcheck.py $(MAP)
+-	@python3 utils/hookcheck.py .
++	@python3 utils/hookcheck.py . $(HOOK_MAPS)
+ 
+ # generate menu.bin / m3nu.bin / link.log
+ # The `| tee` masks sneslink's exit code, so a bank overflow / undefined symbol
+diff --git a/snes/diag_bram8.a65 b/snes/diag_bram8.a65
+index 94f094c7..fcd58087 100644
+--- a/snes/diag_bram8.a65
++++ b/snes/diag_bram8.a65
+@@ -1,14 +1,16 @@
+-; D1 synthetic menu client, opt-in only, no native launch.
++; D2 dedicated synthetic client, opt-in only, no native launch.
+ #include "memmap.i65"
+-.link page $c6
+-d1_magic: .byt "D1B8"
+-d1_id: .byt "3.0.1-D17B8-02",0,0,0,0,0,0,0,0,0,0
++.link page $c5
++d1_magic: .byt "D2B8"
++d1_id: .byt "3.0.1-D19B8-03",0,0,0,0,0,0,0,0,0,0
+ d1_case_main: .byt "CASE GOLDEN / WRAP NOT RUN",0
+ d1_case_ten: .byt "CASE TEN / WRAP NOT RUN",0
+ d1_close_crc: .byt "CLOSE CRC: actual / expected",0
+ d1_not_run: .byt "NOT RUN",0
+ d1_error_label: .byt "LAST op/seq/off; err idx exp got",0
+-d1_prompt: .byt "A: golden  X: TEN  B: back",0
++d1_prompt: .byt "A: golden  X: TEN  B: power off",0
++d1_title: .byt "BRAM8 TEST",0
++d2_cancel: .byt "NOT RUN - POWER OFF",0
+ d1_pass: .byt "CRC PASS - FENCE SENT - POWER OFF",0
+ d1_fail: .byt "FAIL - LOCKED - POWER OFF",0
+ d1_abort: .byt "ABORT OK - FENCE SENT - POWER OFF",0
+@@ -19,13 +21,7 @@ d1_crcs: .byt "FIRST PAYLOAD CRC: actual / expected",0
+ d1_digits: .byt "0123456789ABCDEF"
+ d1_check: .byt "123456789"
+ d1_entry:
+-  php
+   rep #$30 : .al : .xl
+-  pha
+-  phx
+-  phy
+-  phd
+-  phb
+   cld
+   lda #$0000
+   tcd
+@@ -33,12 +29,6 @@ d1_entry:
+   lda #$7e
+   pha
+   plb
+-  lda bar_xl
+-  pha
+-  lda bar_yl
+-  pha
+-  lda bar_wl
+-  pha
+   lda #$ff
+   sta bar_xl
+   sta bar_yl
+@@ -66,14 +56,18 @@ d1_choose:
+   lda isr_done
+   beq d1_choose
+   stz isr_done
+-  jsl @ui_call_pad
+-  lda pad_b
++  lda @$004212
++  and #$01
++  bne d1_choose
++  lda @$004219
++  and #$80
+   beq d1_choose_not_b
+   jmp d1_back
+ d1_choose_not_b:
+-  lda pad_a
++  lda @$004218
++  bit #$80
+   bne d1_choose_main
+-  lda pad_x
++  bit #$40
+   beq d1_choose
+   ldx #!d1_ten
+   bra d1_selected
+@@ -104,7 +98,6 @@ d1_case_g:
+ d1_case_show:
+   lda #$04
+   jsr d1_print
+-  jsl @ui_call_coversync
+   jsr d1_pair
+   bcs d1_pair_ok
+   jmp d1_pair_fail
+@@ -124,7 +117,7 @@ d1_selftest:
+   bne d1_selftest
+   rep #$20 : .al
+   lda !d1_crc
+-  cmp #$c6d9
++  cmp #$c5d9
+   bne d1_selftest_bad
+   lda !d1_crc+2
+   cmp #$340b
+@@ -136,21 +129,10 @@ d1_selftest_bad:
+   sep #$20 : .as
+   jmp d1_failed
+ d1_back:
+-  jsl @ui_call_wclose
+-  pla
+-  sta bar_wl
+-  pla
+-  sta bar_yl
+-  pla
+-  sta bar_xl
+-  rep #$30 : .al : .xl
+-  plb
+-  pld
+-  ply
+-  plx
+-  pla
+-  plp
+-  rtl
++  ldx #!d2_cancel
++  lda #$08
++  jsr d1_print
++  jmp d1_stop
+ ; Fresh SI2 record; clear and verify magic before CMD_SYSINFO.
+ d1_pair:
+   .as : .xl
+@@ -163,7 +145,7 @@ d1_pair_idle:
+   beq d1_pair_clear
+   jmp d1_pair_no
+ d1_pair_clear:
+-  ; No other owner: both native ready and command zero; cover drain already done.
++  ; No other owner: both native ready and command zero.
+   lda #$00
+   sta @SYSINFO_BLK+SI2_MAGIC0
+   sta @SYSINFO_BLK+SI2_MAGIC1
+@@ -310,7 +292,7 @@ d1_wait_yes:
+ d1_next:
+   .as : .xl
+   ldx !d1_ptr
+-  lda @$c60000,x
++  lda @$c50000,x
+   cmp #$19
+   bne d1_not_fence
+   jsr d1_copy_req
+@@ -325,10 +307,10 @@ d1_got:
+   ldy #$0000
+ d1_compare:
+   lda !d1_reply,y
+-  cmp @$c6000c,x
++  cmp @$c5000c,x
+   beq d1_equal
+   sta !d1_err_got
+-  lda @$c6000c,x
++  lda @$c5000c,x
+   sta !d1_err_exp
+   tya
+   sta !d1_err_idx
+@@ -358,7 +340,7 @@ d1_not_commit:
+   jsr d1_crc_init
+ d1_not_begin_read:
+   ldx !d1_ptr
+-  lda @$c60018,x
++  lda @$c50018,x
+   sta !d1_n
+   beq d1_not_read
+   rep #$20 : .al
+@@ -385,7 +367,7 @@ d1_not_read:
+ d1_crc_check:
+   lda !d1_crc,y
+   eor #$ff
+-  cmp @$c60019,x
++  cmp @$c50019,x
+   beq d1_crc_equal
+   pha
+   lda !d1_crc_error
+@@ -393,7 +375,7 @@ d1_crc_check:
+   pla
+   inc !d1_crc_error
+   sta !d1_err_got
+-  lda @$c60019,x
++  lda @$c50019,x
+   sta !d1_err_exp
+   tya
+   ora #$80
+@@ -409,7 +391,7 @@ d1_crc_equal:
+   bne d1_crc_skip_display
+   pla
+   sta !d1_actual,y
+-  lda @$c60019,x
++  lda @$c50019,x
+   sta !d1_expected,y
+   bra d1_crc_next_byte
+ d1_crc_skip_display:
+@@ -419,7 +401,7 @@ d1_crc_skip_display:
+   ; X currently points at record+CRC byte index; use table base to test next op.
+   phx
+   ldx !d1_ptr
+-  lda @$c6001d,x
++  lda @$c5001d,x
+   plx
+   cmp #$19
+   beq d1_crc_keep_close
+@@ -430,7 +412,7 @@ d1_crc_keep_close:
+   sta !d1_close_seen
+   pla
+   sta !d1_close_actual,y
+-  lda @$c60019,x
++  lda @$c50019,x
+   sta !d1_close_expected,y
+ d1_crc_next_byte:
+   inx
+@@ -449,7 +431,7 @@ d1_advance:
+   sta !d1_ptr
+   sep #$20 : .as
+   ldx !d1_ptr
+-  lda @$c60000,x
++  lda @$c50000,x
+   cmp #$19                  ; CLOSE END has already committed the terminal state
+   beq d1_continue
+   lda @$004219
+@@ -462,7 +444,7 @@ d1_copy_req:
+   ldx !d1_ptr
+   ldy #$0000
+ d1_copy_loop:
+-  lda @$c60000,x
++  lda @$c50000,x
+   sta !d1_req,y
+   inx
+   iny
+@@ -706,13 +688,6 @@ d1_report_error:
+   sta @d1_line,x
+   lda #$07
+   jsr d1_print_line
+-  ; Only composed mode requires main-loop composition. Gate checks FMB1;
+-  ; classic mode NMI uploads the tilemap without a blocking frame helper.
+-  lda @BGX_ON
+-  cmp #BGX_ON_MAGIC
+-  bne d1_report_done
+-  jsl @bgx_flush_gate
+-d1_report_done:
+   rts
+ d1_stop:
+   bra d1_stop
+@@ -772,7 +747,7 @@ d1_nibble:
+ d1_print:
+   stx print_src
+   pha
+-  lda #$c6
++  lda #$c5
+   bra d1_print_common
+ d1_print_line:
+   pha
+diff --git a/snes/utils/d1_variants.py b/snes/utils/d1_variants.py
+index 43f42a00..bb7d0298 100644
+--- a/snes/utils/d1_variants.py
++++ b/snes/utils/d1_variants.py
+@@ -3,66 +3,40 @@ def variant(src,dst,old,repl):
+     s=Path(src).read_text()
+     assert s.count(old)==1, src
+     Path(dst).write_text(s.replace(old,repl,1))
+-variant("contextdata.a65","d1_contextdata.a65",
+-    """ .word !mtext_mm_memtest
+- .byt  ^mtext_mm_memtest
+- .word !show_memtest-1
+- .byt  ^show_memtest-1""",
+-    """ .word !d1_title
+- .byt  ^d1_title
+- .word !show_memtest-1
+- .byt  ^show_memtest-1""")
+-p=Path("d1_contextdata.a65")
+-s=p.read_text()
+-old=" .word !mdesc_mm_memtest\n .byt  ^mdesc_mm_memtest"
+-assert s.count(old)==1
+-p.write_text(s.replace(old," .word !d1_desc\n .byt  ^d1_desc",1))
+-variant("memtest.a65","d1_memtest.a65","""show_memtest:
+-  jsl @fm_bank_ok
+-  bcc mtg_fail
+-  jmp @show_memtest_c3""","""show_memtest:
+-  php
+-  rep #$20 : .al
+-  pha
+-  lda @$C30000
+-  cmp #$4d46
+-  bne d1_gate_no
+-  lda @$C30002
+-  cmp #$3142
+-  bne d1_gate_no
+-  lda @$C40000
+-  cmp #$4e4c
+-  bne d1_gate_no
+-  lda @$C40002
+-  cmp #$314b
+-  bne d1_gate_no
+-  lda @$C50000
+-  cmp #$4e4c
+-  bne d1_gate_no
+-  lda @$C50002
+-  cmp #$354b
+-  bne d1_gate_no
+-  lda @$C60000
+-  cmp #$4e4c
+-  bne d1_gate_no
+-  lda @$C60002
+-  cmp #$364b
+-  bne d1_gate_no
+-  lda @d1_magic
+-  cmp #$3144
+-  bne d1_gate_no
+-  lda @d1_magic+2
+-  cmp #$3842
+-  bne d1_gate_no
+-  pla
+-  plp
++# Keep GAME_MAIN and the original reset vector, with a dedicated entry body.
++main = Path("main.a65").read_text()
++start = main.index("GAME_MAIN:")
++end = main.index("emu_mode:", start)
++boot = """GAME_MAIN:
++  sep #$20 : .as
++  rep #$10 : .xl
++  stz $4200
++  jsr killdma
++  jsr clear_wram
++  stz isr_done
++  stz cur_lang
++  lda #$00
++  sta @CJK_NDIRTY
++  sta @mouse_ptr_on
++  jsr waitblank
++  jsr snes_init
++  jsr setup_gfx
++  jsr video_init
++  lda #$0f
++  sta cur_bright
++  sta tgt_bright
++  sta menu_brightness
++  sta $2100
++  jsr setup_hdma
+   jmp @d1_entry
+-d1_gate_no:
+-  pla
+-  plp
+-  rtl
+-d1_title: .byt "BRAM8 TEST",0
+-d1_desc: .byt "Offline diagnostic",0""")
++
++"""
++main = main[:start] + boot + main[end:]
++assert main.count("  jsr cover_init") == 1
++main = main.replace("  jsr cover_init", "  ; D2 has no cover producer.")
++assert main.count("  jsl @cjk_vram_restore") == 1
++main = main.replace("  jsl @cjk_vram_restore", "  ; D2 uses its baked ASCII font only.")
++Path("d2_main.a65").write_text(main)
+ variant("data.a65","d1_data.a65","_END            .byt 0", """d1_ptr .word 0
+ d1_zero_start
+ d1_count .word 0
+diff --git a/snes/utils/hookcheck.py b/snes/utils/hookcheck.py
+index 836150ee..3e6a6164 100644
+--- a/snes/utils/hookcheck.py
++++ b/snes/utils/hookcheck.py
+@@ -18,7 +18,7 @@ snes/Makefile runs this on every build):
+    A + 1) to fixed WRAM/BRAM addresses.  Each routine has to fit its count (its *_end label)
+    and the slots must not overlap; data.a65's variables have to end below WINDOW_STACK_BASE.
+ 
+-Usage: hookcheck.py <snes dir>   (its nmihook.map, main.map, data.map, memmap.i65, main.a65,
++Usage: hookcheck.py <snes dir> [main map] [data map]   (its nmihook.map, main.map, data.map, memmap.i65, main.a65,
+                                   and ../src/snes.c)
+ """
+ import re
+@@ -70,8 +70,8 @@ def main() -> int:
+     snes = Path(sys.argv[1] if len(sys.argv) > 1 else ".")
+     bad = []
+     hook = read_map(snes / "nmihook.map")
+-    main_map = read_map(snes / "main.map")
+-    data_map = read_map(snes / "data.map")
++    main_map = read_map(snes / (sys.argv[2] if len(sys.argv) > 2 else "main.map"))
++    data_map = read_map(snes / (sys.argv[3] if len(sys.argv) > 3 else "data.map"))
+     mm = read_defines(snes / "memmap.i65")
+     snes_c = (snes / "../src/snes.c").read_text(errors="replace")
+ 
+diff --git a/src/bramdiag.c b/src/bramdiag.c
+index 374a85db..63cf071b 100644
+--- a/src/bramdiag.c
++++ b/src/bramdiag.c
+@@ -1,6 +1,6 @@
+ #include "config.h"
+ #ifndef CONFIG_MK3_STM32
+-#error D1 requires STM32
++#error D2 requires STM32
+ #endif
+ #include "bramdiag.h"
+ #include "bramdiag_core.h"
+@@ -13,25 +13,25 @@
+ #include "msu1.h"
+ #include "module.h"
+ #include "radio.h"
++#include "cfg.h"
++#include "fpga.h"
++#include "fpga_spi.h"
++#include "fileops.h"
++#include "psram_io.h"
++#include "sysinfo.h"
++#include <stddef.h>
+ extern int sd_offload, ff_sd_offload;
+-int bramdiag_native_allowed(uint8_t cmd){
+- switch(cmd){
+- case SNES_CMD_READDIR: case SNES_CMD_SYSINFO:
+- case SNES_CMD_MSU_PROBE: case SNES_CMD_MSU_PROBE_PAGE:
+- case SNES_CMD_LOAD_COVER: case SNES_CMD_LOAD_COVER_RECENT: case SNES_CMD_LOAD_COVER_FAVORITE:
+-   return 1;
+- default:return 0;
+- }
+-}
+-int bramdiag_ready(void){
++static uint8_t bramdiag_pair;
++static uint8_t bramdiag_check_menu(uint32_t size);
++static int bramdiag_ready(void){
+  return bramdiag_pair && !get_snes_reset() && !module_live() &&
+    !radio_active() && !menu_music_active() && !menu_music_locked() &&
+    !menu_sfx_active() && !sd_offload && !ff_sd_offload &&
+-   bramdiag_check_menu(458752u);
++   bramdiag_check_menu(458752u) && !get_snes_reset();
+ }
+-uint8_t bramdiag_pair;
++volatile uint8_t bramdiag_offline;
+ static diag_state state;
+-uint8_t bramdiag_check_menu(uint32_t size){
++static uint8_t bramdiag_check_menu(uint32_t size){
+  uint8_t chunk[64];uint32_t crc=crc32_init();
+  if(size!=458752u)return 0;
+  for(uint32_t off=0;off<size;off+=sizeof chunk){
+@@ -42,10 +42,10 @@ uint8_t bramdiag_check_menu(uint32_t size){
+ }
+ static void lock(const char *why) __attribute__((noreturn));
+ static void lock(const char *why){
+- printf("D1 terminal: %s\n",why);
++ printf("D2 terminal: %s\n",why);
+  for(;;)sleep_ms(1);
+ }
+-void bramdiag_run(int allowed){
++static void __attribute__((noreturn)) bramdiag_run(int allowed){
+  uint8_t req[12],reply[12];
+  if(!allowed||get_snes_reset())lock("gate");
+  /* No teardown on entry: active DAC/SD ownership is a refusal, not a mutation. */
+@@ -67,3 +67,71 @@ void bramdiag_run(int allowed){
+   snescmd_writebyte(MCU_CMD_RDY,SNESCMD_SNES_CMD);
+  }
+ }
++
++static uint8_t wait_command(void) {
++ while(!get_snes_reset()) {
++  uint8_t cmd = snes_get_mcu_cmd();
++  if(cmd) return cmd;
++  sleep_ms(1);
++ }
++ lock("reset");
++}
++
++static void publish_pair(void) {
++ static const char id[24] = "3.0.1-D19B8-03";
++ sram_writebyte(0, SRAM_SYSINFO_ADDR);
++ sram_memset(SRAM_SYSINFO_ADDR+1, sizeof(sysinfo_blk_t)-1, 0);
++ sram_writebyte(SYSINFO_VERSION, SRAM_SYSINFO_ADDR+2);
++ sram_writeblock((void *)id, SRAM_SYSINFO_ADDR+offsetof(sysinfo_blk_t,fw_str),sizeof id);
++ sram_writebyte(SYSINFO_MAGIC1, SRAM_SYSINFO_ADDR+1);
++ sram_writebyte(SYSINFO_MAGIC0, SRAM_SYSINFO_ADDR);
++ snes_set_snes_cmd(SNES_CMD_SYSINFO);
++}
++
++static void publish_ready(void) {
++ snes_set_mcu_cmd(0);
++ snes_set_snes_cmd(MCU_CMD_RDY);
++}
++
++/* Keep native roots visible for overlay/module link and reachability checks.
++ * D2 has one non-returning control path and no normal-menu fallback.
++ */
++__attribute__((noipa))
++void bramdiag_boot(void) {
++ snes_reset(1);
++ if(fpga_config != FPGA_BASE) fpga_pgm((uint8_t *)FPGA_BASE);
++ if(fpga_config != FPGA_BASE || !fpga_get_done()) lock("base FPGA");
++ set_rom_mask(0x3fffff);
++ set_mapper(7);
++ fpga_set_features(0);
++ fpga_write_cheat(7, 0x3f00);
++ dac_pause();
++ dac_reset(0);
++ file_open((uint8_t *)MENU_FILENAME, FA_READ);
++ if(file_status != FILE_OK) lock("menu open");
++ uint32_t size = f_size(&file_handle);
++ int loaded = size == 458752u && psram_stream(&file_handle, SRAM_MENU_ADDR, size, NULL);
++ file_close();
++ if(!loaded || !get_snes_reset() || !bramdiag_check_menu(size) || !get_snes_reset())
++  lock("menu digest");
++
++ sram_memset(SRAM_MENU_CFG_ADDR, sizeof(cfg_t), 0);
++ sram_writebyte(0, SRAM_SYSINFO_ADDR);
++ sram_writebyte(32, SRAM_CMD_ADDR);
++ bramdiag_pair = 1;
++ bramdiag_offline = 1;
++ publish_ready();
++ snes_reset(0);
++
++ if(wait_command() != SNES_CMD_SYSINFO || !bramdiag_ready() ||
++    snes_get_mcu_cmd() != SNES_CMD_SYSINFO) lock("pair query");
++ publish_pair();
++ while(snes_get_mcu_cmd() == SNES_CMD_SYSINFO) {
++  if(get_snes_reset()) lock("reset");
++  sleep_ms(1);
++ }
++ if(get_snes_reset() || snes_get_mcu_cmd() != MCU_CMD_RDY) lock("pair exit");
++ publish_ready();
++ if(wait_command() != 0x5b) lock("expected HELLO");
++ bramdiag_run(bramdiag_ready());
++}
+diff --git a/src/bramdiag.h b/src/bramdiag.h
+index 4976855e..4700a890 100644
+--- a/src/bramdiag.h
++++ b/src/bramdiag.h
+@@ -1,9 +1,6 @@
+ #ifndef BRAMDIAG_H
+ #define BRAMDIAG_H
+ #include <stdint.h>
+-extern uint8_t bramdiag_pair;
+-uint8_t bramdiag_check_menu(uint32_t size);
+-int bramdiag_ready(void);
+-int bramdiag_native_allowed(uint8_t cmd);
+-void bramdiag_run(int allowed) __attribute__((noreturn));
++extern volatile uint8_t bramdiag_offline;
++void bramdiag_boot(void);
+ #endif
+diff --git a/src/bramdiag_digest.h b/src/bramdiag_digest.h
+index 4b85b111..37f7dcae 100644
+--- a/src/bramdiag_digest.h
++++ b/src/bramdiag_digest.h
+@@ -1,2 +1 @@
+-/* Work must replace this file using exact diagnostic menu before build. */
+-#error Generate BRAMDIAG_MENU_CRC from paired 458752-byte menu before building D1
++#define BRAMDIAG_MENU_CRC 0x8f4bc21du
+diff --git a/src/main.c b/src/main.c
+index aaecb793..2421e188 100644
+--- a/src/main.c
++++ b/src/main.c
+@@ -177,6 +177,12 @@ int main(void) {
+   USB_Init ();
+   CDC_Init (0x00);
+   USB_Connect (1);
++#else
++  /* Discard any state inherited from the resident bootloader. */
++  NVIC_DisableIRQ(OTG_FS_IRQn);
++  RCC->AHB2RSTR |= RCC_AHB2RSTR_OTGFSRST_Msk;
++  RCC->AHB2ENR &= ~RCC_AHB2ENR_OTGFSEN_Msk;
++  NVIC_ClearPendingIRQ(OTG_FS_IRQn);
+ #endif
+ 
+   printf("\n\n" DEVICE_NAME "\n===============\nfw ver.: " CONFIG_VERSION "\ncpu clock: %d Hz\n", CONFIG_CPU_FREQUENCY);
+@@ -258,6 +264,9 @@ int main(void) {
+ 
+     cic_init(0);
+ 
++#ifdef BRAM8_DIAG
++    bramdiag_boot();  /* Dedicated session never returns to the native dispatcher. */
++#endif
+     if(firstboot) {
+       cfg_load();
+       cfg_save();
+@@ -292,10 +301,6 @@ int main(void) {
+     /* The tour's image reaches over the menu effects' window ($CC-$CF): a load that tried
+        it, and the first menu load after it, move the window (msu1.c menu_sfx_window) --
+        to SRAM_ONB_SFX_ADDR while the tour runs, back to SRAM_MENU_SFX_ADDR after it. */
+-#ifdef BRAM8_DIAG
+-    bramdiag_pair = 0;
+-    uint32_t diag_menu_size = 0;
+-#endif
+     uint8_t sfx_move = onboarding_pending | sfx_in_tour;
+     if(!onboarding_pending || !load_rom((uint8_t*)ONBOARDING_FILENAME, SRAM_MENU_ADDR, 0)
+        || load_stream_res) {
+@@ -304,11 +309,7 @@ int main(void) {
+          short of its end (load_stream_res) is done again, never booted -- the banks it did
+          not reach would still hold the image before it.  Meanwhile the console stays in
+          reset and a USB host is served: it can put the file back. */
+-#ifdef BRAM8_DIAG
+-      while(!(diag_menu_size = load_rom((uint8_t*)MENU_FILENAME, SRAM_MENU_ADDR, 0)) || load_stream_res) {
+-#else
+       while(!load_rom((uint8_t*)MENU_FILENAME, SRAM_MENU_ADDR, 0) || load_stream_res) {
+-#endif
+         printf("menu load failed\n");
+         snes_reset(1);
+         menu_handoff = 0;
+@@ -319,9 +320,6 @@ int main(void) {
+         }
+       }
+     }
+-#ifdef BRAM8_DIAG
+-    if(!onboarding_pending && !menu_handoff) bramdiag_pair = bramdiag_check_menu(diag_menu_size);
+-#endif
+     if(sfx_move) {
+       sfx_in_tour = onboarding_pending;
+       menu_sfx_window(sfx_in_tour ? SRAM_ONB_SFX_ADDR : SRAM_MENU_SFX_ADDR);
+@@ -335,7 +333,6 @@ int main(void) {
+        carries a _GFXPTR_ table too (logo, gradient, selection bar), so it looks
+        like the user's menu.  Fail-safe: a missing/bad theme leaves the baked
+        image untouched. */
+-#ifndef BRAM8_DIAG
+     theme_apply();
+     /* a .sfn picked in the browser replaces the image's font (menu and tour alike) */
+     theme_font_file();
+@@ -344,7 +341,6 @@ int main(void) {
+        toggles apply with or without a theme. Must run after theme_apply, which
+        publishes the flags of the theme it just applied. */
+     theme_font_edges();
+-#endif
+     /* card overlay check, once per menu load: the menu shows a popup when an ovl*.* file is
+        missing or refused (corrupt, or from another firmware build -- an update of the
+        firmware file alone), instead of the theme, covers, System Information, patches and
+@@ -397,10 +393,6 @@ int main(void) {
+     /* The card is read here, with the console still held: once it is released the menu
+        waits for this loop's ready, and every card access in between lengthens that wait. */
+     STM.autoboot_enabled = cfg_is_autoboot_enabled();
+-#ifdef BRAM8_DIAG
+-    if(STM.autoboot_enabled) bramdiag_pair = 0;
+-    STM.autoboot_enabled = 0;
+-#endif
+     /* The power-on screen: only on the first menu load since power-on, and not when
+        autoboot is about to start a game. */
+     snescmd_writebyte((firstboot && CFG.boot_intro && !STM.autoboot_enabled)
+@@ -458,9 +450,7 @@ int main(void) {
+       memtest_reinit = 0;
+       netblk_init();
+     }
+-#ifndef BRAM8_DIAG
+     netblk_menu();
+-#endif
+     /* a refused USB BOOT served where no loop looks for its GAMELOOP (the menu's own load
+        above): this menu is already where it leads */
+     usbint_boot_refused = 0;
+@@ -485,23 +475,14 @@ int main(void) {
+       snes_set_mcu_cmd(0);
+       snescmd_writebyte(MCU_CMD_RDY, SNESCMD_SNES_CMD);
+       cmd=menu_main_loop();
+-#ifdef BRAM8_DIAG
+-      if(cmd == 0x5b) bramdiag_run(bramdiag_ready());
+-      /* Only read-only browser primitives and SysInfo are admitted in D1. */
+-      if(!bramdiag_native_allowed(cmd)) { bramdiag_pair = 0; bramdiag_run(0); }
+-#endif
+       /* acknowledge command */
+       echo_mcu_cmd();
+       printf("cmd: %d\n", cmd);
+       status_save_from_menu();
+-#ifndef BRAM8_DIAG
+       netblk_pal_refresh();   /* NB_CAP2_PAL from the STS just read (a menu that booted writes ST_IS_PAL) */
+-#endif
+       uart_putc('-');
+-#ifndef BRAM8_DIAG
+       menucmd_fmv_gate(cmd);
+       module_gate(cmd);    /* a card module borrows the sort cache: any other command unloads it */
+-#endif
+       switch(cmd) {
+         case SNES_CMD_LOADROM:
+         case SNES_CMD_LOADLAST:
+@@ -608,9 +589,6 @@ int main(void) {
+           break;
+       }
+     }
+-#ifdef BRAM8_DIAG
+-    bramdiag_pair = 0;
+-#endif
+     if(menu_reload) {
+       /* reload menu.bin from SD (outer loop).  The console is held in reset from HERE, as it
+          is on the way back from a game, not only at the end of the load: the load streams
+diff --git a/src/snes.c b/src/snes.c
+index 0578b5b1..c5ecc92b 100644
+--- a/src/snes.c
++++ b/src/snes.c
+@@ -765,16 +765,6 @@ uint8_t __attribute__((noinline)) game_cmd_serve(uint8_t cmd) {
+  */
+ #define PV_IDLE 5   /* turns of the idle loop (~20 ms each) before a preview starts */
+ uint8_t menu_main_loop() {
+-#ifdef BRAM8_DIAG
+-  /* No native idle services or SFX reads in this experimental menu loop. */
+-  extern void bramdiag_run(int) __attribute__((noreturn));
+-  for(;;) {
+-    if(get_snes_reset()) bramdiag_run(0);
+-    uint8_t dcmd = snes_get_mcu_cmd();
+-    if(dcmd) return dcmd;
+-    sleep_ms(1);
+-  }
+-#else
+   static uint8_t pv_want, pv_idle, pv_on;   /* the unlock sound's preview: asked, idle turns, playing */
+   uint8_t cmd = 0;
+   /* MCU_CMD is cleared by the caller, BEFORE it raises MCU_CMD_RDY (main.c) */
+@@ -879,7 +869,6 @@ uint8_t menu_main_loop() {
+     }
+   }
+   return cmd;
+-#endif
+ }
+ 
+ void get_selected_name(uint8_t* fn) {
+diff --git a/src/stm32f4xx/timer.c b/src/stm32f4xx/timer.c
+index ec19fdbf..b18f2aea 100644
+--- a/src/stm32f4xx/timer.c
++++ b/src/stm32f4xx/timer.c
+@@ -1,3 +1,6 @@
++#ifdef BRAM8_DIAG
++#include "bramdiag.h"
++#endif
+ /* ___INGO___ */
+ 
+ #include "config.h"
+@@ -26,6 +29,9 @@ void __attribute__((weak,noinline)) SysTick_Hook(void) {
+ /* Systick interrupt handler */
+ void SysTick_Handler(void) {
+   ticks++;
++#ifdef BRAM8_DIAG
++  if(bramdiag_offline) return;  /* Retain timebase, stop SD/CIC/LED side effects. */
++#endif
+   static int warmup = 0;
+   static uint16_t sdch_state = 0;
+   static uint16_t reset_state = 0;
+diff --git a/src/sysinfo.c b/src/sysinfo.c
+index fc98c241..37a114e9 100644
+--- a/src/sysinfo.c
++++ b/src/sysinfo.c
+@@ -180,13 +180,8 @@ static int write_sysinfo(int sd_measured) {
+   status_save_from_menu();
+ 
+   memset(&si, 0, sizeof(si));
+-#ifndef BRAM8_DIAG
+   si.magic[0] = SYSINFO_MAGIC0;
+   si.magic[1] = SYSINFO_MAGIC1;
+-#else
+-  /* First invalidate before either native publication; resident commits after pass. */
+-  sram_writebyte(0,SRAM_SYSINFO_ADDR);
+-#endif
+   si.version = SYSINFO_VERSION;
+   si_setstr(si.fw_str, sizeof(si.fw_str), CONFIG_VERSION);
+   /* hardware model: DEVICE_NAME, compile-time -- the same string the USB INFO reports */
+diff --git a/src/sysloop.c b/src/sysloop.c
+index 66fd3551..234af6d3 100644
+--- a/src/sysloop.c
++++ b/src/sysloop.c
+@@ -8,11 +8,6 @@
+ #include "msu1.h"
+ #include "sysinfo.h"
+ #include "netblk.h"
+-#ifdef BRAM8_DIAG
+-#include "bramdiag.h"
+-#include "memory.h"
+-#include <stddef.h>
+-#endif
+ 
+ void sysinfo_loop(void) {
+   int v2, sd_measured = 0;
+@@ -24,33 +19,12 @@ void sysinfo_loop(void) {
+   menu_sfx_stop();
+   v2 = sysinfo_open();
+   while(snes_get_mcu_cmd() == SNES_CMD_SYSINFO) {
+-#ifdef BRAM8_DIAG
+-    if(get_snes_reset()) bramdiag_run(0);
+-#endif
+     if(v2) {
+-#ifdef BRAM8_DIAG
+-      sram_writebyte(0,SRAM_SYSINFO_ADDR);
+-      sram_memset(SRAM_SYSINFO_ADDR+1, sizeof(sysinfo_blk_t)-1, 0);
+-#endif
+       sd_measured = sysinfo_pass(sd_measured);
+-#ifdef BRAM8_DIAG
+-      /* Native publisher deliberately uses invalid magic in D1; resident commits last. */
+-      if(sram_readbyte(SRAM_SYSINFO_ADDR+2)==SYSINFO_VERSION &&
+-         !(sram_readbyte(SRAM_SYSINFO_ADDR+3)&SYSINFO_FLAG_NOOVL)){
+-        if(bramdiag_ready()){
+-          char id[24]="3.0.1-D17B8-02";
+-          sram_writeblock(id,SRAM_SYSINFO_ADDR+offsetof(sysinfo_blk_t,fw_str),sizeof id);
+-        }
+-        sram_writebyte(SYSINFO_MAGIC1,SRAM_SYSINFO_ADDR+1);
+-        sram_writebyte(SYSINFO_MAGIC0,SRAM_SYSINFO_ADDR);
+-      }
+-#endif
+     }
+     delay_ms(100);
+     usbint_handler();
+-#ifndef BRAM8_DIAG
+     netblk_host_watch();   /* the Link's line goes with a Link gone quiet, as in the menu */
+-#endif
+   }
+   echo_mcu_cmd();
+ }
