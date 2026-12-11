@@ -27,3 +27,5 @@ C22: D21 candidate built, B2 GO restricted; await owner Golden/TEN and rollback 
 
 C23: P0 rollback confirmation and boot differential FW/UI-R15; B2 D21 suspended, Work blocked. No core changes; G2 open.
 
+
+Adendo 2026-12-11 13:14 BRT: proprietário renomeou pasta sd2snes experimental e extraiu pasta oficial limpa na raiz. Confirmou retorno do funcionamento; foto mostra browser oficial, lista ROMs, capa DKC2 e fundo. Rollback boot/browser/cover PASS reportado. SysInfo versão ativa e ROM/retorno pós-rollback ainda não reportados. Não afirmar flash MCU verificada independentemente. D21 permanece STOP; Golden/TEN NOT RUN, G2 aberto. FW/UI-R15 devem incorporar este controle A/B/A; nenhuma alteração ao escopo das missões.
