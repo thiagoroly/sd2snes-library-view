@@ -22,3 +22,6 @@ C19: D17 STM32 compile-only PASS with sentinel, menu linker FAIL C6+3010. Approv
 
 C20: D2 paired build PASS, no ZIP or hardware execution yet. Accept compile evidence, dispatch Work targeted release closure/package and UQ independent D2 audit. Physical-only unknowns distinct from source safety blockers; B2 separate COORD authorization.
 
+
+C21: UQ-R16 real archive audit confirms D20 CRC selftest constant wrong and conditional BGX activation. STOP D20 physical; Work-R13 two minimal fixes, new paired D21B8-05 and rebuild/verify/package. No mandatory extra audit cycle if evidence resolves blockers, B2 COORD separate.
+

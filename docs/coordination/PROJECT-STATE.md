@@ -18,3 +18,6 @@ C19: D17 assembly PASS/link FAIL C6+3010, STM32 compile-only sentinel PASS, WRAM
 
 C20: D19B8-03 paired build PASS real CRC8F4BC21D; C5 free26936 C6 free9477, core132B/WRAM111B, linked358 frames match. No archive or hardware execution. WORK-R12/UQ-R16 READY. G1 STM32 basic PASS, G2 open.
 
+
+C21: WORK-R12 D20 package published, UQ-R16 independent archive audit DONE STOP physical two P0. WORK-R13 READY D21B8-05 corrections; all other agents wait. G1 basic STM32 PASS, G2 open. No physical authorization.
+

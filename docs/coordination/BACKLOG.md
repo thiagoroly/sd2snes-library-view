@@ -18,3 +18,6 @@ C19: P0 WORK-R11 D2 dedicated boot and valid menu/real digest STM32 build, place
 
 C20: D2 paired build and placement solved. P0 WORK-R12 candidate review package/targeted risk closure, UQ-R16 independent actual D2 audit, then B2 controlled physical test if approved. G2 remains open.
 
+
+C21: D20 package independently verified but STOP due CRC selftest and BGX. P0 WORK-R13 fix/rebuild/review package; then controlled B2 decision. Preserve D20 evidence. G2 open.
+
