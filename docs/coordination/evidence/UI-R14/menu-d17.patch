@@ -1,7 +1,7 @@
 diff --git a/snes/diag_bram8.a65 b/snes/diag_bram8.a65
 --- a/snes/diag_bram8.a65
 +++ b/snes/diag_bram8.a65
-@@ -2,481 +2,689 @@
+@@ -2,481 +2,718 @@
 -#include "memmap.i65"
 -.link page $c6
 -d1_magic: .byt "D1B8"
@@ -490,6 +490,7 @@ diff --git a/snes/diag_bram8.a65 b/snes/diag_bram8.a65
 +d1_case_main: .byt "CASE GOLDEN / WRAP NOT RUN",0
 +d1_case_ten: .byt "CASE TEN / WRAP NOT RUN",0
 +d1_close_crc: .byt "CLOSE CRC: actual / expected",0
++d1_not_run: .byt "NOT RUN",0
 +d1_error_label: .byt "LAST op/seq/off; err idx exp got",0
 +d1_prompt: .byt "A: golden  X: TEN  B: back",0
 +d1_pass: .byt "CRC PASS - FENCE SENT - POWER OFF",0
@@ -569,7 +570,7 @@ diff --git a/snes/diag_bram8.a65 b/snes/diag_bram8.a65
 +d1_clear:
 +  sta @d1_zero_start,x
 +  inx
-+  cpx #!d1_zero_end-!d1_zero_start
++  cpx #$006d
 +  bne d1_clear
 +  lda #$ff
 +  sta !d1_err_idx
@@ -767,7 +768,11 @@ diff --git a/snes/diag_bram8.a65 b/snes/diag_bram8.a65
 +  beq d1_wait_ready
 +  stz isr_done
 +  rep #$20 : .al
++  lda !d1_frames
++  cmp #$ffff
++  beq d1_wait_frame_sat
 +  inc !d1_frames
++d1_wait_frame_sat:
 +  sep #$20 : .as
 +d1_wait_ready:
 +  lda @SNES_CMD
@@ -905,6 +910,8 @@ diff --git a/snes/diag_bram8.a65 b/snes/diag_bram8.a65
 +  pla
 +  bra d1_crc_next_byte
 +d1_crc_keep_close:
++  lda #$01
++  sta !d1_close_seen
 +  pla
 +  sta !d1_close_actual,y
 +  lda @$c60019,x
@@ -1002,7 +1009,13 @@ diff --git a/snes/diag_bram8.a65 b/snes/diag_bram8.a65
 +  bcc d1_failed_near
 +  lda !d1_reply
 +  cmp #$a5
-+  bne d1_failed_near
++  beq d1_abort_status_ok
++  sta !d1_err_got
++  lda #$a5
++  sta !d1_err_exp
++  stz !d1_err_idx
++  jmp d1_failed
++d1_abort_status_ok:
 +  ldx #$0001
 +d1_abort_echo:
 +  lda @d1_reply,x
@@ -1112,8 +1125,16 @@ diff --git a/snes/diag_bram8.a65 b/snes/diag_bram8.a65
 +  bpl d1_expected_loop
 +  lda #$00
 +  sta @d1_line,x
++  lda !d1_crc_kept
++  bne d1_report_first_crc
++  ldx #!d1_not_run
++  lda #$0e
++  jsr d1_print
++  bra d1_report_close
++d1_report_first_crc:
 +  lda #$0e
 +  jsr d1_print_line
++d1_report_close:
 +  ldx #!d1_close_crc
 +  lda #$0f
 +  jsr d1_print
@@ -1135,8 +1156,16 @@ diff --git a/snes/diag_bram8.a65 b/snes/diag_bram8.a65
 +  bpl d1_close_expected_loop
 +  lda #$00
 +  sta @d1_line,x
++  lda !d1_close_seen
++  bne d1_report_close_value
++  ldx #!d1_not_run
++  lda #$10
++  jsr d1_print
++  bra d1_report_error
++d1_report_close_value:
 +  lda #$10
 +  jsr d1_print_line
++d1_report_error:
 +  ; On a failure the current request identifies the first failed exchange.
 +  ; FF index means no received mismatch (timeout/refusal); CRC index has bit7.
 +  ldx #!d1_error_label
@@ -1175,7 +1204,7 @@ diff --git a/snes/diag_bram8.a65 b/snes/diag_bram8.a65
 diff --git a/snes/utils/d1_variants.py b/snes/utils/d1_variants.py
 --- a/snes/utils/d1_variants.py
 +++ b/snes/utils/d1_variants.py
-@@ -78,6 +78,16 @@
+@@ -78,6 +78,17 @@
 -d1_expected .byt 0,0,0,0
 -d1_req .byt 0,0,0,0,0,0,0,0,0,0,0,0
 -d1_reply .byt 0,0,0,0,0,0,0,0,0,0,0,0
@@ -1192,6 +1221,7 @@ diff --git a/snes/utils/d1_variants.py b/snes/utils/d1_variants.py
 +d1_err_idx .byt 0
 +d1_err_exp .byt 0
 +d1_err_got .byt 0
++d1_close_seen .byt 0
 +d1_close_actual .byt 0,0,0,0
 +d1_close_expected .byt 0,0,0,0
 +d1_line .byt 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
