@@ -1,0 +1,8 @@
+d1_golden: 146 exact records, C56E4B..C57ED4; CRCs 042DCA50, 5F623279, 702A8F55, 04D41117
+d1_ten: 212 exact records, C57ED5..C596D8; CRCs B753169D, 215A7A76
+reserved tail C3FF00..C3FFFF matches control
+reserved tail C4D900..C4FFFF matches control
+489 WRAM symbols preserved, append 111 B
+menu=458752 B, CRC32 6F4F9E6D
+native NMI FF21 -> C00000; exact wrapper, no MSU port access
+terminal at C56DA5: BRA self
