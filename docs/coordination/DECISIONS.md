@@ -16,3 +16,6 @@ C17: R13 real core replay377/377 e 777 negatives PASS, build STOP por integra√ß√
 
 C18: R14 FW report/patch and UI patch received (UI report absent). Work sandbox compile-only explicitly authorized despite release blockers, no physical package; UQ audits actual incremental patches. If native allowlist/full CRC incompatible, propose dedicated diagnostic boot for separate approval, no blind widening.
 
+
+C19: D17 STM32 compile-only PASS with sentinel, menu linker FAIL C6+3010. Approve dedicated diagnostic boot D2, no browser only in experimental image, ID D19B8-03, Work directly implements/builds and fixes placement, controls intact; no physical authorization.
+

@@ -12,3 +12,6 @@ C17: WORK-R09 host PASS/B1 BLOCKED; P0 FW/UI-R14 corrigir SI2/ownership/early di
 
 C18: P0 WORK-R10 actual compile/link/map and UQ-R15 R14 audit. Release STOP pending boot/ownership/containment/terminal proof. No new generic design cycle.
 
+
+C19: P0 WORK-R11 D2 dedicated boot and valid menu/real digest STM32 build, placement and containment. B1 review/B2 separate; no production port.
+

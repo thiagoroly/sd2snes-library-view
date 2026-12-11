@@ -12,3 +12,6 @@ C17: R13 patches apply PASS, core377 frames e777 negatives PASS, UQ static table
 
 C18: FW-R14 and UI-R14 incremental patches received (UI report pending), no target build yet. WORK-R10/UQ-R15 READY; sandbox compile allowed, physical release blocked. G1 STM32 PASS/G2 open.
 
+
+C19: D17 assembly PASS/link FAIL C6+3010, STM32 compile-only sentinel PASS, WRAM111B/core132B. WORK-R11 READY D2 dedicated boot, UQ/FW/UI/LM waiting. G1 STM32 basic PASS/G2 open, no physical package.
+
