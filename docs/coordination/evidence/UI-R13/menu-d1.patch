@@ -27,7 +27,7 @@ diff --git a/snes/utils/d1_variants.py b/snes/utils/d1_variants.py
 new file mode 100644
 --- /dev/null
 +++ b/snes/utils/d1_variants.py
-@@ -0,0 +1,60 @@
+@@ -0,0 +1,80 @@
 +from pathlib import Path
 +def variant(src,dst,old,repl):
 +    s=Path(src).read_text()
@@ -60,11 +60,29 @@ new file mode 100644
 +  lda @$C30002
 +  cmp #$3142
 +  bne d1_gate_no
++  lda @$C40000
++  cmp #$4e4c
++  bne d1_gate_no
++  lda @$C40002
++  cmp #$314b
++  bne d1_gate_no
++  lda @$C50000
++  cmp #$4e4c
++  bne d1_gate_no
++  lda @$C50002
++  cmp #$354b
++  bne d1_gate_no
 +  lda @$C60000
 +  cmp #$4e4c
 +  bne d1_gate_no
 +  lda @$C60002
 +  cmp #$364b
++  bne d1_gate_no
++  lda @d1_magic
++  cmp #$3144
++  bne d1_gate_no
++  lda @d1_magic+2
++  cmp #$3842
 +  bne d1_gate_no
 +  pla
 +  plp
@@ -72,7 +90,9 @@ new file mode 100644
 +d1_gate_no:
 +  pla
 +  plp
-+  rtl""")
++  rtl
++d1_title: .byt "BRAM8 TEST",0
++d1_desc: .byt "Offline diagnostic",0""")
 +variant("data.a65","d1_data.a65","_END            .byt 0", """d1_ptr .word 0
 +d1_zero_start
 +d1_count .word 0
@@ -92,12 +112,11 @@ diff --git a/snes/diag_bram8.a65 b/snes/diag_bram8.a65
 new file mode 100644
 --- /dev/null
 +++ b/snes/diag_bram8.a65
-@@ -0,0 +1,878 @@
+@@ -0,0 +1,907 @@
 +; D1 synthetic menu client, opt-in only, no native launch.
 +#include "memmap.i65"
 +.link page $c6
-+d1_title: .byt "BRAM8 TEST",0
-+d1_desc: .byt "Offline diagnostic; power off to exit.",0
++d1_magic: .byt "D1B8"
 +d1_id: .byt "3.0.1-D15B8-01",0
 +d1_prompt: .byt "A: golden  X: TEN  B: back",0
 +d1_pass: .byt "PASS - FENCE SENT - POWER OFF",0
@@ -108,6 +127,7 @@ new file mode 100644
 +d1_counts: .byt "HEX: frames / exchanges / offset",0
 +d1_crcs: .byt "HEX: actual CRC / expected CRC",0
 +d1_digits: .byt "0123456789ABCDEF"
++d1_check: .byt "123456789"
 +d1_entry:
 +  php
 +  rep #$30 : .al : .xl
@@ -146,6 +166,9 @@ new file mode 100644
 +  lda @sysinfo_win_h
 +  sta window_h
 +  jsl @ui_call_wopen
++  ldx #!d1_id
++  lda #$02
++  jsr d1_print
 +  ldx #!d1_prompt
 +  lda #$04
 +  jsr d1_print
@@ -155,7 +178,9 @@ new file mode 100644
 +  stz isr_done
 +  jsl @ui_call_pad
 +  lda pad_b
-+  bne d1_back
++  beq d1_choose_not_b
++  jmp d1_back
++d1_choose_not_b:
 +  lda pad_a
 +  bne d1_choose_main
 +  lda pad_x
@@ -182,7 +207,28 @@ new file mode 100644
 +  lda #$06
 +  jsr d1_print
 +  jsr d1_crc_init
++  ldx #$0000
++d1_selftest:
++  lda @d1_check,x
++  phx
++  jsr d1_crc_byte
++  plx
++  inx
++  cpx #$0009
++  bne d1_selftest
++  rep #$20 : .al
++  lda !d1_crc
++  cmp #$c6d9
++  bne d1_selftest_bad
++  lda !d1_crc+2
++  cmp #$340b
++  bne d1_selftest_bad
++  sep #$20 : .as
++  jsr d1_crc_init
 +  jmp d1_next
++d1_selftest_bad:
++  sep #$20 : .as
++  jmp d1_failed
 +d1_back:
 +  jsl @ui_call_wclose
 +  pla
@@ -217,6 +263,9 @@ new file mode 100644
 +  ldx #$0030
 +  ldy #$0000
 +d1_si_wait:
++  lda @SNES_CMD
++  cmp #CMD_SYSINFO
++  bne d1_si_tick
 +  lda @SYSINFO_BLK+SI2_MAGIC0
 +  cmp #$53
 +  bne d1_si_tick
