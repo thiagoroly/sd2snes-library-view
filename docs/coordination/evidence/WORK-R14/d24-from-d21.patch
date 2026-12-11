@@ -1,0 +1,45 @@
+diff --git a/snes/diag_bram8.a65 b/snes/diag_bram8.a65
+index 9cf8800b..e9a27446 100644
+--- a/snes/diag_bram8.a65
++++ b/snes/diag_bram8.a65
+@@ -2,7 +2,7 @@
+ #include "memmap.i65"
+ .link page $c5
+ d1_magic: .byt "D2B8"
+-d1_id: .byt "3.0.1-D21B8-05",0,0,0,0,0,0,0,0,0,0
++d1_id: .byt "3.0.1-D24B8-06",0,0,0,0,0,0,0,0,0,0
+ d1_case_main: .byt "CASE GOLDEN / WRAP NOT RUN",0
+ d1_case_ten: .byt "CASE TEN / WRAP NOT RUN",0
+ d1_close_crc: .byt "CLOSE CRC: actual / expected",0
+diff --git a/src/bramdiag.c b/src/bramdiag.c
+index 6c497e84..7d11239b 100644
+--- a/src/bramdiag.c
++++ b/src/bramdiag.c
+@@ -79,7 +79,7 @@ static uint8_t wait_command(void) {
+ }
+ 
+ static void publish_pair(void) {
+- static const char id[24] = "3.0.1-D21B8-05";
++ static const char id[24] = "3.0.1-D24B8-06";
+  sram_writebyte(0, SRAM_SYSINFO_ADDR);
+  sram_memset(SRAM_SYSINFO_ADDR+1, sizeof(sysinfo_blk_t)-1, 0);
+  sram_writebyte(SYSINFO_VERSION, SRAM_SYSINFO_ADDR+2);
+@@ -105,7 +105,10 @@ void bramdiag_boot(void) {
+  if(fpga_config != FPGA_BASE || !fpga_get_done()) lock("base FPGA");
+  set_rom_mask(0x3fffff);
+  set_mapper(7);
+- fpga_set_features(0);
++ /* Preserve the native menu's mandatory command window and unrestricted
++  * PPU brightness. Zero feature bits encode a brightness ceiling of zero.
++  * MSU, DMA1 and other optional features remain disabled. */
++ fpga_set_features(FEAT_CMD_UNLOCK | FEAT_2100_LIMIT_NONE);
+  fpga_write_cheat(7, 0x3f00);
+  dac_pause();
+  dac_reset(0);
+diff --git a/src/bramdiag_digest.h b/src/bramdiag_digest.h
+index 1044f54e..95b60d8b 100644
+--- a/src/bramdiag_digest.h
++++ b/src/bramdiag_digest.h
+@@ -1 +1 @@
+-#define BRAMDIAG_MENU_CRC 0x91146aa6u
++#define BRAMDIAG_MENU_CRC 0xca7a852cu

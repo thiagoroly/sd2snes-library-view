@@ -1,0 +1,4 @@
+set features: 07a0
+CFG.bus_compat=0: SPI ED 07 A0; limit=15, command unlock=1, optional bits=0
+set features: 27a0
+CFG.bus_compat=1 (counterfactual): SPI ED 27 A0

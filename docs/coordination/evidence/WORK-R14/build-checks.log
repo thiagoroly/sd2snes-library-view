@@ -1,0 +1,16 @@
+  bank $C0: 1145 bytes free
+  bank $C1: 291 bytes free
+  bank $C2: 362 bytes free
+  bank $C3: 328 bytes free
+  bank $C4: 473 bytes free
+  bank $C5: 26936 bytes free
+  bank $C6: 9477 bytes free
+hdrcheck: header.a65 banks ok
+hookcheck: hook stub 197 B, offsets ok; 6 routine copies fit
+hdrcheck: header.a65 banks ok
+hookcheck: hook stub 197 B, offsets ok; 6 routine copies fit
+f57c280deab065cf414725cd283be0be6ccc4b3bbf47d4b384a9a7ce8cea66fd  r14-normal/snes/menu.bin
+f57c280deab065cf414725cd283be0be6ccc4b3bbf47d4b384a9a7ce8cea66fd  r14-normal/snes/m3nu.bin
+950e49b3e74453e073ba2c9de256c04b40e3ed3a46078cad8700075116ad050a  r14-normal/snes/igmenu.bin
+Core matches frozen FW-R13
+af34c15c3e396f6d75c099131fe843a260962911380eefd027cb7a58cc6f3b15  WORK-R13-D21B8-05-COORD-REVIEW-ONLY.zip

@@ -1,0 +1,146 @@
+080128e0 <bramdiag_boot>:
+ 80128e0:	e92d 4ff0 	stmdb	sp!, {r4, r5, r6, r7, r8, r9, sl, fp, lr}
+ 80128e4:	b089      	sub	sp, #36	@ 0x24
+ 80128e6:	2001      	movs	r0, #1
+ 80128e8:	f00a fa18 	bl	801cd1c <snes_reset>
+ 80128ec:	4ea8      	ldr	r6, [pc, #672]	@ (8012b90 <bramdiag_boot+0x2b0>)
+ 80128ee:	4ca9      	ldr	r4, [pc, #676]	@ (8012b94 <bramdiag_boot+0x2b4>)
+ 80128f0:	f8d6 3eb0 	ldr.w	r3, [r6, #3760]	@ 0xeb0
+ 80128f4:	42a3      	cmp	r3, r4
+ 80128f6:	d002      	beq.n	80128fe <bramdiag_boot+0x1e>
+ 80128f8:	4620      	mov	r0, r4
+ 80128fa:	f7ff fe9f 	bl	801263c <fpga_pgm>
+ 80128fe:	f8d6 3eb0 	ldr.w	r3, [r6, #3760]	@ 0xeb0
+ 8012902:	42a3      	cmp	r3, r4
+ 8012904:	d103      	bne.n	801290e <bramdiag_boot+0x2e>
+ 8012906:	4ba4      	ldr	r3, [pc, #656]	@ (8012b98 <bramdiag_boot+0x2b8>)
+ 8012908:	f8d3 323c 	ldr.w	r3, [r3, #572]	@ 0x23c
+ 801290c:	b913      	cbnz	r3, 8012914 <bramdiag_boot+0x34>
+ 801290e:	48a3      	ldr	r0, [pc, #652]	@ (8012b9c <bramdiag_boot+0x2bc>)
+ 8012910:	f7fd f8ec 	bl	800faec <lock>
+ 8012914:	49a2      	ldr	r1, [pc, #648]	@ (8012ba0 <bramdiag_boot+0x2c0>)
+ 8012916:	2010      	movs	r0, #16
+ 8012918:	f012 ff0c 	bl	8025734 <fpga_cmd24.lto_priv.0>
+ 801291c:	2037      	movs	r0, #55	@ 0x37
+ 801291e:	f012 feaf 	bl	8025680 <fpga_cmd0>
+ 8012922:	f44f 60f4 	mov.w	r0, #1952	@ 0x7a0
+ 8012926:	f7fd fa13 	bl	800fd50 <fpga_set_features>
+ 801292a:	f44f 517c 	mov.w	r1, #16128	@ 0x3f00
+ 801292e:	2007      	movs	r0, #7
+ 8012930:	f013 f8fb 	bl	8025b2a <fpga_write_cheat>
+ 8012934:	f012 febe 	bl	80256b4 <dac_pause>
+ 8012938:	2000      	movs	r0, #0
+ 801293a:	f012 fedf 	bl	80256fc <dac_reset>
+ 801293e:	2101      	movs	r1, #1
+ 8012940:	4898      	ldr	r0, [pc, #608]	@ (8012ba4 <bramdiag_boot+0x2c4>)
+ 8012942:	f7ff fc3f 	bl	80121c4 <file_open>
+ 8012946:	f896 3ea0 	ldrb.w	r3, [r6, #3744]	@ 0xea0
+ 801294a:	b10b      	cbz	r3, 8012950 <bramdiag_boot+0x70>
+ 801294c:	4896      	ldr	r0, [pc, #600]	@ (8012ba8 <bramdiag_boot+0x2c8>)
+ 801294e:	e7df      	b.n	8012910 <bramdiag_boot+0x30>
+ 8012950:	f8d6 584c 	ldr.w	r5, [r6, #2124]	@ 0x84c
+ 8012954:	f5b5 2fe0 	cmp.w	r5, #458752	@ 0x70000
+ 8012958:	d10d      	bne.n	8012976 <bramdiag_boot+0x96>
+ 801295a:	462a      	mov	r2, r5
+ 801295c:	f44f 0140 	mov.w	r1, #12582912	@ 0xc00000
+ 8012960:	4892      	ldr	r0, [pc, #584]	@ (8012bac <bramdiag_boot+0x2cc>)
+ 8012962:	f009 f94b 	bl	801bbfc <psram_stream>
+ 8012966:	1e04      	subs	r4, r0, #0
+ 8012968:	bf18      	it	ne
+ 801296a:	2401      	movne	r4, #1
+ 801296c:	f7fe f9de 	bl	8010d2c <file_close>
+ 8012970:	b91c      	cbnz	r4, 801297a <bramdiag_boot+0x9a>
+ 8012972:	488f      	ldr	r0, [pc, #572]	@ (8012bb0 <bramdiag_boot+0x2d0>)
+ 8012974:	e7cc      	b.n	8012910 <bramdiag_boot+0x30>
+ 8012976:	461c      	mov	r4, r3
+ 8012978:	e7f8      	b.n	801296c <bramdiag_boot+0x8c>
+ 801297a:	4f87      	ldr	r7, [pc, #540]	@ (8012b98 <bramdiag_boot+0x2b8>)
+ 801297c:	f8d7 3200 	ldr.w	r3, [r7, #512]	@ 0x200
+ 8012980:	2b00      	cmp	r3, #0
+ 8012982:	d1f6      	bne.n	8012972 <bramdiag_boot+0x92>
+ 8012984:	4628      	mov	r0, r5
+ 8012986:	f7fc fc3f 	bl	800f208 <bramdiag_check_menu>
+ 801298a:	2800      	cmp	r0, #0
+ 801298c:	d0f1      	beq.n	8012972 <bramdiag_boot+0x92>
+ 801298e:	f8d7 4200 	ldr.w	r4, [r7, #512]	@ 0x200
+ 8012992:	2c00      	cmp	r4, #0
+ 8012994:	d1ed      	bne.n	8012972 <bramdiag_boot+0x92>
+ 8012996:	4622      	mov	r2, r4
+ 8012998:	f240 216a 	movw	r1, #618	@ 0x26a
+ 801299c:	4885      	ldr	r0, [pc, #532]	@ (8012bb4 <bramdiag_boot+0x2d4>)
+ 801299e:	f003 f89d 	bl	8015adc <sram_memset>
+ 80129a2:	4985      	ldr	r1, [pc, #532]	@ (8012bb8 <bramdiag_boot+0x2d8>)
+ 80129a4:	4620      	mov	r0, r4
+ 80129a6:	f013 fd6e 	bl	8026486 <sram_writebyte>
+ 80129aa:	4984      	ldr	r1, [pc, #528]	@ (8012bbc <bramdiag_boot+0x2dc>)
+ 80129ac:	2020      	movs	r0, #32
+ 80129ae:	f013 fd6a 	bl	8026486 <sram_writebyte>
+ 80129b2:	2301      	movs	r3, #1
+0800fd50 <fpga_set_features>:
+ 800fd50:	b538      	push	{r3, r4, r5, lr}
+ 800fd52:	4d0a      	ldr	r5, [pc, #40]	@ (800fd7c <fpga_set_features+0x2c>)
+ 800fd54:	f895 3144 	ldrb.w	r3, [r5, #324]	@ 0x144
+ 800fd58:	b163      	cbz	r3, 800fd74 <fpga_set_features+0x24>
+ 800fd5a:	f440 5400 	orr.w	r4, r0, #8192	@ 0x2000
+ 800fd5e:	4621      	mov	r1, r4
+ 800fd60:	4807      	ldr	r0, [pc, #28]	@ (800fd80 <fpga_set_features+0x30>)
+ 800fd62:	f00c fa71 	bl	801c248 <printf>
+ 800fd66:	4621      	mov	r1, r4
+ 800fd68:	20ed      	movs	r0, #237	@ 0xed
+ 800fd6a:	f015 fcaf 	bl	80256cc <fpga_cmd16>
+ 800fd6e:	f8a5 4420 	strh.w	r4, [r5, #1056]	@ 0x420
+ 800fd72:	bd38      	pop	{r3, r4, r5, pc}
+ 800fd74:	f420 5400 	bic.w	r4, r0, #8192	@ 0x2000
+ 800fd78:	b2a4      	uxth	r4, r4
+ 800fd7a:	e7f0      	b.n	800fd5e <fpga_set_features+0xe>
+ 800fd7c:	20003eb8 	.word	0x20003eb8
+ 800fd80:	0802e150 	.word	0x0802e150
+
+0800fd84 <bsx_dl_service>:
+080256cc <fpga_cmd16>:
+ 80256cc:	b510      	push	{r4, lr}
+ 80256ce:	460c      	mov	r4, r1
+ 80256d0:	f7ea f85c 	bl	800f78c <fpga_select>
+ 80256d4:	f7f7 ff38 	bl	801d548 <spi_tx_byte>
+ 80256d8:	0a20      	lsrs	r0, r4, #8
+ 80256da:	f7f7 ff35 	bl	801d548 <spi_tx_byte>
+ 80256de:	b2e0      	uxtb	r0, r4
+ 80256e0:	f7f7 ff32 	bl	801d548 <spi_tx_byte>
+ 80256e4:	e8bd 4010 	ldmia.w	sp!, {r4, lr}
+ 80256e8:	f7ea b85e 	b.w	800f7a8 <fpga_deselect>
+
+080256ec <set_msu_addr>:
+ 80256ec:	4601      	mov	r1, r0
+ 80256ee:	2002      	movs	r0, #2
+ 80256f0:	f7ff bfec 	b.w	80256cc <fpga_cmd16>
+
+20003eb8 0000026a B CFG
+20006aea B __bss_end__
+20003eb8 B __bss_start__
+20006aec A __heap_start
+20010000 B __stack
+20006070 00000001 B disk_state
+080259ce 00000020 T fpga_reset_srtc_state
+0800fc78 00000050 T get_cic_state
+0801d768 000000d4 T get_snes_reset_state
+20005174 00000004 B led_pwmstate
+20006034 00000004 b led_rdyledstate
+20006038 00000004 b led_readledstate
+20005f40 00000004 b led_writeledstate
+0801fd98 00000078 T load_backup_state
+080157b4 0000002c t memtest_state
+200051ac 00000001 B server_state
+20004d70 00000084 b state
+200066ac 00000001 b stream_state
+20006508 00000118 B ystate
+stm32f4xx/timer.c:30:6:SysTick_Handler	8	static
+stm32f4xx/timer.c:58:6:TIM2_IRQHandler	0	static
+bramdiag_core.h:16:13:dput	0	static
+bramdiag_core.h:18:13:dq	16	static
+bramdiag_core.h:15:17:dget	0	static
+bramdiag.c:34:16:bramdiag_check_menu	88	static
+bramdiag.c:26:12:bramdiag_ready	16	static
+bramdiag.c:44:13:lock	8	static
+bramdiag.c:72:16:wait_command	8	static
+fpga_spi.c:648:6:fpga_set_features	16	static
+bramdiag.c:102:6:bramdiag_boot	72	static

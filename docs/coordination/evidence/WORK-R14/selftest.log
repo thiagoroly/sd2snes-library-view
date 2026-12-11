@@ -1,0 +1,4 @@
+D20 control: CMP @C568C4 C6D9 vs C5D9, branches to FAIL
+D24 CMP @C568C4: C6D9 == C6D9
+D24 CMP @C568CC: 340B == 340B
+D24 raw CRC 340BC6D9, reaches d1_next @C56A22: PASS (isolated opcode harness)
