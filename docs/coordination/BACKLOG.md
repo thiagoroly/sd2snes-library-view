@@ -24,3 +24,6 @@ C21: D20 package independently verified but STOP due CRC selftest and BGX. P0 WO
 
 C22: D21 candidate built, B2 GO restricted; await owner Golden/TEN and rollback evidence. No READY agents. G2 open.
 
+
+C23: P0 rollback confirmation and boot differential FW/UI-R15; B2 D21 suspended, Work blocked. No core changes; G2 open.
+

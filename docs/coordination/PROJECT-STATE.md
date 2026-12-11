@@ -24,3 +24,6 @@ C21: WORK-R12 D20 package published, UQ-R16 independent archive audit DONE STOP 
 
 C22: D21B8-05 exact archive SHAaf34c15c3e396f6d75c099131fe843a260962911380eefd027cb7a58cc6f3b15 authorized controlled B2, not yet run. G1 basic STM32 PASS, G2 open. WORK-R13 AWAITING_HARDWARE; D20 STOP.
 
+
+C23: D21 boot FAIL physical reported 2026-12-11, hashes correct per owner, signal black, no UI/Golden/TEN. Rollback pending. FW/UI-R15 READY, Work blocked; G1 historical basic PASS/G2 open.
+

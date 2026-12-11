@@ -28,3 +28,6 @@ C21: UQ-R16 real archive audit confirms D20 CRC selftest constant wrong and cond
 
 C22: WORK-R13 fixes C21 verified by isolated opcode harness and linked checks, D21 exact archive authorized B2 restricted on G1 STM32 only. No new UQ round required; physical-only unknowns remain. Golden then TEN conditional, rollback whole control. D20 STOP, G2 open.
 
+
+C23: D21 physical boot FAIL after reported correct hashes; TV signal black, MCU active unconfirmed. Suspend B2, rollback full official control pending, Golden/TEN NOT RUN. FW/UI-R15 targeted startup differential; no new build or hardware attempt.
+
