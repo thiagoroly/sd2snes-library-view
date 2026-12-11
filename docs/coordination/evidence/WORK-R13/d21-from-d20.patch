@@ -1,0 +1,81 @@
+diff --git a/snes/Makefile b/snes/Makefile
+index 19b51475..2ef95aa9 100644
+--- a/snes/Makefile
++++ b/snes/Makefile
+@@ -15,6 +15,7 @@ ifeq ($(BRAM8_DIAG),1)
+ IPS = d2_header.ips
+ O65 := $(patsubst data.o65,d1_data.o65,$(O65))
+ O65 := $(patsubst main.o65,d2_main.o65,$(O65))
++O65 := $(patsubst dma.o65,d2_dma.o65,$(O65))
+ O65 += diag_bram8.o65
+ HOOK_MAPS := d2_main.map d1_data.map
+ endif
+@@ -96,7 +97,7 @@ GENDEPFLAGS = -MM -MP -MF $(DEPDIR)/$(@F).d -MT $(@F) -I.
+ all: $(OUT) $(IGMENU) $(ONB_OUT) $(MAP) lang_ja.fnt lang_zh.fnt
+ 
+ ifeq ($(BRAM8_DIAG),1)
+-d1_data.a65 d2_main.a65 d2_header.a65 &: data.a65 main.a65 header.a65 utils/d1_variants.py
++d1_data.a65 d2_main.a65 d2_header.a65 d2_dma.a65 &: data.a65 main.a65 header.a65 dma.a65 utils/d1_variants.py
+ 	python3 utils/d1_variants.py
+ endif
+ 
+diff --git a/snes/diag_bram8.a65 b/snes/diag_bram8.a65
+index d125d094..9cf8800b 100644
+--- a/snes/diag_bram8.a65
++++ b/snes/diag_bram8.a65
+@@ -2,7 +2,7 @@
+ #include "memmap.i65"
+ .link page $c5
+ d1_magic: .byt "D2B8"
+-d1_id: .byt "3.0.1-D20B8-04",0,0,0,0,0,0,0,0,0,0
++d1_id: .byt "3.0.1-D21B8-05",0,0,0,0,0,0,0,0,0,0
+ d1_case_main: .byt "CASE GOLDEN / WRAP NOT RUN",0
+ d1_case_ten: .byt "CASE TEN / WRAP NOT RUN",0
+ d1_close_crc: .byt "CLOSE CRC: actual / expected",0
+@@ -117,7 +117,7 @@ d1_selftest:
+   bne d1_selftest
+   rep #$20 : .al
+   lda !d1_crc
+-  cmp #$c5d9
++  cmp #$c6d9
+   bne d1_selftest_bad
+   lda !d1_crc+2
+   cmp #$340b
+diff --git a/snes/utils/d1_variants.py b/snes/utils/d1_variants.py
+index a4d42444..f97f663f 100644
+--- a/snes/utils/d1_variants.py
++++ b/snes/utils/d1_variants.py
+@@ -72,3 +72,13 @@ header = Path("header.a65").read_text()
+ start = header.index("    ; fork: keep the MSU-1 DAC")
+ end = header.index("int_exit:", start)
+ Path("d2_header.a65").write_text(header[:start] + header[end:])
++
++# D2 must not inspect residual FM_CLIPINFO or dispatch a browser restage.
++variant("dma.a65", "d2_dma.a65",
++        "  jsl @bgx_hdma_gate ; fork: the scrolling background (menubg.a65) may take ch. 3, 4, 6",
++        """d2_hdma_classic:
++  lda #$00
++  sta @BGX_ON
++  lda #$3f""")
++dma = Path("d2_dma.a65")
++dma.write_text('#include "memmap.i65"\n' + dma.read_text())
+diff --git a/src/bramdiag.c b/src/bramdiag.c
+index f04354b1..6c497e84 100644
+--- a/src/bramdiag.c
++++ b/src/bramdiag.c
+@@ -79,7 +79,7 @@ static uint8_t wait_command(void) {
+ }
+ 
+ static void publish_pair(void) {
+- static const char id[24] = "3.0.1-D20B8-04";
++ static const char id[24] = "3.0.1-D21B8-05";
+  sram_writebyte(0, SRAM_SYSINFO_ADDR);
+  sram_memset(SRAM_SYSINFO_ADDR+1, sizeof(sysinfo_blk_t)-1, 0);
+  sram_writebyte(SYSINFO_VERSION, SRAM_SYSINFO_ADDR+2);
+diff --git a/src/bramdiag_digest.h b/src/bramdiag_digest.h
+index d1b3d52a..1044f54e 100644
+--- a/src/bramdiag_digest.h
++++ b/src/bramdiag_digest.h
+@@ -1 +1 @@
+-#define BRAMDIAG_MENU_CRC 0x6f4f9e6du
++#define BRAMDIAG_MENU_CRC 0x91146aa6u

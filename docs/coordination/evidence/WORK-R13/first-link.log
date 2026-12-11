@@ -1,0 +1,6 @@
+ 009B @BGX_ON
+O65 linker: Symbol 'BGX_ON' still undefined
+O65 linker: Still 1 undefined symbol(s)
+Symbol BGX_ON is still not defined
+*** menu link FAILED — bank overflow or undefined symbol (see snes/link.log)
+make: *** [Makefile:173: menu.bin] Error 1
