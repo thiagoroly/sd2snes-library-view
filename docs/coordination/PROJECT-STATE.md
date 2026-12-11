@@ -32,3 +32,5 @@ Adendo 2026-12-11 13:14 BRT: proprietário renomeou pasta sd2snes experimental e
 
 C24: rollback boot/browser/cover/MMX/hotkey PASS reported, SysInfo version not separately confirmed. D21 defect brightness limit0 confirmed source/RTL, FW patch received report absent, UI probe fallback. WORK-R14 READY D24, no hardware authorization.
 
+
+C25: WORK-R14 D24B8-06 build pareado PASS, feature spy ED07A0, B2 GO restrito STM32 controle G1; aguardar proprietário. D21 STOP, P0 fallback não ativado, G2 aberto.
