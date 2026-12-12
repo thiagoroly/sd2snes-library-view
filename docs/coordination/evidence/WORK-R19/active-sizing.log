@@ -1,0 +1,37 @@
+080109dc 000000d4 T quiet.lto_priv.0
+08010ab0 000000b0 T verify.lto_priv.0
+08013f2c 00000088 t quiet.lto_priv.1
+08015348 00000e68 t library_i1_enter
+080223dc 00000024 T TIM2_IRQHandler
+080236f0 00000180 T SysTick_Handler
+080240b8 00000070 T i1_sd_quiesce
+0802a80c 00000001 r sandbox_no_admit
+20008052 B __bss_end__
+20010000 B __stack
+stm32f4xx/timer.c:58:6:TIM2_IRQHandler	0	static
+stm32f4xx/timer.c:30:6:SysTick_Handler	8	static
+stm32f4xx/sdnative.c:872:5:i1_sd_quiesce	24	static
+i1_owner.c:42:12:quiet	8	static
+i1_owner.c:54:12:verify	104	static
+i1_fat.c:55:22:i1_storage_stat	648	static
+library_i1.c:19:12:quiet	8	static
+library_i1.c:28:6:library_i1_enter	136	static
+main.c:137:5:main	120	static
+
+Linked inhibit read and conditional branch before PREPARED
+ 800d880:	f003 f916 	bl	8010ab0 <verify.lto_priv.0>
+ 800d884:	2800      	cmp	r0, #0
+ 800d886:	d0c0      	beq.n	800d80a <main+0xfaa>
+ 800d888:	f01b fdb4 	bl	80293f4 <snes_get_mcu_cmd>
+ 800d88c:	2803      	cmp	r0, #3
+ 800d88e:	d1bc      	bne.n	800d80a <main+0xfaa>
+ 800d890:	4996      	ldr	r1, [pc, #600]	@ (800daec <main+0x128c>)
+ 800d892:	f891 3318 	ldrb.w	r3, [r1, #792]	@ 0x318
+ 800d896:	2b00      	cmp	r3, #0
+ 800d898:	d1b7      	bne.n	800d80a <main+0xfaa>
+ 800d89a:	4e95      	ldr	r6, [pc, #596]	@ (800daf0 <main+0x1290>)
+ 800d89c:	f04f 0301 	mov.w	r3, #1
+ 800d8a0:	7033      	strb	r3, [r6, #0]
+ 800daec:	0802a4f4 	.word	0x0802a4f4
+Contents of section .rodata:
+ 802a80c 01                                   .               

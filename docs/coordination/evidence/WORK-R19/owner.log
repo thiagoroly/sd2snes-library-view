@@ -1,0 +1,3 @@
+PASS actual restage: open, seek, short stream, tell, length, close, native invalidation
+PASS owner: stop required, audio restart refused, busy bit15, pointer bit14 allowed, reset and consume
+PASS actual sealed SysInfo: one stable marker, zero services, clear before ready, HELLO only, late/foreign/reset refusal

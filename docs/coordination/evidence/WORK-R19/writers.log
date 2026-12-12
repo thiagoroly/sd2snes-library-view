@@ -1,0 +1,14 @@
+theme slot 1    C01304..C01344 exclusive disjoint
+theme slot 2    C01064..C01077 exclusive disjoint
+theme slot 3    C01077..C0107F exclusive disjoint
+theme slot 4    C00EEC..C00F23 exclusive disjoint
+theme slot 5    C0107F..C010DF exclusive disjoint
+theme slot 6    C010DF..C010E8 exclusive disjoint
+theme slot 7    C00CC2..C00EC2 exclusive disjoint
+theme slot 8    C01344..C04B44 exclusive disjoint
+font            C10000..C11000 exclusive disjoint
+GI gradient     C00F23..C00F5A exclusive disjoint
+i1-client: 274 explicit call/jump operands cross-checked with final map
+i1-resident: 20 explicit call/jump operands cross-checked with final map
+C5 indexed ROM: complete font range verified by linked PPU trace; string copy capped at 30.
+Theme comparison assumes known linked pointers; it does not attest the pre-entry PSRAM image.

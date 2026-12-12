@@ -1,0 +1,9 @@
+Opt-out R19 and R18 control body hashes
+0b123c1913990b19a298cdb424d455611f5dbaa9387d11b4dc5ee81769de45f4  r19-out/src/obj-mk3-stm32/sd2snes-intermediate.bin
+0b123c1913990b19a298cdb424d455611f5dbaa9387d11b4dc5ee81769de45f4  r18-out/src/obj-mk3-stm32/sd2snes-intermediate.bin
+
+Source integration tree verified by clean apply
+a71a6c51d829b690401fde8e0c231e628028bf69
+
+Mini FPGA header reused from WORK-R18
+6842b11a6b62faaa5503a341aba51339a697f82dc054e4debbb9eb83f9ba6b76  r19-up/src/obj-mk3-stm32/cfgware.h
