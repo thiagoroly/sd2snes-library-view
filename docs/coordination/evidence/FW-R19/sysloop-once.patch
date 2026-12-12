@@ -1,0 +1,119 @@
+diff --git a/src/sysloop.c b/src/sysloop.c
+--- a/src/sysloop.c
++++ b/src/sysloop.c
+@@ -1,57 +1,58 @@
+-/* The System Information screen's loop.  Resident (the block refresh, sysinfo.c, is card
+-   overlay code): the loop serves USB, and a USB boot runs load_rom, which may load a
+-   session module over the overlay -- the overlay code must not be on the stack then. */
+-#include "config.h"
+-#include "snes.h"
+-#include "timer.h"
+-#include "usbinterface.h"
+-#include "msu1.h"
+-#include "sysinfo.h"
+-#include "netblk.h"
+-#ifdef LIBRARY_I1
+-#include "i1_owner.h"
+-#include "memory.h"
+-#include <stddef.h>
+-#endif
+-
+-void sysinfo_loop(void) {
+-  int v2, sd_measured = 0;
+-#ifdef LIBRARY_I1
+-  i1_owner_disarm();
+-#endif
+-  echo_mcu_cmd();
+-  /* sysinfo measures raw SD access times, which races a playing effect's
+-     sd_offload streaming (the DAC then loops stale buffer content - a stuck
+-     tone for the whole measurement). Cut any effect cleanly on entry; the
+-     screen has no sounds of its own. */
+-  menu_sfx_stop();
+-  v2 = sysinfo_open();
+-  while(snes_get_mcu_cmd() == SNES_CMD_SYSINFO) {
+-    if(v2) {
+-#ifdef LIBRARY_I1
+-      sram_writebyte(0,SRAM_SYSINFO_ADDR);
+-      sram_memset(SRAM_SYSINFO_ADDR+1,sizeof(sysinfo_blk_t)-1,0);
+-#endif
+-      sd_measured = sysinfo_pass(sd_measured);
+-#ifdef LIBRARY_I1
+-      if(sram_readbyte(SRAM_SYSINFO_ADDR+2)==SYSINFO_VERSION && !(sram_readbyte(SRAM_SYSINFO_ADDR+3)&SYSINFO_FLAG_NOOVL)){
+-        if(snes_get_mcu_cmd()==SNES_CMD_SYSINFO && !get_snes_reset() && i1_owner_can_publish()){
+-          char id[24]="3.0.1-I1B8-01";
+-          sram_writeblock(id,SRAM_SYSINFO_ADDR+offsetof(sysinfo_blk_t,fw_str),sizeof id);
+-        }
+-        sram_writebyte(SYSINFO_MAGIC1,SRAM_SYSINFO_ADDR+1);
+-        if(!get_snes_reset() && snes_get_mcu_cmd()==SNES_CMD_SYSINFO)
+-          sram_writebyte(SYSINFO_MAGIC0,SRAM_SYSINFO_ADDR);
+-        else i1_owner_disarm();
+-      }
+-#endif
+-    }
+-    delay_ms(100);
+-    usbint_handler();
+-    netblk_host_watch();   /* the Link's line goes with a Link gone quiet, as in the menu */
+-  }
+-#ifdef LIBRARY_I1
+-  if(get_snes_reset() || snes_get_mcu_cmd()!=MCU_CMD_RDY) i1_owner_disarm();
+-#endif
+-  echo_mcu_cmd();
+-}
++/* The System Information screen's loop.  Resident (the block refresh, sysinfo.c, is card
++   overlay code): the loop serves USB, and a USB boot runs load_rom, which may load a
++   session module over the overlay -- the overlay code must not be on the stack then. */
++#include "config.h"
++#include "snes.h"
++#include "timer.h"
++#include "usbinterface.h"
++#include "msu1.h"
++#include "sysinfo.h"
++#include "netblk.h"
++#ifdef LIBRARY_I1
++#include "i1_owner.h"
++#include "memory.h"
++#include <stddef.h>
++#endif
++
++void sysinfo_loop(void) {
++  int v2, sd_measured = 0;
++#ifdef LIBRARY_I1
++  i1_owner_disarm();
++#endif
++  echo_mcu_cmd();
++  /* sysinfo measures raw SD access times, which races a playing effect's
++     sd_offload streaming (the DAC then loops stale buffer content - a stuck
++     tone for the whole measurement). Cut any effect cleanly on entry; the
++     screen has no sounds of its own. */
++  menu_sfx_stop();
++  v2 = sysinfo_open();
++  while(snes_get_mcu_cmd() == SNES_CMD_SYSINFO) {
++    if(v2) {
++#ifdef LIBRARY_I1
++      i1_owner_disarm();
++      sram_writebyte(0,SRAM_SYSINFO_ADDR);
++      sram_memset(SRAM_SYSINFO_ADDR+1,sizeof(sysinfo_blk_t)-1,0);
++#endif
++      sd_measured = sysinfo_pass(sd_measured);
++#ifdef LIBRARY_I1
++      if(sram_readbyte(SRAM_SYSINFO_ADDR+2)==SYSINFO_VERSION && !(sram_readbyte(SRAM_SYSINFO_ADDR+3)&SYSINFO_FLAG_NOOVL)){
++        if(snes_get_mcu_cmd()==SNES_CMD_SYSINFO && !get_snes_reset() && i1_owner_can_publish()){
++          char id[24]="3.0.1-I1B8-01";
++          sram_writeblock(id,SRAM_SYSINFO_ADDR+offsetof(sysinfo_blk_t,fw_str),sizeof id);
++        }
++        sram_writebyte(SYSINFO_MAGIC1,SRAM_SYSINFO_ADDR+1);
++        if(!get_snes_reset() && snes_get_mcu_cmd()==SNES_CMD_SYSINFO)
++          sram_writebyte(SYSINFO_MAGIC0,SRAM_SYSINFO_ADDR);
++        else i1_owner_disarm();
++      }
++#endif
++    }
++    delay_ms(100);
++    usbint_handler();
++    netblk_host_watch();   /* the Link's line goes with a Link gone quiet, as in the menu */
++  }
++#ifdef LIBRARY_I1
++  i1_owner_sysinfo_exit();
++#endif
++  echo_mcu_cmd();
++}
