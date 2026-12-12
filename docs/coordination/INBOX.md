@@ -1,10 +1,10 @@
-# INBOX — ciclo 31 (2026-12-12)
+# INBOX — ciclo 32 (2026-12-12)
 G1/B2 D24 PASS restritos; G2 aberto.
 | Agente | Missão | Estado |
 |---|---|---|
-| FW | [FW-R18](missions/fw/FW-R18.md) | READY |
-| UI | [UI-R19](missions/ui/UI-R19.md) | READY |
-| LM | [LM-R14](missions/lm/LM-R14.md) | READY |
-| UQ | [UQ-R18](missions/uq/UQ-R18.md) | READY — relatório pendente |
-| WORK | WORK-R16 | REVIEWED |
-Leia REVIEW-C31. Corrigir bloqueadores concretos de admissão, não repetir protocolo/reader já validados. UQ-R18 inclui evidências WORK-R16 novas; manter missão anterior e concluir. Sem ativar manifest, build de destino, hardware, merge ou FPGA. Work aguarda consolidação.
+| FW | FW-R18 | PARTIAL REVIEWED |
+| UI | UI-R19 | PARTIAL — source received |
+| LM | LM-R14 | PARTIAL REVIEWED |
+| UQ | UQ-R18 | REVIEWED |
+| WORK | [WORK-R17](missions/work/WORK-R17.md) | READY |
+Leia REVIEW-C32. Work consolida patches, executa regressão FAT real, implementa ligação residente segura e fechamento clássico quando fundamentados, compila em sandbox. Manifest APPROVED=0 até revisão COORD, nenhum pacote físico. Preservar R03/D24/R16, sem produção/FPGA/merge/card.

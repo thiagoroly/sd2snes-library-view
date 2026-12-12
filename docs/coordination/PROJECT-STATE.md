@@ -46,3 +46,5 @@ C29: FW-R17 native wrapper and LM-R13 public TU/runner received untested; UI-R17
 C30: WORK-R15 host integration PASS (LM runner1471 checks/631 exchanges, latest937 exchanges), ARM linked with admission disabled; UI-R18 assembly source received, report absent, native integration incomplete. WORK-R16 sandbox assembly/link and targeted corrections, UQ-R18 actual owner/renderer audit. G2 open, no hardware.
 
 C31: WORK-R16 linked SNES/ARM PASS with admission disabled, linked validator/CRC/renderer subset PASS, real FAT12 clean/dirty read-only PASS, SFN alias counterexample. UQ-R18 report absent. FW-R18 targeted native ownership/ingress, UI-R19 resident gate/classic renderer, LM-R14 canonical FAT identity. Work awaits consolidated fixes. G2 open, no hardware.
+
+C32: FW-R18 offline/owner patch and LM-R14 canonical FAT patch received unexecuted, UQ-R18 audit reviewed, UI-R19 resident/classic snippets partial (report absent). WORK-R17 consolidated sandbox integration, real FAT regression, resident proof and classic closure; manifest remains0 until review. No physical release. G2 open.
