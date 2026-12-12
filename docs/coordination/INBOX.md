@@ -1,10 +1,10 @@
-# INBOX — ciclo 34 (2026-12-12)
+# INBOX — ciclo 35 (2026-12-12)
 G1/B2 D24 PASS restritos; G2 aberto.
 | Agente | Missão | Estado |
 |---|---|---|
-| FW | FW-R19 | PARTIAL REVIEWED — patch received |
-| UI | UI-R20 | PARTIAL REVIEWED — patch received |
+| FW | [FW-R20](missions/fw/FW-R20.md) | READY |
+| UI | [UI-R21](missions/ui/UI-R21.md) | READY |
 | LM | LM-R14 | REVIEWED |
-| UQ | UQ-R18 | REVIEWED |
-| WORK | [WORK-R18](missions/work/WORK-R18.md) | READY |
-Leia REVIEW-C34. Consolidar código real R19/R20 sobre R17, compile/link, resolver blockers locais e testar gates. Manifest default0. Build active-path em sandbox somente condicional, não distribuível, sem instalação ou pacote. Não repetir testes congelados. Preserve R03/D24, produção, FPGA e cartão.
+| UQ | [UQ-R19](missions/uq/UQ-R19.md) | READY |
+| WORK | WORK-R18 | REVIEWED |
+Leia REVIEW-C35. Mudança de estratégia I1: display diagnóstico local determinístico, sem reutilizar renderizador nativo durante sessão terminal; browser/startup nativos preservados. Entregar patches concretos sobre R18 e auditoria de intervalos/owner; sem compilar destino ou habilitar manifesto. Work aguarda. Não repetir FAT/wire/CRC/owner mock congelados.
