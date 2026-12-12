@@ -1,0 +1,121 @@
+; C1 resident. Refuse busy before disturbing native screen.
+#include "memmap.i65"
+.link page $c1
+i1_menu_label: .byt "Library I1",0
+i1_menu_desc: .byt "Read-only test; power off to exit",0
+i1_resident:
+  php
+  rep #$30 : .al : .xl
+  pha
+  phx
+  phy
+  sep #$20 : .as
+  lda @cover_request_pending
+  bne i1_res_refuse_near
+  lda @MCU_CMD
+  bne i1_res_refuse_near
+  lda @SNES_CMD
+  cmp #CMD_MCU_RDY
+  bne i1_res_refuse_near
+  ; Refuse if the file manager capability is absent.
+  lda @FM_CLIPINFO
+  cmp #$46
+  bne i1_res_refuse_near
+  lda @FM_CLIPINFO+1
+  cmp #$43
+  bne i1_res_refuse_near
+  lda @FM_CLIPINFO+2
+  cmp #FM_VERSION
+  bne i1_res_refuse_near
+  bra i1_res_begin
+i1_res_refuse_near:
+  jmp i1_res_refuse
+i1_res_begin:
+  ; Native explicit menu selection is confirmation. From here terminal.
+  ; Disable interrupts and display before touching borrowed banks.
+  sei
+  lda #0
+  sta @$004200
+  sta @$00420c
+  lda #$8f
+  sta @$002100
+  lda @$004211
+  lda #FM_OP_BANK
+  sta @MCU_PARAM+8
+  lda #0
+  sta @SNES_CMD
+  lda #CMD_FM
+  sta @MCU_CMD
+  ldx #48
+  ldy #0
+i1_res_wait:
+  lda @MCU_CMD
+  bne i1_res_tick
+  lda @SNES_CMD
+  cmp #CMD_MCU_RDY
+  beq i1_res_check
+i1_res_tick:
+  dey
+  bne i1_res_wait
+  dex
+  bne i1_res_wait
+  bra i1_res_stop
+i1_res_check:
+  rep #$20 : .al
+  lda @$c30000
+  cmp #$4d46
+  bne i1_res_stop
+  lda @$c30002
+  cmp #$3142
+  bne i1_res_stop
+  lda @$c40000
+  cmp #$4e4c
+  bne i1_res_stop
+  lda @$c40002
+  cmp #$314b
+  bne i1_res_stop
+  lda @$c50000
+  cmp #$4e4c
+  bne i1_res_stop
+  lda @$c50002
+  cmp #$354b
+  bne i1_res_stop
+  lda @$c60000
+  cmp #$4e4c
+  bne i1_res_stop
+  lda @$c60002
+  cmp #$364b
+  bne i1_res_stop
+  lda @i1_magic
+  cmp #$3149
+  bne i1_res_stop
+  lda @i1_magic+2
+  cmp #$3842
+  bne i1_res_stop
+  ; Marker only; full immutable range verification must precede jump.
+  ; This build remains locked until FW supplies a resident-safe proof.
+  ; Default deliberately refuses jump, including if restage was partial.
+  bra i1_res_stop
+i1_res_stop:
+  sep #$20 : .as
+  ; red backdrop without borrowed code, no further mailbox accesses.
+  lda #0
+  sta @$00212c
+  sta @$00212d
+  sta @$002131
+  sta @$002121
+  lda #$1f
+  sta @$002122
+  lda #0
+  sta @$002122
+  lda #$0f
+  sta @$002100
+i1_res_spin:
+  bra i1_res_spin
+i1_res_refuse:
+  rep #$30 : .al : .xl
+  ply
+  plx
+  pla
+  plp
+  rtl
