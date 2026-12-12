@@ -287,6 +287,9 @@ diff --git a/snes/Makefile b/snes/Makefile
 +
 +i1-data.a65: data.a65 utils/i1-data.py
 +	python3 utils/i1-data.py
+@@ -159,1 +168,1 @@
+-	@python3 utils/hookcheck.py . $(HOOK_DATA_MAP)
++	@python3 utils/hookcheck.py . $(HOOK_DATA_MAP) $(HOOK_MAIN_MAP)
 diff --git a/snes/i1-client.a65 b/snes/i1-client.a65
 --- a/snes/i1-client.a65
 +++ b/snes/i1-client.a65
@@ -2572,3 +2575,9 @@ new file mode 100644
 +i1_nv_done:
 +  rep #$20 : .al
 +  rtl
+diff --git a/snes/utils/hookcheck.py b/snes/utils/hookcheck.py
+--- a/snes/utils/hookcheck.py
++++ b/snes/utils/hookcheck.py
+@@ -73,1 +73,1 @@
+-    main_map = read_map(snes / "main.map")
++    main_map = read_map(snes / (sys.argv[3] if len(sys.argv) > 3 else "main.map"))
