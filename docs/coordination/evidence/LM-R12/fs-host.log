@@ -1,0 +1,9 @@
+fs-test.c Git blob e106ec1607444ca4853cd4f124930c147a3ed5bc (local hash matches GitHub if verified above).
+cc -std=c99 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -g -no-pie fs-test.c -o fs-test
+ASAN_OPTIONS=detect_leaks=0 ./fs-test sd
+page=1 elapsed_wall_us=169 ticks=46 open=627 scan=491 project=240 cache_miss=22 read_bytes=6204 stats=7
+page=2 elapsed_wall_us=58 ticks=26 open=0 scan=491 project=240 cache_miss=14 read_bytes=3948 stats=7
+page=3 elapsed_wall_us=54 ticks=26 open=0 scan=491 project=240 cache_miss=14 read_bytes=3948 stats=7
+page=4 elapsed_wall_us=141 ticks=26 open=0 scan=491 project=240 cache_miss=14 read_bytes=3948 stats=7
+page=5 elapsed_wall_us=60 ticks=26 open=0 scan=491 project=240 cache_miss=14 read_bytes=3948 stats=7
+Exit 0, no sanitizer diagnostic. POSIX fseek/fread/stat and CLOCK_MONOTONIC. First query includes OPEN, later queries reuse validated snapshot. OS cache uncontrolled; not cold SD, not FatFs, not BRAM transfer, not MCU timing. Synthetic placeholders not playable ROMs. Only fixture directory accessed.
