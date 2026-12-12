@@ -44,3 +44,5 @@ C26 (2026-12-12): D24 boot, Golden and TEN physical PASS on reported G1 STM32. G
 C27 (2026-12-12): proprietário confirmou restauração oficial e funcionamento normal. Rollback funcional PASS reportado, sem logs de SysInfo/hash/flash independentes ou enumeração de testes individuais nesta confirmação. B2 D24 encerrado no escopo sintético offline STM32. G2 aberto; iniciar preparação de integração incremental, preservar D24 e R03.
 
 C28: LM-R12 host82 + filesystem5/5 PASS, FW-R16/UI-R16 partial, UQ-R17 criteria only. Consolidate actual interfaces, FW-R17/UI-R17/LM-R13 targeted executable patches; Work awaits. G2 open, no target build or hardware.
+
+C29: FW-R17 native wrapper and LM-R13 public TU/runner received untested; UI-R17 C reference and revised validator received, report absent, native client incomplete. Authorize WORK-R15 host integration/ARM compile-only and targeted UI-R18 assembly completion; no physical package/target release. G2 open.
