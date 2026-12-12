@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "base": {
+    "path": "Test/Test.sfc",
+    "copier_header": 0,
+    "identity": {
+      "size": 4,
+      "crc32": "DB1720A5",
+      "sha256": "e12e115acf4552b2568b55e93cbd39394c4ef81c82447fafc997882a02d23677"
+    }
+  },
+  "stages": [
+    {
+      "path": "Test/Test - Text.ips",
+      "type": "ips",
+      "header": "headerless",
+      "patch": {
+        "size": 14,
+        "crc32": "60B05EB0",
+        "sha256": "565e300ff1368ad3c861de373ebaecd1d7ccd542cd98892bafbf5c57ebb5e71b"
+      },
+      "input": {
+        "size": 4,
+        "crc32": "DB1720A5",
+        "sha256": "e12e115acf4552b2568b55e93cbd39394c4ef81c82447fafc997882a02d23677"
+      },
+      "output": {
+        "size": 4,
+        "crc32": "CAA60603",
+        "sha256": "1caf63377dafe8c32247ed862497459ca844a11ac70f8220075aa761bf26ea77"
+      }
+    },
+    {
+      "path": "Test/Test - Graphics.bps",
+      "type": "bps",
+      "header": "headerless",
+      "patch": {
+        "size": 26,
+        "crc32": "2144DF1C",
+        "sha256": "f3bca1aa90be5735651ed465a457783fb8615add455c2721fb23c21e10264bbb"
+      },
+      "input": {
+        "size": 4,
+        "crc32": "CAA60603",
+        "sha256": "1caf63377dafe8c32247ed862497459ca844a11ac70f8220075aa761bf26ea77"
+      },
+      "output": {
+        "size": 8,
+        "crc32": "F8C7841D",
+        "sha256": "41e0e78336628d4473bf17ccb66d9492116f6595f1f5e89339703807f923d04d"
+      }
+    }
+  ]
+}
