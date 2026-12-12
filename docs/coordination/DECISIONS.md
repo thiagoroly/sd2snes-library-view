@@ -46,3 +46,5 @@ C27 (2026-12-12): proprietário confirmou restauração oficial e funcionamento 
 C28: LM-R12 host82 + filesystem5/5 PASS, FW-R16/UI-R16 partial, UQ-R17 criteria only. Consolidate actual interfaces, FW-R17/UI-R17/LM-R13 targeted executable patches; Work awaits. G2 open, no target build or hardware.
 
 C29: FW-R17 native wrapper and LM-R13 public TU/runner received untested; UI-R17 C reference and revised validator received, report absent, native client incomplete. Authorize WORK-R15 host integration/ARM compile-only and targeted UI-R18 assembly completion; no physical package/target release. G2 open.
+
+C30: WORK-R15 host integration PASS (LM runner1471 checks/631 exchanges, latest937 exchanges), ARM linked with admission disabled; UI-R18 assembly source received, report absent, native integration incomplete. WORK-R16 sandbox assembly/link and targeted corrections, UQ-R18 actual owner/renderer audit. G2 open, no hardware.
