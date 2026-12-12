@@ -1,7 +1,7 @@
 diff --git a/snes/Makefile b/snes/Makefile
 --- a/snes/Makefile
 +++ b/snes/Makefile
-@@ -12,138 +12,145 @@
+@@ -12,138 +12,147 @@
 -O65 = reset.o65 main.o65 font.o65 palette.o65 data.o65 const_lang.o65 const_lang_str.o65 const_lang_tab.o65 const_lang_cv.o65 cvstr.o65 const_lang_cjk.o65 cjk.o65 logo.o65 dma.o65 filesel.o65 cover.o65 gameinfo.o65 sfx.o65 pad.o65 time.o65 sysinfo.o65 sysinfo_render.o65 memtest.o65 pcmplay.o65 spcview.o65 nsfplay.o65 msufolder.o65 diricon.o65 gicrcres.o65 fmres.o65 spc700.o65 spcplay.o65 menu.o65 menudata.o65 contextdata.o65 fileman.o65 themeask.o65 const_lang_fm.o65 gameopt.o65 savesstub.o65 savesgate.o65 gicrc.o65 kvdata.o65 ui.o65 nmihook.o65 hookxlate.o65 mouse.o65 mouselegend.o65 common.o65 savestate.o65 savestate_cx4.o65 cheatoverlay.o65 manhost.o65 near.o65 patch.o65 stdlg.o65 ghlaunch.o65 expwarn.o65 cheatmenu.o65 cegate.o65 iris.o65 bootgate.o65 apugate.o65 ovlwarn.o65 lpolicy.o65 bootintro.o65 introclip.o65 ovlwtext.o65 gimusic.o65 gimenu.o65 lock.o65 wifi.o65 fwdl.o65 kbdcur.o65 menubg.o65 memtestscr.o65 menubggate.o65 onboarding/onboarding_res.o65 link.o65 const_lang_c4.o65 onboarding/onboarding_gate.o65 ralistm.o65 room.o65 gblink.o65 lpgames.o65 fwchan.o65 saves.o65 textc4.o65 c4end.o65 c5magic.o65 cheatedit.o65 c5code.o65 patches.o65 const_lang_px.o65 savescv.o65 sdkask.o65 const_lang_c6.o65 romsrch.o65 lpglist.o65 const_lang_rx.o65 # gfx.o65 # vars.o65
 -
 -ifeq ($(LIBRARY_I1),1)
@@ -148,6 +148,8 @@ diff --git a/snes/Makefile b/snes/Makefile
 +O65 := $(patsubst contextdata.o65,i1-contextdata.o65,$(O65))
 +O65 := $(patsubst menubggate.o65,i1-menubggate.o65,$(O65))
 +IPS := i1-header.ips
++O65 := $(patsubst main.o65,i1-main.o65,$(O65))
++HOOK_MAIN_MAP := i1-main.map
 +HOOK_DATA_MAP := i1-data.map
 +endif
 +
@@ -280,7 +282,7 @@ diff --git a/snes/Makefile b/snes/Makefile
 +
 +igmenu.o65: igmenu_lang.i65
 +
-+i1-memtest.a65 i1-contextdata.a65 i1-menubggate.a65 i1-header.a65 &: memtest.a65 contextdata.a65 menubggate.a65 header.a65 utils/i1-entry.py
++i1-memtest.a65 i1-contextdata.a65 i1-menubggate.a65 i1-header.a65 i1-main.a65 &: memtest.a65 contextdata.a65 menubggate.a65 header.a65 main.a65 utils/i1-entry.py
 +	python3 utils/i1-entry.py
 +
 +i1-data.a65: data.a65 utils/i1-data.py
@@ -2266,7 +2268,7 @@ diff --git a/snes/utils/i1-entry.py b/snes/utils/i1-entry.py
 new file mode 100644
 --- /dev/null
 +++ b/snes/utils/i1-entry.py
-@@ -0,0 +1,40 @@
+@@ -0,0 +1,52 @@
 +from pathlib import Path
 +def variant(src,dst,old,new):
 +    s=Path(src).read_text()
@@ -2307,11 +2309,23 @@ new file mode 100644
 +"""    jsl @i1_nmi_volume
 +    rep #$20 : .al
 +    nop : nop : nop : nop : nop : nop : nop""")
++# Native cold clears WRAM to 55; warm restores the previous data image.
++# Clear the admission flag after both initialization operations.
++p=Path("main.a65")
++s=p.read_text()
++old="  jsr clear_wram\n"
++assert s.count(old)==1
++s=s.replace(old,old+"  lda #0\n  sta @i1_active\n",1)
++old="  ; The following initialization processes must not touch memory\n"
++assert s.count(old)==1
++s=s.replace(old,"  lda #0\n  sta @i1_active\n"+old,1)
++Path("i1-main.a65").write_text(s)
++
 diff --git a/snes/i1-resident.a65 b/snes/i1-resident.a65
 new file mode 100644
 --- /dev/null
 +++ b/snes/i1-resident.a65
-@@ -0,0 +1,237 @@
+@@ -0,0 +1,246 @@
 +; Resident I1 gate, C0. Entry only from explicit experimental Memtest replacement.
 +#include "memmap.i65"
 +.link page $c0
@@ -2396,6 +2410,9 @@ new file mode 100644
 +  sta $212d
 +  ; guarded native HDMA setup returns mask3F without BGX or restage.
 +  jsl @bgx_call_shdma
++  lda #0
++  sta @idle_count
++  sta @idle_count+1
 +  lda #$0f
 +  sta @cur_bright
 +  sta @tgt_bright
@@ -2480,12 +2497,18 @@ new file mode 100644
 +  jmp i1_rfail
 +i1_rsnapshot:
 +  jsr i1_rmarker
-+  bcc i1_rno
++  bcs i1_rsnap_start
++  clc
++  rts
++i1_rsnap_start:
 +  ldx #23
 +i1_ridloop:
 +  lda @SYSINFO_BLK+SI2_FW_STR,x
 +  cmp @i1_rid,x
-+  bne i1_rno
++  beq i1_ridnext
++  clc
++  rts
++i1_ridnext:
 +  dex
 +  bpl i1_ridloop
 +  jmp i1_rmarker
