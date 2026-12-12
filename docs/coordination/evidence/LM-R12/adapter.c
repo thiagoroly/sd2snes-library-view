@@ -8,7 +8,7 @@ typedef struct {
  uint8_t req[48],*out;size_t cap,len;
  uint32_t epoch,token,nonce,last,context,assigned,source,next_id,ids[2];
  cursor curs[2];unsigned nc,phase,project,idx,field,n,lossy;
- uint32_t pos;uint64_t start_us,open_steps,scan_steps,reads0,bytes0,stat_calls,elapsed_us;
+ uint32_t pos;uint64_t start_us,open_steps,scan_steps,reads0,bytes0,stat_calls,elapsed_us,projection_steps;
  stat_fn available;void *ac;clock_fn now;void *clockctx;
  result state;unsigned active,ready;
 } adapter;
@@ -21,7 +21,7 @@ static void header(adapter*a,unsigned state,unsigned count,unsigned type){
  w32(b+32,UINT32_MAX);w32(b+36,UINT32_MAX);b[44]=a->req[3];b[45]=a->req[1];b[46]=a->req[2];b[47]=(uint8_t)type;memcpy(b+48,a->req+28,13);
 }
 static result finish_i1(adapter*a,result z){
- unsigned wire=z==DONE?3:z==STALE?7:z==CANCELLED?8:z==IO?9:z==LIMIT?11:z==UNSUPPORTED?6:5;
+ unsigned wire=z==DONE?3:z==STALE?7:z==CANCELLED?8:z==IO?6:z==LIMIT?9:z==UNSUPPORTED?9:5;
  if(z!=DONE){header(a,wire,0,3);a->len=64;a->nc=0;a->ready=0;a->c.valid=0;a->r.valid=0;}
  a->state=z;a->active=0;a->elapsed_us=timestamp(a)-a->start_us;return z;
 }
@@ -51,7 +51,7 @@ static result submit_i1(adapter*a,const uint8_t*q,uint32_t assigned){
    for(i=0;i<a->p.count;i++){const uint8_t*b=a->out+64+137*i;if(b[136]==q[3]&&u32(b+132)==u32(q+20))found=1;}if(!found)return STALE;}
  }
  memcpy(a->req,q,48);a->last=ticket;a->source=ticket;a->assigned=assigned;a->context=assigned;a->len=0;a->nc=0;a->active=1;a->state=BUSY;
- a->start_us=timestamp(a);a->reads0=a->c.reads;a->bytes0=a->c.bytes;a->stat_calls=0;a->open_steps=0;a->scan_steps=0;a->phase=0;a->project=0;a->idx=0;a->field=0;a->lossy=0;
+ a->start_us=timestamp(a);a->reads0=a->c.reads;a->bytes0=a->c.bytes;a->stat_calls=0;a->open_steps=0;a->scan_steps=0;a->phase=0;a->project=0;a->idx=0;a->field=0;a->lossy=0;a->projection_steps=0;
  if(!a->ready){begin(&a->r,&a->c,a->epoch,UINT64_C(4000000));return BUSY;}
  {result z=start_view(&a->p,&a->r,a->epoch,assigned,q[0]-1,q[3],u32(q+20),q+28,q[0]==1?n:0,q[1],UINT64_C(8000000),counted,a,NULL,NULL,cp);if(z!=BUSY)return finish_i1(a,z);}
  a->phase=1;return BUSY;
@@ -82,12 +82,13 @@ static result tick_i1(adapter*a,uint32_t epoch,unsigned cpu,unsigned io,int canc
    for(i=0;i<a->p.issued_count;i++){uint32_t id;if(a->next_id==UINT32_MAX)return finish_i1(a,LIMIT);id=a->next_id++;a->ids[a->nc]=id;a->curs[a->nc++]=a->p.issued[i];if(a->p.issued[i].reverse){a->out[6]|=4;w32(a->out+36,id);}else{a->out[6]|=1;w32(a->out+32,id);}}
    a->len=64+137*a->p.count;return finish_i1(a,DONE);
   }
+  if(a->projection_steps>=UINT64_C(4000000))return finish_i1(a,LIMIT);
   rr=&a->p.rows[a->project];dest=a->out+64+137*a->project;
   if(a->field==0){
-   at=a->r.records+rr->ordinal*48+a->idx;z=byte(&a->c,at,&b,&io);if(z==BUSY)return BUSY;if(z!=DONE)return finish_i1(a,z);a->p.raw[a->idx++]=b;
+   at=a->r.records+rr->ordinal*48+a->idx;z=byte(&a->c,at,&b,&io);if(z==BUSY)return BUSY;if(z!=DONE)return finish_i1(a,z);a->projection_steps++;a->p.raw[a->idx++]=b;
    if(a->idx==48){uint32_t g=u32(a->p.raw+32);w32(dest+128,rr->ordinal);w32(dest+132,a->req[0]==2?rr->ordinal:g?g:rr->ordinal);dest[136]=(uint8_t)(a->req[0]==2?3:g?1:2);a->field=1;a->pos=a->r.strings+rr->title;a->n=0;a->r.k=0;}
   }else{
-   unsigned prior=a->r.k;z=byte(&a->c,a->pos,&b,&io);if(z==BUSY)return BUSY;if(z!=DONE)return finish_i1(a,z);a->pos++;
+   unsigned prior=a->r.k;z=byte(&a->c,a->pos,&b,&io);if(z==BUSY)return BUSY;if(z!=DONE)return finish_i1(a,z);a->pos++;a->projection_steps++;
    if(!b&&!prior){
     if(a->field==1){if(!dest[0])return finish_i1(a,BAD);a->field=2;a->n=0;a->pos=a->r.strings+u32(a->p.raw+28);if(!u32(a->p.raw+28))a->pos=a->r.strings+u32(a->p.raw+24);}
     else{a->field=0;a->idx=0;a->project++;}continue;
