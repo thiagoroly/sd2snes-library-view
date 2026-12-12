@@ -1,0 +1,16 @@
+LM-R12 2026-12-12, container host; local transcription verified against GitHub blob SHA returned by fetch_file.
+git hash-object reader.c pipeline.c adapter.c test.c fixture.py
+8aa0880c9c1e64f8c7e74341a7cd9c92a0af5bf2
+5d8a36059b6c7d9096d8143822e7c36a0abecc49
+daa134acb1455120f8183efa743c67781f783737
+91ede39c76e00d6a461278c9b9c516249baf477e
+00f9c4d9059e70a54b5c30912bd8259f716b3eb8
+All five match GitHub exact blobs.
+python3 fixture.py /tmp/lm-r12/sd
+index_size=564 index_sha256=e3000b1c9507f492d77f532f2879f738be88474c0ab8f165b87d38175c355a73
+Independent Python unpack: header S2LIBIDX,1,32,48,0,7,32,368,564; group IDs [0,7,7,7,9,10,11]; six placeholders present, ordinal6 missing, path ordinal5 CP1252 I1/Caf\xe9.sfc. PASS.
+cc -std=c99 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -g -no-pie test.c -o test
+ASAN_OPTIONS=detect_leaks=0 ./test sd/sd2snes/library.idx
+page host CPU us=140 open=627 scan=491 reads=22 bytes=6204 stat=7
+PASS 82 checks adapter=1824 cache=560 reader=176 pipeline=768
+Exit 0, no ASan/UBSan diagnostic. Leak detection off. CPU clock not wall time. Memory callback and stat stub, not FatFs, not target compile. No actual exchange codec executed in this run.
