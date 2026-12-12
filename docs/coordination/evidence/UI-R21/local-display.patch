@@ -1,7 +1,7 @@
 diff --git a/snes/i1-client.a65 b/snes/i1-client.a65
 --- a/snes/i1-client.a65
 +++ b/snes/i1-client.a65
-@@ -8,1386 +8,1609 @@
+@@ -8,1386 +8,1612 @@
 -i1_failtext: .byt "LOCKED - POWER OFF",0
 -i1_error: .byt "INDEX ERROR - POWER OFF",0
 -i1_stats: .byt "ROW CRC / BYTES / REPLIES",0
@@ -1423,7 +1423,7 @@ diff --git a/snes/i1-client.a65 b/snes/i1-client.a65
 +  jsr i1_print_rom
 +  jsr i1_show
 +i1_admitted:
-+  ; Nonce from changing local hardware counter, nonzero; freshness also bound MCU epoch.
++  ; Nonzero session nonce; not a random number. Owner generation supplies freshness.
 +  lda @$004218
 +  sta !i1_identity+4
 +  lda @$004219
@@ -2284,6 +2284,9 @@ diff --git a/snes/i1-client.a65 b/snes/i1-client.a65
 +  sta @$00420b
 +  sta @$002105
 +  sta @$002106
++  sta @$002101
++  sta @$00212a
++  sta @$00212b
 +  sta @$00210b
 +  sta @$00210d
 +  sta @$00210d
@@ -3462,7 +3465,7 @@ diff --git a/snes/utils/i1-entry.py b/snes/utils/i1-entry.py
 diff --git a/snes/Makefile b/snes/Makefile
 --- a/snes/Makefile
 +++ b/snes/Makefile
-@@ -151,8 +151,10 @@
+@@ -151,8 +151,13 @@
 -
 -igmenu.o65: igmenu_lang.i65
 -
@@ -3478,6 +3481,9 @@ diff --git a/snes/Makefile b/snes/Makefile
 +	I1_SANDBOX_ENTRY=$(I1_SANDBOX_ENTRY) python3 utils/i1-entry.py
 +
 +i1-resident.o65: i1-sandbox.i65
++
++.PHONY: i1-sandbox-force
++i1-sandbox.i65: i1-sandbox-force
 +
 +i1-data.a65: data.a65 utils/i1-data.py
 +	python3 utils/i1-data.py
