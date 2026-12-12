@@ -50,3 +50,5 @@ C31: WORK-R16 linked SNES/ARM PASS with admission disabled, linked validator/CRC
 C32: FW-R18 offline/owner patch and LM-R14 canonical FAT patch received unexecuted, UQ-R18 audit reviewed, UI-R19 resident/classic snippets partial (report absent). WORK-R17 consolidated sandbox integration, real FAT regression, resident proof and classic closure; manifest remains0 until review. No physical release. G2 open.
 
 C33: WORK-R17 consolidated builds PASS with manifest0, FAT12 canonical regression PASS, row CRC4DBB7A54 four rows/612B, native caller still absent. FW-R19/UI-R20 targeted resident admission and renderer closure; permit subsequent explicitly non-distributable sandbox enabled-manifest build only after concrete range review. No physical approval; G2 open.
+
+C34: FW-R19/UI-R20 actual patches received, reports absent at repeated lookup. WORK-R18 authorized consolidated native link and separately sandbox-only active path compile conditional on real range coverage and negative gate tests; default manifest0, no physical package or admission authorization. G2 open.
