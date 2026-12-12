@@ -1,0 +1,59 @@
+arm-none-eabi-gcc (Arm GNU Toolchain 13.3.Rel1 (Build arm-13.24)) 13.3.1 20240614
+20008948 B __bss_end__
+200040c0 B __bss_start__
+20008948 A __heap_start
+20010000 B __stack
+20006cbc 0000055a b backing.lto_priv.0
+20005053 0000059a B backing.lto_priv.1
+00045973 W i1_fat.c.ffff0d86
+00046094 W i1_lm.c.e73f165c
+08010d4c 00000030 T i1_lm_stop
+200074b0 00000001 B i1_offline
+00046418 W i1_owner.c.0a95464c
+00046537 W i1_wire.c.810b3d93
+08010d9c 0000001c T i1_wire_stop
+20004e28 00000228 B index_file.lto_priv.0
+200055f8 000006e0 B instance.lto_priv.0
+08014424 00000058 T lm_i1_stop
+200043d9 00000040 B resultbuf.lto_priv.0
+2000441c 00000178 B wire.lto_priv.0
+src/obj-mk3-stm32/sd2snes.elf  :
+section              size        addr
+.fwhdr                512   134266880
+.text              122494   134267392
+.ARM.exidx              8   134389888
+.rodata             42682   134389896
+.data                 160   536871024
+.ahbram             16304   536871184
+.bss                18568   536887488
+.stab                1356           0
+.stabstr               59           0
+.comment               69           0
+.ARM.attributes        50           0
+lm_i1.c:8:21:bridge_stat	8	static
+library_i1.c:19:12:quiet	16	static
+library_i1.c:27:13:terminal	8	static
+lm_i1.c:12:6:lm_i1_stop	8	static
+lm_i1.c:24:12:publish.part.0	8	static
+i1_wire.c:110:5:i1_wire_exchange	136	static
+i1_wire.c:12:17:rd	0	static
+i1_wire.c:14:13:wr	0	static
+i1_wire.c:16:13:zero	0	static
+i1_wire.c:28:13:string_ok	16	static
+i1_wire.c:94:13:control_reply	16	static
+ff.c:2901:9:f_close	8	static
+i1_lm.c:35:6:i1_lm_stop	16	static
+i1_wire.c:93:13:shutdown_backend	8	static
+i1_wire.c:101:6:i1_wire_stop	8	static
+i1_wire.c:102:5:i1_wire_pump	104	static
+ff.c:2594:9:f_read	56	static
+ff.c:3076:9:f_lseek	40	static
+i1_fat.c:28:8:i1_storage_read	24	static
+ff.c:2425:9:f_open	104	static
+ff.c:3469:9:f_stat	72	static
+i1_fat.c:37:22:i1_storage_stat	576	static
+stm32f4xx/timer.c:58:6:TIM2_IRQHandler	0	static
+i1_wire.c:49:13:envelope.constprop	0	static
+stm32f4xx/timer.c:30:6:SysTick_Handler	8	static
+i1_wire.c:42:13:complete.constprop	64	static
+i1_wire.c:51:13:pair.constprop	16	static

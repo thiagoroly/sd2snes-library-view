@@ -1,0 +1,4 @@
++ cc -std=c99 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -g -no-pie LM-R13/codec-test.c LM-R13/lm_i1.c -o /tmp/r15-old
++ ASAN_OPTIONS=detect_leaks=0
++ /tmp/r15-old /tmp/r15-four/sd2snes/library.idx /tmp/r15-ten/sd2snes/library.idx
+PASS 1471 checks 631 exchanges storage=3282

@@ -1,0 +1,4 @@
+PASS 4 rows/612 bytes CRC=b1920220 ticket=1 ctx=1
+PASS 10 rows/1434 bytes CRC=20f26a92 ticket=1 ctx=1
+PASS 10 rows/1434 bytes CRC=300313e4 ticket=2 ctx=2
+PASS 937 exchanges, 1 sequence wrap, 8 simulated handle closes; errors/abort/revocation/FENCE

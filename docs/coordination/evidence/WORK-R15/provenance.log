@@ -1,0 +1,15 @@
+3f61965fcf2ba3dd934c91750264dbacec7ab8fd
+7447480f1937aad531ce2ff9324c35b20db4c9bc47b992e2d492b5d76f5bbd06  ../i1-coord/docs/coordination/evidence/FW-R17/native-i1.patch
+654259ecacbec0deb978f58fafac72232ad55472db6d3f6a9a452a93e8c0ab31  ../i1-coord/docs/coordination/evidence/LM-R13/lm_i1.c
+1581ae136d865e2c30ef6f3b41736d0aa444827305d467649b3318bc0a5e9d0b  ../i1-coord/docs/coordination/evidence/UI-R17/client-reference.c
+bbc3290c5afbe68a2615599c1d769daac8bc7410ce2ace3527bfa9f72707db0e  /workspace/scratch/3c4ce4461ebe/i1-coord/docs/coordination/evidence/WORK-R15/bridge-from-r17.patch
+e3000b1c9507f492d77f532f2879f738be88474c0ab8f165b87d38175c355a73  /tmp/r15-four/sd2snes/library.idx
+3d5619101be21b2781ed9d26b842da9c9219cc29b50f300e14cc6d84d518813b  /tmp/r15-ten/sd2snes/library.idx
+be4befb7285d021d385e75fe439a511d3021b8536190b47b26dfae63a63e6478  /tmp/i1tools/official.zip
+3ea9c23fdeef451a17262e2493d858e55adc5e49945c55b6f7389e085303cd0e  /tmp/i1tools/mini.zx0
+#ifndef I1_MANIFEST_H
+#define I1_MANIFEST_H
+/* Replace only after COORD reviews linked executable ranges and offline
+ * ingress/IRQ/SD/DAC ownership. No fabricated CRC or assumed immutable bank. */
+#define I1_MANIFEST_APPROVED 0
+#endif
