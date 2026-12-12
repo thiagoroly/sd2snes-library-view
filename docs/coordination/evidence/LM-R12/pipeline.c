@@ -61,9 +61,6 @@ static result start_view(pipeline*p,reader*r,uint32_t epoch,uint32_t context,uns
  if(request){p->anchored=1;p->reverse=req.reverse;p->anchor=anchor;}}
  return BUSY;
 }
-static result start(pipeline*p,reader*r,uint32_t epoch,uint32_t context,const uint8_t*q,unsigned qn,unsigned limit,uint64_t ceiling,stat_fn stat,void*sc,perm_fn perm,void*pc,const cursor*request){
- return start_view(p,r,epoch,context,0,0,0,q,qn,limit,ceiling,stat,sc,perm,pc,request);
-}
 static row compact(candidate c){return (row){c.ordinal,c.title,c.kind,c.rev,c.region};}
 static int release_cmp(candidate a,row b){candidate t={b.ordinal,0,b.title,b.kind,b.rev,b.region};return better(a,t)?-1:better(t,a)?1:0;}
 static void prepare_emit(pipeline*p){p->emit=p->best;p->have=0;p->pos=p->r->strings+p->emit.title;p->matched=0;p->phase=QUERY;}
