@@ -1,0 +1,48 @@
+{
+  "upstream": "3f61965fcf2ba3dd934c91750264dbacec7ab8fd",
+  "base": "493c0fb9525cc1bc98f62a6cc2b46b896110ea64",
+  "patch": "fbf35f075f49b8f3db673c619f63ce9339018ee8",
+  "method": "exact sequential textual hunk validation over pinned upstream plus FW-R17; WORK-R15/R16 do not touch these paths",
+  "results": [
+    {
+      "path": "src/main.c",
+      "hunks": 2
+    },
+    {
+      "path": "src/fpga_spi.c",
+      "hunks": 1
+    },
+    {
+      "path": "src/fileman.c",
+      "hunks": 1
+    },
+    {
+      "path": "src/snes.c",
+      "hunks": 1
+    },
+    {
+      "path": "src/sysloop.c",
+      "hunks": 4
+    },
+    {
+      "path": "src/stm32f4xx/usbhw.c",
+      "hunks": 4
+    },
+    {
+      "path": "src/cdcuser.c",
+      "hunks": 2
+    },
+    {
+      "path": "src/usbinterface.c",
+      "hunks": 7
+    },
+    {
+      "path": "src/cli.c",
+      "hunks": 2
+    },
+    {
+      "path": "src/stm32f4xx/sdnative.c",
+      "hunks": 1
+    }
+  ]
+}
