@@ -1,0 +1,354 @@
+; I1 page validator, called with fully copied immutable WRAM stream.
+; Candidate source, no native transport or launch here.
+#include "memmap.i65"
+.link page $c5
+; Input A8/X16, DP0 DB7E. i1_size exact logical bytes.
+; Output carry set only on structurally valid first TITLES page.
+i1_validate_page:
+  sep #$20 : .as
+  rep #$10 : .xl
+  rep #$20 : .al
+  lda !i1_size
+  cmp #64
+  bcc i1_bound_bad
+  cmp #1435
+  bcs i1_bound_bad
+  sep #$20 : .as
+  bra i1_bound_ok
+i1_bound_bad:
+  sep #$20 : .as
+  clc
+  rtl
+i1_bound_ok:
+  lda !i1_page
+  cmp #$4c
+  beq i1_vskip0
+  jmp i1_bad0
+i1_vskip0:
+  lda !i1_page+1
+  cmp #$42
+  beq i1_vskip1
+  jmp i1_bad0
+i1_vskip1:
+  lda !i1_page+2
+  cmp #$03
+  beq i1_vskip2
+  jmp i1_bad0
+i1_vskip2:
+  lda !i1_page+3
+  cmp #$03
+  beq i1_vskip3
+  jmp i1_bad0
+i1_vskip3:
+  lda !i1_page+4
+  cmp #$01
+  beq i1_vskip4
+  jmp i1_bad0
+i1_vskip4:
+  lda !i1_page+5
+  cmp #11
+  bcc i1_vskip5
+  jmp i1_bad0
+i1_vskip5:
+  sta !i1_count
+  lda !i1_page+6
+  and #$fe
+  beq i1_vskip6
+  jmp i1_bad0
+i1_vskip6:
+  lda !i1_page+7
+  beq i1_vskip7
+  jmp i1_bad0
+i1_vskip7:
+  lda !i1_page+44
+  beq i1_vskip8
+  jmp i1_bad0
+i1_vskip8:
+  lda !i1_page+45
+  cmp #10
+  beq i1_vskip9
+  jmp i1_bad0
+i1_vskip9:
+  lda !i1_page+46
+  beq i1_vskip10
+  jmp i1_bad0
+i1_vskip10:
+  lda !i1_page+47
+  cmp #1
+  beq i1_vskip11
+  jmp i1_bad0
+i1_vskip11:
+  bra i1_ids
+i1_bad0:
+  clc
+  rtl
+i1_ids:
+  ldx #0
+i1_ids_loop:
+  lda @i1_page+8,x
+  cmp @i1_identity,x
+  beq i1_vskip12
+  jmp i1_bad0
+i1_vskip12:
+  inx
+  cpx #12
+  bne i1_ids_loop
+  lda !i1_page+20
+  ora !i1_page+21
+  ora !i1_page+22
+  ora !i1_page+23
+  bne i1_vskip13
+  jmp i1_bad0
+i1_vskip13:
+  ldx #0
+i1_zero_echo:
+  lda @i1_page+24,x
+  beq i1_vskip14
+  jmp i1_bad0
+i1_vskip14:
+  inx
+  cpx #8
+  bne i1_zero_echo
+  ldx #0
+i1_zero_query:
+  lda @i1_page+48,x
+  beq i1_vskip15
+  jmp i1_bad0
+i1_vskip15:
+  inx
+  cpx #16
+  bne i1_zero_query
+  lda !i1_page+36
+  and !i1_page+37
+  and !i1_page+38
+  and !i1_page+39
+  cmp #$ff
+  beq i1_vskip16
+  jmp i1_bad0
+i1_vskip16:
+  lda !i1_page+32
+  and !i1_page+33
+  and !i1_page+34
+  and !i1_page+35
+  cmp #$ff
+  beq i1_last
+  lda !i1_page+6
+  cmp #1
+  beq i1_vskip17
+  jmp i1_bad0
+i1_vskip17:
+  lda !i1_count
+  cmp #10
+  beq i1_vskip18
+  jmp i1_bad0
+i1_vskip18:
+  bra i1_size_check
+i1_last:
+  lda !i1_page+6
+  beq i1_vskip19
+  jmp i1_bad0
+i1_vskip19:
+i1_size_check:
+  rep #$20 : .al
+  lda !i1_count
+  and #$00ff
+  tax
+  lda #64
+i1_size_loop:
+  cpx #0
+  beq i1_size_done
+  clc
+  adc #137
+  dex
+  bra i1_size_loop
+i1_size_done:
+  cmp !i1_size
+  beq i1_size_ok
+  sep #$20 : .as
+  clc
+  rtl
+i1_size_ok:
+  sep #$20 : .as
+  ; Known total must equal count for final first page, exceed it for MORE.
+  lda !i1_page+40
+  and !i1_page+41
+  and !i1_page+42
+  and !i1_page+43
+  cmp #$ff
+  beq i1_rows
+  lda !i1_page+41
+  ora !i1_page+42
+  ora !i1_page+43
+  bne i1_total_more
+  lda !i1_page+40
+  cmp !i1_count
+  bcs i1_vskip20
+  jmp i1_bad1
+i1_vskip20:
+  bne i1_total_more
+  lda !i1_page+6
+  beq i1_vskip21
+  jmp i1_bad1
+i1_vskip21:
+  bra i1_rows
+i1_total_more:
+  lda !i1_page+6
+  cmp #1
+  beq i1_vskip22
+  jmp i1_bad1
+i1_vskip22:
+i1_rows:
+  stz !i1_row
+  ldx #64
+i1_row_loop:
+  lda !i1_row
+  cmp !i1_count
+  beq i1_good
+  stx !i1_row_base
+  lda @i1_page,x
+  bne i1_vskip23
+  jmp i1_bad1
+i1_vskip23:
+  lda #48
+  sta !i1_field_len
+  jsr i1_ascii_field
+  bcs i1_vskip24
+  jmp i1_bad1
+i1_vskip24:
+  lda #80
+  sta !i1_field_len
+  jsr i1_ascii_field
+  bcs i1_vskip25
+  jmp i1_bad1
+i1_vskip25:
+  ; X at ordinal, key follows 4 bytes later.
+  lda @i1_page+8,x
+  cmp #1
+  beq i1_group
+  cmp #2
+  beq i1_vskip26
+  jmp i1_bad1
+i1_vskip26:
+  ldy #4
+i1_single:
+  lda @i1_page,x
+  cmp @i1_page+4,x
+  beq i1_vskip27
+  jmp i1_bad1
+i1_vskip27:
+  inx
+  dey
+  bne i1_single
+  bra i1_next_row
+i1_group:
+  lda @i1_page+4,x
+  ora @i1_page+5,x
+  ora @i1_page+6,x
+  ora @i1_page+7,x
+  bne i1_vskip28
+  jmp i1_bad1
+i1_vskip28:
+i1_next_row:
+  jsr i1_unique
+  bcs i1_vskip29
+  jmp i1_bad1
+i1_vskip29:
+  rep #$20 : .al
+  lda !i1_row_base
+  clc
+  adc #137
+  tax
+  sep #$20 : .as
+  inc !i1_row
+  bra i1_row_loop
+i1_good:
+  sec
+  rtl
+i1_bad1:
+  clc
+  rtl
+; Fixed ASCII field, including NUL and zero tail. Empty desc allowed.
+i1_ascii_field:
+  stz !i1_nul
+i1_ascii_loop:
+  lda @i1_page,x
+  beq i1_ascii_zero
+  pha
+  lda !i1_nul
+  beq i1_ascii_nonzero
+  pla
+  bra i1_ascii_bad
+i1_ascii_nonzero:
+  pla
+  cmp #$20
+  bcc i1_ascii_bad
+  cmp #$7f
+  beq i1_ascii_bad
+  cmp #$81
+  beq i1_ascii_bad
+  cmp #$8d
+  beq i1_ascii_bad
+  cmp #$8f
+  beq i1_ascii_bad
+  cmp #$90
+  beq i1_ascii_bad
+  cmp #$9d
+  beq i1_ascii_bad
+  bra i1_ascii_next
+i1_ascii_zero:
+  lda #1
+  sta !i1_nul
+i1_ascii_next:
+  inx
+  dec !i1_field_len
+  bne i1_ascii_loop
+  lda !i1_nul
+  beq i1_ascii_bad
+  sec
+  rts
+i1_ascii_bad:
+  clc
+  rts
+
+; Compare previous rows' ordinal and tagged key. Both pointers within validated stream.
+i1_unique:
+  ldx #64
+i1_unique_loop:
+  cpx !i1_row_base
+  beq i1_unique_ok
+  stx !i1_prev_base
+  ldy !i1_row_base
+  rep #$20 : .al
+  lda !i1_page+128,x
+  cmp !i1_page+128,y
+  bne i1_unique_key
+  lda !i1_page+130,x
+  cmp !i1_page+130,y
+  beq i1_unique_bad16
+i1_unique_key:
+  lda !i1_page+132,x
+  cmp !i1_page+132,y
+  bne i1_unique_next16
+  lda !i1_page+134,x
+  cmp !i1_page+134,y
+  bne i1_unique_next16
+  sep #$20 : .as
+  lda !i1_page+136,x
+  cmp !i1_page+136,y
+  beq i1_unique_bad
+  rep #$20 : .al
+i1_unique_next16:
+  lda !i1_prev_base
+  clc
+  adc #137
+  tax
+  sep #$20 : .as
+  bra i1_unique_loop
+i1_unique_bad16:
+  sep #$20 : .as
+i1_unique_bad:
+  clc
+  rts
+i1_unique_ok:
+  sec
+  rts
