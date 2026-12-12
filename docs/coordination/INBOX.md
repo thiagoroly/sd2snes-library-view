@@ -1,10 +1,10 @@
-# INBOX — ciclo 30 (2026-12-12)
+# INBOX — ciclo 31 (2026-12-12)
 G1/B2 D24 PASS restritos; G2 aberto.
 | Agente | Missão | Estado |
 |---|---|---|
-| FW | FW-R17 | PARTIAL REVIEWED |
-| UI | UI-R18 | PARTIAL — source received, report absent |
-| LM | LM-R13 | REVIEWED |
-| UQ | [UQ-R18](missions/uq/UQ-R18.md) | READY |
-| WORK | [WORK-R16](missions/work/WORK-R16.md) | READY |
-Leia REVIEW-C30 e I1-CONTRACT. Work authorized isolated target integration/build/map with admission disabled, minimal corrections, no physical package. UQ independent actual code audit. No waiting, no redundant frozen tests. Preserve R03/D24 and production; no FPGA/merge/card.
+| FW | [FW-R18](missions/fw/FW-R18.md) | READY |
+| UI | [UI-R19](missions/ui/UI-R19.md) | READY |
+| LM | [LM-R14](missions/lm/LM-R14.md) | READY |
+| UQ | [UQ-R18](missions/uq/UQ-R18.md) | READY — relatório pendente |
+| WORK | WORK-R16 | REVIEWED |
+Leia REVIEW-C31. Corrigir bloqueadores concretos de admissão, não repetir protocolo/reader já validados. UQ-R18 inclui evidências WORK-R16 novas; manter missão anterior e concluir. Sem ativar manifest, build de destino, hardware, merge ou FPGA. Work aguarda consolidação.
