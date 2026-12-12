@@ -1,0 +1,3 @@
+short-name alias status=0 (PRESENT=0)
+PASS actual FatFs on clean FAT image: 17 sector reads, 0 writes
+PASS actual FatFs on dirty FAT image: 3 sector reads, 0 writes

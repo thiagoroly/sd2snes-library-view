@@ -1,0 +1,166 @@
+diff --git a/snes/Makefile b/snes/Makefile
+index aa3de406..92896fa0 100644
+--- a/snes/Makefile
++++ b/snes/Makefile
+@@ -11,6 +11,11 @@ IPS = header.ips
+ # /sd2snes/lang/ and that the menu loads into WRAM when the language is selected.
+ O65 = reset.o65 main.o65 font.o65 palette.o65 data.o65 const_lang.o65 const_lang_str.o65 const_lang_tab.o65 const_lang_cv.o65 cvstr.o65 const_lang_cjk.o65 cjk.o65 logo.o65 dma.o65 filesel.o65 cover.o65 gameinfo.o65 sfx.o65 pad.o65 time.o65 sysinfo.o65 sysinfo_render.o65 memtest.o65 pcmplay.o65 spcview.o65 nsfplay.o65 msufolder.o65 diricon.o65 gicrcres.o65 fmres.o65 spc700.o65 spcplay.o65 menu.o65 menudata.o65 contextdata.o65 fileman.o65 themeask.o65 const_lang_fm.o65 gameopt.o65 savesstub.o65 savesgate.o65 gicrc.o65 kvdata.o65 ui.o65 nmihook.o65 hookxlate.o65 mouse.o65 mouselegend.o65 common.o65 savestate.o65 savestate_cx4.o65 cheatoverlay.o65 manhost.o65 near.o65 patch.o65 stdlg.o65 ghlaunch.o65 expwarn.o65 cheatmenu.o65 cegate.o65 iris.o65 bootgate.o65 apugate.o65 ovlwarn.o65 lpolicy.o65 bootintro.o65 introclip.o65 ovlwtext.o65 gimusic.o65 gimenu.o65 lock.o65 wifi.o65 fwdl.o65 kbdcur.o65 menubg.o65 memtestscr.o65 menubggate.o65 onboarding/onboarding_res.o65 link.o65 const_lang_c4.o65 onboarding/onboarding_gate.o65 ralistm.o65 room.o65 gblink.o65 lpgames.o65 fwchan.o65 saves.o65 textc4.o65 c4end.o65 c5magic.o65 cheatedit.o65 c5code.o65 patches.o65 const_lang_px.o65 savescv.o65 sdkask.o65 const_lang_c6.o65 romsrch.o65 lpglist.o65 const_lang_rx.o65 # gfx.o65 # vars.o65
+ 
++ifeq ($(LIBRARY_I1),1)
++O65 := $(patsubst data.o65,i1-data.o65,$(O65)) i1-client.o65
++HOOK_DATA_MAP := i1-data.map
++endif
++
+ OBJS = $(IPS) $(O65)
+ # stopgap measure to create both files as long as they are identical...
+ 
+@@ -140,6 +145,9 @@ igmenu_lang.i65: const.a65 utils/gen_igmenu_lang.py utils/build_const.py utils/l
+ 
+ igmenu.o65: igmenu_lang.i65
+ 
++i1-data.a65: data.a65 utils/i1-data.py
++	python3 utils/i1-data.py
++
+ smc: menu.bin
+ 	cat menu.bin sd2snes.rom > menu.smc
+ 
+@@ -148,7 +156,7 @@ map: $(MAP)
+ $(MAP) &: menu.bin $(LOG) link.log
+ 	utils/mkmap.sh $(OBJS)
+ 	@python3 utils/hdrcheck.py $(MAP)
+-	@python3 utils/hookcheck.py .
++	@python3 utils/hookcheck.py . $(HOOK_DATA_MAP)
+ 
+ # generate menu.bin / m3nu.bin / link.log
+ # The `| tee` masks sneslink's exit code, so a bank overflow / undefined symbol
+diff --git a/snes/i1-client.a65 b/snes/i1-client.a65
+index 0e882141..9fe356b9 100644
+--- a/snes/i1-client.a65
++++ b/snes/i1-client.a65
+@@ -1,6 +1,7 @@
+ ; Native I1 client. Experimental only; no native return after SI2 request.
+ #include "memmap.i65"
+ .link page $c5
++i1_title: .byt "Library I1",0
+ i1_magic: .byt "I1B8"
+ i1_id: .byt "3.0.1-I1B8-01",0,0,0,0,0,0,0,0,0,0,0
+ i1_prompt: .byt "A: read library   B: back",0
+@@ -25,12 +26,12 @@ i1_entry:
+   lda #$7e
+   pha
+   plb
+-  ldx #0
++  ldx #!i1_state_start
+   lda #0
+ i1_init:
+-  sta @i1_state_start,x
++  sta @$7e0000,x
+   inx
+-  cpx #!i1_state_end-!i1_state_start
++  cpx #!i1_state_end
+   beq i1_branch_0
+   jmp i1_init
+ i1_branch_0:
+@@ -193,6 +194,10 @@ i1_branch_13:
+   jmp i1_fail
+ i1_close_ok:
+   jsr i1_end
++  jsr i1_idle
++  bcs i1_fence_idle
++  jmp i1_fail
++i1_fence_idle:
+   jsr i1_pair
+   stz !i1_off
+   stz !i1_off+1
+@@ -214,14 +219,12 @@ i1_terminal:
+   lda #14
+   jsr i1_print_rom
+   jsr i1_stats_render
+-  jsr i1_flush
+ i1_stop:
+   jmp i1_stop
+ i1_fail:
+   ldx #!i1_failtext
+   lda #14
+   jsr i1_print_rom
+-  jsr i1_flush
+   jmp i1_stop
+ ; Positive fresh SI2, marker-last publisher FW-R17; no unknown 5B.
+ i1_gate:
+@@ -715,10 +718,10 @@ i1_read:
+ i1_branch_76:
+   lda #8
+ i1_read_count:
++  sep #$20 : .as
+   sta !i1_chunk
+   ldx !i1_off
+   ldy #4
+-  sep #$20 : .as
+ i1_read_copy:
+   lda !i1_reply,y
+   sta @i1_page,x
+@@ -994,7 +997,6 @@ i1_render_line:
+   beq i1_branch_111
+   jmp i1_render_loop
+ i1_branch_111:
+-  jsr i1_flush
+   rts
+ i1_stats_render:
+   ldx #!i1_stats
+@@ -1076,15 +1078,6 @@ i1_print_common:
+   stz !print_pal+1
+   jsl @gi_call_hiprint
+   rts
+-i1_flush:
+-  lda @BGX_ON
+-  cmp #BGX_ON_MAGIC
+-  beq i1_branch_113
+-  jmp i1_flush_done
+-i1_branch_113:
+-  jsl @bgx_flush_gate
+-i1_flush_done:
+-  rts
+ ; I1 page validator, called with fully copied immutable WRAM stream.
+ ; Candidate source, no native transport or launch here.
+ ; Input A8/X16, DP0 DB7E. i1_size exact logical bytes.
+diff --git a/snes/utils/hookcheck.py b/snes/utils/hookcheck.py
+index 836150ee..03628de9 100644
+--- a/snes/utils/hookcheck.py
++++ b/snes/utils/hookcheck.py
+@@ -71,7 +71,7 @@ def main() -> int:
+     bad = []
+     hook = read_map(snes / "nmihook.map")
+     main_map = read_map(snes / "main.map")
+-    data_map = read_map(snes / "data.map")
++    data_map = read_map(snes / (sys.argv[2] if len(sys.argv) > 2 else "data.map"))
+     mm = read_defines(snes / "memmap.i65")
+     snes_c = (snes / "../src/snes.c").read_text(errors="replace")
+ 
+diff --git a/snes/utils/i1-data.py b/snes/utils/i1-data.py
+new file mode 100644
+index 00000000..462ec76a
+--- /dev/null
++++ b/snes/utils/i1-data.py
+@@ -0,0 +1,22 @@
++"""Append private scratch after the last native WRAM variable."""
++from pathlib import Path
++
++layout = {
++    "i1_identity": 12, "i1_req": 12, "i1_reply": 12, "i1_q": 48,
++    "i1_context": 4, "i1_crc": 4, "i1_line": 40, "i1_page": 1434,
++    "i1_off": 2, "i1_size": 2, "i1_page_bytes": 2, "i1_replies": 2,
++    "i1_polls": 2, "i1_render_base": 2, "i1_row_base": 2, "i1_prev_base": 2,
++    "i1_budget": 1, "i1_chunk": 1, "i1_count": 1, "i1_error_seen": 1,
++    "i1_field_len": 1, "i1_nul": 1, "i1_op": 1, "i1_render_row": 1,
++    "i1_row": 1, "i1_seq": 1, "i1_status": 1, "i1_type": 1,
++}
++original = Path("data.a65").read_text()
++anchor = "_END            .byt 0"
++assert original.count(anchor) == 1
++lines = ["i1_state_start:"]
++for label, size in layout.items():
++    lines.append(label + ":")
++    for offset in range(0,size,32):
++        lines.append("  .byt " + ",".join(["0"]*min(32,size-offset)))
++lines.extend(("i1_state_end:", anchor))
++Path("i1-data.a65").write_text(original.replace(anchor,"\n".join(lines)))

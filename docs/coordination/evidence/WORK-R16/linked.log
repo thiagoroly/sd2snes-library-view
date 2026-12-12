@@ -1,0 +1,5 @@
+linked TITLES 0 rows, 64 bytes, CRC D23EC6B6
+linked TITLES 4 rows, 612 bytes, CRC B1920220
+linked TITLES 10 rows, 1434 bytes, CRC 20F26A92
+renderer sink: Alfa, Aurora, Beta, Cafe; six empty rows
+PASS isolated linked 65816: 15 invalid page cases, seven CONTROL states, CLOSE
