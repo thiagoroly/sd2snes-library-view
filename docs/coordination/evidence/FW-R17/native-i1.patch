@@ -1,0 +1,149 @@
+diff --git a/src/Makefile b/src/Makefile
+--- a/src/Makefile
++++ b/src/Makefile
+@@ -130,3 +130,9 @@
+ # GBC_WEDGE_DIAG = y; every shipped config leaves it out.
+-SRC += $(if $(filter y,$(GBC_WEDGE_DIAG)),wdiag.c)
++SRC += $(if $(filter y,$(GBC_WEDGE_DIAG)),wdiag.c)
++ifeq ($(LIBRARY_I1),1)
++ifneq ($(CONFIG_MK3_STM32),y)
++$(error LIBRARY_I1 requires STM32)
++endif
++SRC += library_i1.c i1_owner.c i1_wire.c i1_lm.c
++endif
+ 
+@@ -171,3 +177,4 @@
+ # Place -D or -U options here
+-CDEFS = -DF_OSC=$(CONFIG_MCU_FOSC)UL
++CDEFS = -DF_OSC=$(CONFIG_MCU_FOSC)UL
++CDEFS += $(if $(filter 1,$(LIBRARY_I1)),-DLIBRARY_I1)
+ # XC_DEBUG=1: Xeno Crisis soft CPU halt report in /sd2snes/xc_debug.txt (xc.c); off by default
+diff --git a/src/main.c b/src/main.c
+--- a/src/main.c
++++ b/src/main.c
+@@ -38,3 +38,6 @@
+ #include "menuovl.h"
+-#include "module.h"
++#include "module.h"
++#ifdef LIBRARY_I1
++#include "i1_owner.h"
++#endif
+ #include "cheat.h"
+@@ -193,3 +196,6 @@
+   while(1) {
+-    snes_boot_configured = 0;
++    snes_boot_configured = 0;
++#ifdef LIBRARY_I1
++    i1_owner_invalidate();
++#endif
+     while(get_cic_state() == CIC_FAIL) {
+@@ -347,3 +353,6 @@
+     set_rom_mask(0x3fffff);
+-    set_mapper(0x7);
++    set_mapper(0x7);
++#ifdef LIBRARY_I1
++    if(!onboarding_pending && !menu_handoff) i1_owner_menu_loaded();
++#endif
+     /* disable all cheats+hooks */
+@@ -380,3 +389,6 @@
+        waits for this loop's ready, and every card access in between lengthens that wait. */
+-    STM.autoboot_enabled = cfg_is_autoboot_enabled();
++    STM.autoboot_enabled = cfg_is_autoboot_enabled();
++#ifdef LIBRARY_I1
++    if(STM.autoboot_enabled) i1_owner_invalidate();
++#endif
+     /* The power-on screen: only on the first menu load since power-on, and not when
+@@ -462,3 +474,6 @@
+       snescmd_writebyte(MCU_CMD_RDY, SNESCMD_SNES_CMD);
+-      cmd=menu_main_loop();
++      cmd=menu_main_loop();
++#ifdef LIBRARY_I1
++      if(cmd==0x5b) library_i1_enter();
++#endif
+       /* acknowledge command */
+diff --git a/src/snes.c b/src/snes.c
+--- a/src/snes.c
++++ b/src/snes.c
+@@ -773,4 +773,7 @@
+       while(!sram_reliable())printf("hurr\n");
+-      cmd = snes_get_mcu_cmd();
+-      {
++      cmd = snes_get_mcu_cmd();
++#ifdef LIBRARY_I1
++      if(cmd==0x5b) return cmd;
++#endif
++      {
+         /* navigation sound effects live in their OWN mailbox byte, fully
+@@ -853,3 +856,6 @@
+         gameinfo_crc_step();
+-        if(!cmd && !get_snes_reset()) cmd = snes_get_mcu_cmd();
++        if(!cmd && !get_snes_reset()) cmd = snes_get_mcu_cmd();
++#ifdef LIBRARY_I1
++        if(cmd==0x5b) return cmd;
++#endif
+         /* The radio's host puts ~176 KB/s of PCM in the ring by USB PUTs, each of which waits for a
+diff --git a/src/sysinfo.c b/src/sysinfo.c
+--- a/src/sysinfo.c
++++ b/src/sysinfo.c
+@@ -182,4 +182,8 @@
+   memset(&si, 0, sizeof(si));
+-  si.magic[0] = SYSINFO_MAGIC0;
+-  si.magic[1] = SYSINFO_MAGIC1;
++#ifndef LIBRARY_I1
++  si.magic[0] = SYSINFO_MAGIC0;
++  si.magic[1] = SYSINFO_MAGIC1;
++#else
++  sram_writebyte(0,SRAM_SYSINFO_ADDR);
++#endif
+   si.version = SYSINFO_VERSION;
+diff --git a/src/sysloop.c b/src/sysloop.c
+--- a/src/sysloop.c
++++ b/src/sysloop.c
+@@ -9,3 +9,8 @@
+ #include "sysinfo.h"
+-#include "netblk.h"
++#include "netblk.h"
++#ifdef LIBRARY_I1
++#include "i1_owner.h"
++#include "memory.h"
++#include <stddef.h>
++#endif
+ 
+@@ -22,3 +27,17 @@
+     if(v2) {
+-      sd_measured = sysinfo_pass(sd_measured);
++#ifdef LIBRARY_I1
++      sram_writebyte(0,SRAM_SYSINFO_ADDR);
++      sram_memset(SRAM_SYSINFO_ADDR+1,sizeof(sysinfo_blk_t)-1,0);
++#endif
++      sd_measured = sysinfo_pass(sd_measured);
++#ifdef LIBRARY_I1
++      if(sram_readbyte(SRAM_SYSINFO_ADDR+2)==SYSINFO_VERSION && !(sram_readbyte(SRAM_SYSINFO_ADDR+3)&SYSINFO_FLAG_NOOVL)){
++        if(i1_owner_can_publish()){
++          char id[24]="3.0.1-I1B8-01";
++          sram_writeblock(id,SRAM_SYSINFO_ADDR+offsetof(sysinfo_blk_t,fw_str),sizeof id);
++        }
++        sram_writebyte(SYSINFO_MAGIC1,SRAM_SYSINFO_ADDR+1);
++        sram_writebyte(SYSINFO_MAGIC0,SRAM_SYSINFO_ADDR);
++      }
++#endif
+     }
+diff --git a/src/stm32f4xx/timer.c b/src/stm32f4xx/timer.c
+--- a/src/stm32f4xx/timer.c
++++ b/src/stm32f4xx/timer.c
+@@ -2,3 +2,6 @@
+ 
+-#include "config.h"
++#include "config.h"
++#ifdef LIBRARY_I1
++#include "i1_owner.h"
++#endif
+ #include "power.h"
+@@ -27,3 +30,6 @@
+ void SysTick_Handler(void) {
+-  ticks++;
++  ticks++;
++#ifdef LIBRARY_I1
++  if(i1_offline) return;
++#endif
+   static int warmup = 0;
