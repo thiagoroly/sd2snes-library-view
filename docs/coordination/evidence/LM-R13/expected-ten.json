@@ -1,0 +1,77 @@
+{
+  "length": 1434,
+  "total": 10,
+  "flags": 0,
+  "rows": [
+    {
+      "ordinal": 0,
+      "key": 1,
+      "kind": 1,
+      "label": "Diag 00",
+      "description": "Synthetic row 00"
+    },
+    {
+      "ordinal": 1,
+      "key": 2,
+      "kind": 1,
+      "label": "Diag 01",
+      "description": "Synthetic row 01"
+    },
+    {
+      "ordinal": 2,
+      "key": 3,
+      "kind": 1,
+      "label": "Diag 02",
+      "description": "Synthetic row 02"
+    },
+    {
+      "ordinal": 3,
+      "key": 4,
+      "kind": 1,
+      "label": "Diag 03",
+      "description": "Synthetic row 03"
+    },
+    {
+      "ordinal": 4,
+      "key": 5,
+      "kind": 1,
+      "label": "Diag 04",
+      "description": "Synthetic row 04"
+    },
+    {
+      "ordinal": 5,
+      "key": 6,
+      "kind": 1,
+      "label": "Diag 05",
+      "description": "Synthetic row 05"
+    },
+    {
+      "ordinal": 6,
+      "key": 7,
+      "kind": 1,
+      "label": "Diag 06",
+      "description": "Synthetic row 06"
+    },
+    {
+      "ordinal": 7,
+      "key": 8,
+      "kind": 1,
+      "label": "Diag 07",
+      "description": "Synthetic row 07"
+    },
+    {
+      "ordinal": 8,
+      "key": 9,
+      "kind": 1,
+      "label": "Diag 08",
+      "description": "Synthetic row 08"
+    },
+    {
+      "ordinal": 9,
+      "key": 10,
+      "kind": 1,
+      "label": "Diag 09",
+      "description": "Synthetic row 09"
+    }
+  ]
+}
