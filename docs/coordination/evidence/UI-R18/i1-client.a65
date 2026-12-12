@@ -1,0 +1,1561 @@
+; Native I1 client. Experimental only; no native return after SI2 request.
+#include "memmap.i65"
+.link page $c5
+i1_magic: .byt "I1B8"
+i1_id: .byt "3.0.1-I1B8-01",0,0,0,0,0,0,0,0,0,0,0
+i1_prompt: .byt "A: read library   B: back",0
+i1_waittext: .byt "Reading library...",0
+i1_oktext: .byt "FENCE SENT - POWER OFF",0
+i1_failtext: .byt "LOCKED - POWER OFF",0
+i1_error: .byt "INDEX ERROR - POWER OFF",0
+i1_stats: .byt "HEX CRC / BYTES / REPLIES",0
+i1_hexchars: .byt "0123456789ABCDEF"
+i1_entry:
+  php
+  rep #$30 : .al : .xl
+  pha
+  phx
+  phy
+  phd
+  phb
+  cld
+  lda #0
+  tcd
+  sep #$20 : .as
+  lda #$7e
+  pha
+  plb
+  ldx #0
+  lda #0
+i1_init:
+  sta @i1_state_start,x
+  inx
+  cpx #!i1_state_end-!i1_state_start
+  beq i1_branch_0
+  jmp i1_init
+i1_branch_0:
+  lda #^i1_title
+  sta !window_tbank
+  ldx #!i1_title
+  stx !window_taddr
+  lda #10
+  sta !window_x
+  lda #9
+  sta !window_y
+  lda #43
+  sta !window_w
+  lda #18
+  sta !window_h
+  jsl @ui_call_wopen
+  ldx #!i1_prompt
+  lda #1
+  jsr i1_print_rom
+i1_choose:
+  lda !isr_done
+  bne i1_branch_1
+  jmp i1_choose
+i1_branch_1:
+  stz !isr_done
+  jsl @ui_call_pad
+  lda !pad_b
+  bne i1_branch_2
+  jmp i1_choose_a
+i1_branch_2:
+  jsl @ui_call_wclose
+  rep #$30 : .al : .xl
+  plb
+  pld
+  ply
+  plx
+  pla
+  plp
+  rtl
+i1_choose_a:
+  lda !pad_a
+  bne i1_branch_3
+  jmp i1_choose
+i1_branch_3:
+  jsl @ui_call_coversync
+  ldx #!i1_waittext
+  lda #1
+  jsr i1_print_rom
+  jsr i1_gate
+  bcc i1_branch_4
+  jmp i1_admitted
+i1_branch_4:
+  jmp i1_fail
+i1_admitted:
+  ; Nonce from changing local hardware counter, nonzero; freshness also bound MCU epoch.
+  lda @$004218
+  sta !i1_identity+4
+  lda @$004219
+  sta !i1_identity+5
+  lda @$00213f
+  sta !i1_identity+6
+  lda #1
+  sta !i1_identity+7
+  ldx #0
+i1_hello_nonce:
+  lda @i1_identity+4,x
+  sta @i1_req+4,x
+  inx
+  cpx #4
+  beq i1_branch_5
+  jmp i1_hello_nonce
+i1_branch_5:
+  rep #$20 : .al
+  lda #$424c
+  sta !i1_req+8
+  lda #$3152
+  sta !i1_req+10
+  sep #$20 : .as
+  lda #$10
+  jsr i1_exchange
+  ldx #0
+i1_hello_check:
+  lda @i1_reply+4,x
+  cmp @i1_identity+4,x
+  bne i1_branch_6
+  jmp i1_hello_next
+i1_branch_6:
+  jmp i1_fail
+i1_hello_next:
+  lda @i1_reply+8,x
+  sta @i1_identity,x
+  inx
+  cpx #4
+  beq i1_branch_7
+  jmp i1_hello_check
+i1_branch_7:
+  lda !i1_identity
+  ora !i1_identity+1
+  ora !i1_identity+2
+  ora !i1_identity+3
+  beq i1_branch_8
+  jmp i1_query
+i1_branch_8:
+  jmp i1_fail
+i1_query:
+  lda #1
+  sta !i1_identity+8
+  sta !i1_op
+  jsr i1_job
+  lda !i1_status
+  cmp #3
+  bne i1_branch_9
+  jmp i1_page_ok
+i1_branch_9:
+  jsr i1_control
+  lda #1
+  sta !i1_error_seen
+  jmp i1_page_end
+i1_page_ok:
+  jsl @i1_validate_page
+  bcc i1_branch_10
+  jmp i1_page_valid
+i1_branch_10:
+  jmp i1_fail
+i1_page_valid:
+  jsr i1_crc_page
+  rep #$20 : .al
+  lda !i1_size
+  sta !i1_page_bytes
+  sep #$20 : .as
+i1_page_end:
+  ldx #0
+i1_context_copy:
+  lda @i1_page+20,x
+  sta @i1_context,x
+  inx
+  cpx #4
+  beq i1_branch_11
+  jmp i1_context_copy
+i1_branch_11:
+  jsr i1_end
+  ; Render before CLOSE overwrites page. No foreign commands in print helpers.
+  lda !i1_error_seen
+  beq i1_branch_12
+  jmp i1_close
+i1_branch_12:
+  jsr i1_render
+i1_close:
+  lda #2
+  sta !i1_identity+8
+  lda #5
+  sta !i1_op
+  jsr i1_job
+  jsr i1_control
+  lda !i1_status
+  cmp #3
+  bne i1_branch_13
+  jmp i1_close_ok
+i1_branch_13:
+  jmp i1_fail
+i1_close_ok:
+  jsr i1_end
+  jsr i1_pair
+  stz !i1_off
+  stz !i1_off+1
+  lda #$19
+  sta !i1_req
+  lda !i1_seq
+  sta !i1_req+1
+  stz !i1_req+2
+  stz !i1_req+3
+  jsr i1_emit
+  ; No command/ready or PARAM access after emission. Local display only.
+  ldx #!i1_oktext
+  lda !i1_error_seen
+  bne i1_branch_14
+  jmp i1_terminal
+i1_branch_14:
+  ldx #!i1_error
+i1_terminal:
+  lda #14
+  jsr i1_print_rom
+  jsr i1_stats_render
+  jsr i1_flush
+i1_stop:
+  jmp i1_stop
+i1_fail:
+  ldx #!i1_failtext
+  lda #14
+  jsr i1_print_rom
+  jsr i1_flush
+  jmp i1_stop
+; Positive fresh SI2, marker-last publisher FW-R17; no unknown 5B.
+i1_gate:
+  jsr i1_idle
+  bcs i1_branch_15
+  jmp i1_gate_no
+i1_branch_15:
+  lda #0
+  sta @SYSINFO_BLK+SI2_MAGIC0
+  sta @SYSINFO_BLK+SI2_MAGIC1
+  ldx #0
+i1_gate_clear:
+  sta @SYSINFO_BLK+SI2_FW_STR,x
+  inx
+  cpx #24
+  beq i1_branch_16
+  jmp i1_gate_clear
+i1_branch_16:
+  lda @SYSINFO_BLK+SI2_MAGIC0
+  ora @SYSINFO_BLK+SI2_MAGIC1
+  beq i1_branch_17
+  jmp i1_gate_no
+i1_branch_17:
+  ldx #0
+i1_gate_check:
+  lda @SYSINFO_BLK+SI2_FW_STR,x
+  beq i1_branch_18
+  jmp i1_gate_no
+i1_branch_18:
+  inx
+  cpx #24
+  beq i1_branch_19
+  jmp i1_gate_check
+i1_branch_19:
+  jsr i1_idle
+  bcs i1_branch_20
+  jmp i1_gate_no
+i1_branch_20:
+  lda #0
+  sta @SNES_CMD
+  lda #CMD_SYSINFO
+  sta @MCU_CMD
+  ldy #0
+  lda #48
+  sta !i1_budget
+i1_gate_poll:
+  jsr i1_snapshot
+  bcs i1_branch_21
+  jmp i1_gate_tick
+i1_branch_21:
+  jsr i1_snapshot
+  bcs i1_branch_22
+  jmp i1_gate_tick
+i1_branch_22:
+  lda #CMD_MCU_RDY
+  sta @MCU_CMD
+  jsr i1_wait
+  rts
+i1_gate_tick:
+  dey
+  beq i1_branch_23
+  jmp i1_gate_poll
+i1_branch_23:
+  dec !i1_budget
+  beq i1_branch_24
+  jmp i1_gate_poll
+i1_branch_24:
+i1_gate_no:
+  clc
+  rts
+i1_snapshot:
+  lda @SNES_CMD
+  cmp #CMD_SYSINFO
+  beq i1_branch_25
+  jmp i1_snap_no
+i1_branch_25:
+  lda @MCU_CMD
+  cmp #CMD_SYSINFO
+  beq i1_branch_26
+  jmp i1_snap_no
+i1_branch_26:
+  lda @SYSINFO_BLK+SI2_MAGIC0
+  cmp #$53
+  beq i1_branch_27
+  jmp i1_snap_no
+i1_branch_27:
+  lda @SYSINFO_BLK+SI2_MAGIC1
+  cmp #$49
+  beq i1_branch_28
+  jmp i1_snap_no
+i1_branch_28:
+  lda @SYSINFO_BLK+SI2_VERSION
+  cmp #2
+  beq i1_branch_29
+  jmp i1_snap_no
+i1_branch_29:
+  lda @SYSINFO_BLK+SI2_FLAGS
+  and #$83
+  beq i1_branch_30
+  jmp i1_snap_no
+i1_branch_30:
+  ldx #0
+i1_snap_id:
+  lda @SYSINFO_BLK+SI2_FW_STR,x
+  cmp @i1_id,x
+  beq i1_branch_31
+  jmp i1_snap_no
+i1_branch_31:
+  inx
+  cpx #24
+  beq i1_branch_32
+  jmp i1_snap_id
+i1_branch_32:
+  lda @SYSINFO_BLK+SI2_MAGIC0
+  cmp #$53
+  beq i1_branch_33
+  jmp i1_snap_no
+i1_branch_33:
+  lda @SYSINFO_BLK+SI2_MAGIC1
+  cmp #$49
+  beq i1_branch_34
+  jmp i1_snap_no
+i1_branch_34:
+  sec
+  rts
+i1_snap_no:
+  clc
+  rts
+i1_idle:
+  lda @SNES_CMD
+  cmp #CMD_MCU_RDY
+  beq i1_branch_35
+  jmp i1_idle_no
+i1_branch_35:
+  lda @MCU_CMD
+  beq i1_branch_36
+  jmp i1_idle_no
+i1_branch_36:
+  sec
+  rts
+i1_idle_no:
+  clc
+  rts
+i1_wait:
+  ldx #48
+  ldy #0
+i1_wait_loop:
+  jsr i1_idle
+  bcc i1_branch_37
+  jmp i1_wait_ok
+i1_branch_37:
+  dey
+  beq i1_branch_38
+  jmp i1_wait_loop
+i1_branch_38:
+  dex
+  beq i1_branch_39
+  jmp i1_wait_loop
+i1_branch_39:
+  clc
+i1_wait_ok:
+  rts
+i1_emit:
+  jsr i1_idle
+  bcc i1_branch_40
+  jmp i1_emit_ok
+i1_branch_40:
+  jmp i1_fail
+i1_emit_ok:
+  ldx #0
+i1_emit_loop:
+  lda @i1_req,x
+  sta @MCU_PARAM,x
+  inx
+  cpx #12
+  beq i1_branch_41
+  jmp i1_emit_loop
+i1_branch_41:
+  lda #0
+  sta @SNES_CMD
+  lda #$5b
+  sta @MCU_CMD
+  rts
+i1_exchange:
+  sta !i1_req
+  lda !i1_seq
+  sta !i1_req+1
+  rep #$20 : .al
+  lda !i1_off
+  sta !i1_req+2
+  sep #$20 : .as
+  jsr i1_emit
+  jsr i1_wait
+  bcc i1_branch_42
+  jmp i1_exchange_ready
+i1_branch_42:
+  jmp i1_fail
+i1_exchange_ready:
+  ldx #0
+i1_receive:
+  lda @MCU_PARAM,x
+  sta @i1_reply,x
+  inx
+  cpx #12
+  beq i1_branch_43
+  jmp i1_receive
+i1_branch_43:
+  lda !i1_reply
+  cmp #$a5
+  bne i1_branch_44
+  jmp i1_echo
+i1_branch_44:
+  jmp i1_fail
+i1_echo:
+  ldx #1
+i1_echo_loop:
+  lda @i1_reply,x
+  cmp @i1_req,x
+  bne i1_branch_45
+  jmp i1_echo_next
+i1_branch_45:
+  jmp i1_fail
+i1_echo_next:
+  inx
+  cpx #4
+  beq i1_branch_46
+  jmp i1_echo_loop
+i1_branch_46:
+  inc !i1_seq
+  rep #$20 : .al
+  inc !i1_replies
+  sep #$20 : .as
+  rts
+i1_pair:
+  ldx #0
+i1_pair_loop:
+  lda @i1_identity,x
+  sta @i1_req+4,x
+  lda @i1_identity+8,x
+  sta @i1_req+8,x
+  inx
+  cpx #4
+  beq i1_branch_47
+  jmp i1_pair_loop
+i1_branch_47:
+  rts
+i1_echo_payload:
+  ldx #4
+i1_ep_loop:
+  lda @i1_reply,x
+  cmp @i1_req,x
+  bne i1_branch_48
+  jmp i1_ep_next
+i1_branch_48:
+  jmp i1_fail
+i1_ep_next:
+  inx
+  cpx #12
+  beq i1_branch_49
+  jmp i1_ep_loop
+i1_branch_49:
+  rts
+i1_job:
+  ldx #0
+  lda #0
+i1_q_clear:
+  sta @i1_q,x
+  inx
+  cpx #48
+  beq i1_branch_50
+  jmp i1_q_clear
+i1_branch_50:
+  lda !i1_op
+  sta !i1_q
+  cmp #1
+  beq i1_branch_51
+  jmp i1_q_ids
+i1_branch_51:
+  lda #10
+  sta !i1_q+1
+i1_q_ids:
+  ldx #0
+i1_q_idloop:
+  lda @i1_identity,x
+  sta @i1_q+4,x
+  lda @i1_identity+4,x
+  sta @i1_q+24,x
+  lda @i1_identity+8,x
+  sta @i1_q+8,x
+  lda @i1_context,x
+  sta @i1_q+12,x
+  inx
+  cpx #4
+  beq i1_branch_52
+  jmp i1_q_idloop
+i1_branch_52:
+  jsr i1_pair
+  rep #$20 : .al
+  stz !i1_off
+  lda #48
+  sta !i1_req+8
+  lda #1
+  sta !i1_req+10
+  sep #$20 : .as
+  lda #$11
+  jsr i1_exchange
+  jsr i1_echo_payload
+i1_write:
+  ldx !i1_off
+  ldy #4
+i1_write_copy:
+  lda @i1_q,x
+  sta !i1_req,y
+  inx
+  iny
+  cpy #12
+  beq i1_branch_53
+  jmp i1_write_copy
+i1_branch_53:
+  lda #$12
+  jsr i1_exchange
+  ldx #4
+i1_write_ack:
+  lda @i1_reply,x
+  bne i1_branch_54
+  jmp i1_write_ack_next
+i1_branch_54:
+  jmp i1_fail
+i1_write_ack_next:
+  inx
+  cpx #12
+  beq i1_branch_55
+  jmp i1_write_ack
+i1_branch_55:
+  rep #$20 : .al
+  lda !i1_off
+  clc
+  adc #8
+  sta !i1_off
+  cmp #48
+  sep #$20 : .as
+  beq i1_branch_56
+  jmp i1_write
+i1_branch_56:
+  jsr i1_pair
+  lda #$13
+  jsr i1_exchange
+  rep #$20 : .al
+  lda #4096
+  sta !i1_polls
+  stz !i1_off
+  sep #$20 : .as
+i1_poll_check:
+  ldx #0
+i1_poll_id:
+  lda @i1_reply+4,x
+  cmp @i1_identity+8,x
+  bne i1_branch_57
+  jmp i1_poll_idnext
+i1_branch_57:
+  jmp i1_fail
+i1_poll_idnext:
+  inx
+  cpx #4
+  beq i1_branch_58
+  jmp i1_poll_id
+i1_branch_58:
+  lda !i1_reply+9
+  ora !i1_reply+10
+  ora !i1_reply+11
+  bne i1_branch_59
+  jmp i1_poll_state
+i1_branch_59:
+  jmp i1_fail
+i1_poll_state:
+  lda !i1_reply+8
+  cmp #2
+  beq i1_branch_60
+  jmp i1_poll_done
+i1_branch_60:
+  rep #$20 : .al
+  dec !i1_polls
+  sep #$20 : .as
+  beq i1_branch_61
+  jmp i1_poll_more
+i1_branch_61:
+  jmp i1_fail
+i1_poll_more:
+  jsr i1_pair
+  lda #$18
+  jsr i1_exchange
+  jmp i1_poll_check
+i1_poll_done:
+  sta !i1_status
+  cmp #3
+  bne i1_branch_62
+  jmp i1_begin_read
+i1_branch_62:
+  cmp #4
+  bcs i1_branch_63
+  jmp i1_job_bad
+i1_branch_63:
+  cmp #10
+  bcs i1_branch_64
+  jmp i1_begin_read
+i1_branch_64:
+  cmp #11
+  bne i1_branch_65
+  jmp i1_begin_read
+i1_branch_65:
+i1_job_bad:
+  jmp i1_fail
+i1_begin_read:
+  jsr i1_pair
+  lda #$14
+  jsr i1_exchange
+  lda !i1_reply+7
+  beq i1_branch_66
+  jmp i1_job_bad
+i1_branch_66:
+  ldx #0
+i1_read_id:
+  lda @i1_reply+8,x
+  cmp @i1_identity+8,x
+  beq i1_branch_67
+  jmp i1_job_bad
+i1_branch_67:
+  inx
+  cpx #4
+  beq i1_branch_68
+  jmp i1_read_id
+i1_branch_68:
+  lda !i1_reply+6
+  sta !i1_type
+  rep #$20 : .al
+  lda !i1_reply+4
+  sta !i1_size
+  cmp #64
+  bcs i1_branch_69
+  jmp i1_read_bad16
+i1_branch_69:
+  cmp #1435
+  bcc i1_branch_70
+  jmp i1_read_bad16
+i1_branch_70:
+  sep #$20 : .as
+  lda !i1_op
+  cmp #5
+  bne i1_branch_71
+  jmp i1_control_size
+i1_branch_71:
+  lda !i1_status
+  cmp #3
+  beq i1_branch_72
+  jmp i1_control_size
+i1_branch_72:
+  lda !i1_type
+  cmp #1
+  beq i1_branch_73
+  jmp i1_job_bad
+i1_branch_73:
+  jmp i1_read
+i1_control_size:
+  lda !i1_type
+  cmp #3
+  beq i1_branch_74
+  jmp i1_job_bad
+i1_branch_74:
+  rep #$20 : .al
+  lda !i1_size
+  cmp #64
+  beq i1_branch_75
+  jmp i1_read_bad16
+i1_branch_75:
+  sep #$20 : .as
+  jmp i1_read
+i1_read_bad16:
+  sep #$20 : .as
+  jmp i1_fail
+i1_read:
+  jsr i1_pair
+  lda #$15
+  jsr i1_exchange
+  rep #$20 : .al
+  lda !i1_size
+  sec
+  sbc !i1_off
+  cmp #8
+  bcs i1_branch_76
+  jmp i1_read_count
+i1_branch_76:
+  lda #8
+i1_read_count:
+  sta !i1_chunk
+  ldx !i1_off
+  ldy #4
+  sep #$20 : .as
+i1_read_copy:
+  lda !i1_reply,y
+  sta @i1_page,x
+  inx
+  iny
+  dec !i1_chunk
+  beq i1_branch_77
+  jmp i1_read_copy
+i1_branch_77:
+  stx !i1_off
+i1_read_tail:
+  cpy #12
+  bne i1_branch_78
+  jmp i1_read_next
+i1_branch_78:
+  lda !i1_reply,y
+  bne i1_branch_79
+  jmp i1_read_tailnext
+i1_branch_79:
+  jmp i1_fail
+i1_read_tailnext:
+  iny
+  jmp i1_read_tail
+i1_read_next:
+  rep #$20 : .al
+  lda !i1_off
+  cmp !i1_size
+  sep #$20 : .as
+  beq i1_branch_80
+  jmp i1_read
+i1_branch_80:
+  lda !i1_page+3
+  cmp !i1_status
+  bne i1_branch_81
+  jmp i1_job_return
+i1_branch_81:
+  jmp i1_fail
+i1_job_return:
+  rts
+i1_end:
+  jsr i1_pair
+  lda #$16
+  jsr i1_exchange
+  jsr i1_echo_payload
+  rts
+; CONTROL header exact identity, zero fields, context and state.
+i1_control:
+  lda !i1_page
+  cmp #$4c
+  beq i1_branch_82
+  jmp i1_control_bad
+i1_branch_82:
+  lda !i1_page+1
+  cmp #$42
+  beq i1_branch_83
+  jmp i1_control_bad
+i1_branch_83:
+  lda !i1_page+2
+  cmp #3
+  beq i1_branch_84
+  jmp i1_control_bad
+i1_branch_84:
+  lda !i1_page+4
+  cmp !i1_op
+  beq i1_branch_85
+  jmp i1_control_bad
+i1_branch_85:
+  lda !i1_page+5
+  ora !i1_page+6
+  ora !i1_page+7
+  beq i1_branch_86
+  jmp i1_control_bad
+i1_branch_86:
+  ldx #0
+i1_control_ids:
+  lda @i1_page+8,x
+  cmp @i1_identity,x
+  beq i1_branch_87
+  jmp i1_control_bad
+i1_branch_87:
+  inx
+  cpx #12
+  beq i1_branch_88
+  jmp i1_control_ids
+i1_branch_88:
+  lda !i1_page+20
+  ora !i1_page+21
+  ora !i1_page+22
+  ora !i1_page+23
+  bne i1_branch_89
+  jmp i1_control_bad
+i1_branch_89:
+  lda !i1_op
+  cmp #5
+  beq i1_branch_90
+  jmp i1_control_fields
+i1_branch_90:
+  ldx #0
+i1_close_context:
+  lda @i1_page+20,x
+  cmp @i1_context,x
+  beq i1_branch_91
+  jmp i1_control_bad
+i1_branch_91:
+  inx
+  cpx #4
+  beq i1_branch_92
+  jmp i1_close_context
+i1_branch_92:
+i1_control_fields:
+  ldx #24
+i1_control_zero:
+  lda @i1_page,x
+  beq i1_branch_93
+  jmp i1_control_bad
+i1_branch_93:
+  inx
+  cpx #32
+  beq i1_branch_94
+  jmp i1_control_zero
+i1_branch_94:
+i1_control_ff:
+  lda @i1_page,x
+  cmp #$ff
+  beq i1_branch_95
+  jmp i1_control_bad
+i1_branch_95:
+  inx
+  cpx #40
+  beq i1_branch_96
+  jmp i1_control_ff
+i1_branch_96:
+  lda !i1_page+40
+  ora !i1_page+41
+  ora !i1_page+42
+  ora !i1_page+43
+  ora !i1_page+44
+  ora !i1_page+46
+  beq i1_branch_97
+  jmp i1_control_bad
+i1_branch_97:
+  lda !i1_page+45
+  cmp !i1_q+1
+  beq i1_branch_98
+  jmp i1_control_bad
+i1_branch_98:
+  lda !i1_page+47
+  cmp #3
+  beq i1_branch_99
+  jmp i1_control_bad
+i1_branch_99:
+  ldx #48
+i1_control_query:
+  lda @i1_page,x
+  beq i1_branch_100
+  jmp i1_control_bad
+i1_branch_100:
+  inx
+  cpx #64
+  beq i1_branch_101
+  jmp i1_control_query
+i1_branch_101:
+  rts
+i1_control_bad:
+  jmp i1_fail
+; CRC32 over exact page bytes, independent expected value evaluated by Work.
+i1_crc_page:
+  lda #$ff
+  sta !i1_crc
+  sta !i1_crc+1
+  sta !i1_crc+2
+  sta !i1_crc+3
+  ldx #0
+i1_crc_byte:
+  lda @i1_page,x
+  eor !i1_crc
+  sta !i1_crc
+  ldy #8
+i1_crc_bit:
+  lsr !i1_crc+3
+  ror !i1_crc+2
+  ror !i1_crc+1
+  ror !i1_crc
+  bcs i1_branch_102
+  jmp i1_crc_skip
+i1_branch_102:
+  lda !i1_crc
+  eor #$20
+  sta !i1_crc
+  lda !i1_crc+1
+  eor #$83
+  sta !i1_crc+1
+  lda !i1_crc+2
+  eor #$b8
+  sta !i1_crc+2
+  lda !i1_crc+3
+  eor #$ed
+  sta !i1_crc+3
+i1_crc_skip:
+  dey
+  beq i1_branch_103
+  jmp i1_crc_bit
+i1_branch_103:
+  inx
+  cpx !i1_size
+  beq i1_branch_104
+  jmp i1_crc_byte
+i1_branch_104:
+  rts
+; display CP1252 E9 using native font code to be verified; ASCII fallback e.
+; No raw high bytes fed to CJK parser. For I1 explicitly transliterate Cafe.
+i1_render:
+  stz !i1_render_row
+  ldx #64
+i1_render_loop:
+  stx !i1_render_base
+  ldy #0
+  lda !i1_render_row
+  cmp !i1_count
+  bcc i1_branch_105
+  jmp i1_render_pad
+i1_branch_105:
+i1_render_chars:
+  lda @i1_page,x
+  bne i1_branch_106
+  jmp i1_render_pad
+i1_branch_106:
+  cmp #$e9
+  beq i1_branch_107
+  jmp i1_render_ascii
+i1_branch_107:
+  lda #$65
+i1_render_ascii:
+  cmp #$80
+  bcs i1_branch_108
+  jmp i1_render_put
+i1_branch_108:
+  lda #$3f
+i1_render_put:
+  sta !i1_line,y
+  inx
+  iny
+  cpy #39
+  beq i1_branch_109
+  jmp i1_render_chars
+i1_branch_109:
+i1_render_pad:
+  lda #$20
+i1_render_spaces:
+  cpy #39
+  bne i1_branch_110
+  jmp i1_render_line
+i1_branch_110:
+  sta !i1_line,y
+  iny
+  jmp i1_render_spaces
+i1_render_line:
+  lda #0
+  sta !i1_line,y
+  lda !i1_render_row
+  clc
+  adc #2
+  jsr i1_print_line
+  rep #$20 : .al
+  lda !i1_render_base
+  clc
+  adc #137
+  tax
+  sep #$20 : .as
+  inc !i1_render_row
+  lda !i1_render_row
+  cmp #10
+  beq i1_branch_111
+  jmp i1_render_loop
+i1_branch_111:
+  jsr i1_flush
+  rts
+i1_stats_render:
+  ldx #!i1_stats
+  lda #12
+  jsr i1_print_rom
+  ldx #0
+  ldy #3
+i1_stats_crc:
+  lda !i1_crc,y
+  eor #$ff
+  jsr i1_hex
+  dey
+  bmi i1_branch_112
+  jmp i1_stats_crc
+i1_branch_112:
+  lda #$20
+  sta @i1_line,x
+  inx
+  lda !i1_page_bytes+1
+  jsr i1_hex
+  lda !i1_page_bytes
+  jsr i1_hex
+  lda #$20
+  sta @i1_line,x
+  inx
+  lda !i1_replies+1
+  jsr i1_hex
+  lda !i1_replies
+  jsr i1_hex
+  lda #0
+  sta @i1_line,x
+  lda #13
+  jsr i1_print_line
+  rts
+i1_hex:
+  pha
+  lsr
+  lsr
+  lsr
+  lsr
+  jsr i1_nibble
+  pla
+  and #15
+i1_nibble:
+  phx
+  rep #$20 : .al
+  and #15
+  tax
+  sep #$20 : .as
+  lda @i1_hexchars,x
+  plx
+  sta @i1_line,x
+  inx
+  rts
+i1_print_rom:
+  stx !print_src
+  pha
+  lda #^i1_prompt
+  jmp i1_print_common
+i1_print_line:
+  pha
+  ldx #!i1_line
+  stx !print_src
+  lda #$7e
+i1_print_common:
+  sta !print_bank
+  pla
+  clc
+  adc #9
+  sta !print_y
+  stz !print_y+1
+  lda #12
+  sta !print_x
+  stz !print_x+1
+  lda #39
+  sta !print_count
+  stz !print_count+1
+  stz !print_pal
+  stz !print_pal+1
+  jsl @gi_call_hiprint
+  rts
+i1_flush:
+  lda @BGX_ON
+  cmp #BGX_ON_MAGIC
+  beq i1_branch_113
+  jmp i1_flush_done
+i1_branch_113:
+  jsl @bgx_flush_gate
+i1_flush_done:
+  rts
+; I1 page validator, called with fully copied immutable WRAM stream.
+; Candidate source, no native transport or launch here.
+; Input A8/X16, DP0 DB7E. i1_size exact logical bytes.
+; Output carry set only on structurally valid first TITLES page.
+i1_validate_page:
+  sep #$20 : .as
+  rep #$10 : .xl
+  rep #$20 : .al
+  lda !i1_size
+  cmp #64
+  bcs i1_branch_114
+  jmp i1_bound_bad
+i1_branch_114:
+  cmp #1435
+  bcc i1_branch_115
+  jmp i1_bound_bad
+i1_branch_115:
+  sep #$20 : .as
+  jmp i1_bound_ok
+i1_bound_bad:
+  sep #$20 : .as
+  clc
+  rtl
+i1_bound_ok:
+  lda !i1_page
+  cmp #$4c
+  bne i1_branch_116
+  jmp i1_vskip0
+i1_branch_116:
+  jmp i1_bad0
+i1_vskip0:
+  lda !i1_page+1
+  cmp #$42
+  bne i1_branch_117
+  jmp i1_vskip1
+i1_branch_117:
+  jmp i1_bad0
+i1_vskip1:
+  lda !i1_page+2
+  cmp #$03
+  bne i1_branch_118
+  jmp i1_vskip2
+i1_branch_118:
+  jmp i1_bad0
+i1_vskip2:
+  lda !i1_page+3
+  cmp #$03
+  bne i1_branch_119
+  jmp i1_vskip3
+i1_branch_119:
+  jmp i1_bad0
+i1_vskip3:
+  lda !i1_page+4
+  cmp #$01
+  bne i1_branch_120
+  jmp i1_vskip4
+i1_branch_120:
+  jmp i1_bad0
+i1_vskip4:
+  lda !i1_page+5
+  cmp #11
+  bcs i1_branch_121
+  jmp i1_vskip5
+i1_branch_121:
+  jmp i1_bad0
+i1_vskip5:
+  sta !i1_count
+  lda !i1_page+6
+  and #$fe
+  bne i1_branch_122
+  jmp i1_vskip6
+i1_branch_122:
+  jmp i1_bad0
+i1_vskip6:
+  lda !i1_page+7
+  bne i1_branch_123
+  jmp i1_vskip7
+i1_branch_123:
+  jmp i1_bad0
+i1_vskip7:
+  lda !i1_page+44
+  bne i1_branch_124
+  jmp i1_vskip8
+i1_branch_124:
+  jmp i1_bad0
+i1_vskip8:
+  lda !i1_page+45
+  cmp #10
+  bne i1_branch_125
+  jmp i1_vskip9
+i1_branch_125:
+  jmp i1_bad0
+i1_vskip9:
+  lda !i1_page+46
+  bne i1_branch_126
+  jmp i1_vskip10
+i1_branch_126:
+  jmp i1_bad0
+i1_vskip10:
+  lda !i1_page+47
+  cmp #1
+  bne i1_branch_127
+  jmp i1_vskip11
+i1_branch_127:
+  jmp i1_bad0
+i1_vskip11:
+  jmp i1_ids
+i1_bad0:
+  clc
+  rtl
+i1_ids:
+  ldx #0
+i1_ids_loop:
+  lda @i1_page+8,x
+  cmp @i1_identity,x
+  bne i1_branch_128
+  jmp i1_vskip12
+i1_branch_128:
+  jmp i1_bad0
+i1_vskip12:
+  inx
+  cpx #12
+  beq i1_branch_129
+  jmp i1_ids_loop
+i1_branch_129:
+  lda !i1_page+20
+  ora !i1_page+21
+  ora !i1_page+22
+  ora !i1_page+23
+  beq i1_branch_130
+  jmp i1_vskip13
+i1_branch_130:
+  jmp i1_bad0
+i1_vskip13:
+  ldx #0
+i1_zero_echo:
+  lda @i1_page+24,x
+  bne i1_branch_131
+  jmp i1_vskip14
+i1_branch_131:
+  jmp i1_bad0
+i1_vskip14:
+  inx
+  cpx #8
+  beq i1_branch_132
+  jmp i1_zero_echo
+i1_branch_132:
+  ldx #0
+i1_zero_query:
+  lda @i1_page+48,x
+  bne i1_branch_133
+  jmp i1_vskip15
+i1_branch_133:
+  jmp i1_bad0
+i1_vskip15:
+  inx
+  cpx #16
+  beq i1_branch_134
+  jmp i1_zero_query
+i1_branch_134:
+  lda !i1_page+36
+  and !i1_page+37
+  and !i1_page+38
+  and !i1_page+39
+  cmp #$ff
+  bne i1_branch_135
+  jmp i1_vskip16
+i1_branch_135:
+  jmp i1_bad0
+i1_vskip16:
+  lda !i1_page+32
+  and !i1_page+33
+  and !i1_page+34
+  and !i1_page+35
+  cmp #$ff
+  bne i1_branch_136
+  jmp i1_last
+i1_branch_136:
+  lda !i1_page+6
+  cmp #1
+  bne i1_branch_137
+  jmp i1_vskip17
+i1_branch_137:
+  jmp i1_bad0
+i1_vskip17:
+  lda !i1_count
+  cmp #10
+  bne i1_branch_138
+  jmp i1_vskip18
+i1_branch_138:
+  jmp i1_bad0
+i1_vskip18:
+  jmp i1_size_check
+i1_last:
+  lda !i1_page+6
+  bne i1_branch_139
+  jmp i1_vskip19
+i1_branch_139:
+  jmp i1_bad0
+i1_vskip19:
+i1_size_check:
+  rep #$20 : .al
+  lda !i1_count
+  and #$00ff
+  tax
+  lda #64
+i1_size_loop:
+  cpx #0
+  bne i1_branch_140
+  jmp i1_size_done
+i1_branch_140:
+  clc
+  adc #137
+  dex
+  jmp i1_size_loop
+i1_size_done:
+  cmp !i1_size
+  bne i1_branch_141
+  jmp i1_size_ok
+i1_branch_141:
+  sep #$20 : .as
+  clc
+  rtl
+i1_size_ok:
+  sep #$20 : .as
+  ; Known total must equal count for final first page, exceed it for MORE.
+  lda !i1_page+40
+  and !i1_page+41
+  and !i1_page+42
+  and !i1_page+43
+  cmp #$ff
+  bne i1_branch_142
+  jmp i1_rows
+i1_branch_142:
+  lda !i1_page+41
+  ora !i1_page+42
+  ora !i1_page+43
+  beq i1_branch_143
+  jmp i1_total_more
+i1_branch_143:
+  lda !i1_page+40
+  cmp !i1_count
+  bcc i1_branch_144
+  jmp i1_vskip20
+i1_branch_144:
+  jmp i1_bad1
+i1_vskip20:
+  beq i1_branch_145
+  jmp i1_total_more
+i1_branch_145:
+  lda !i1_page+6
+  bne i1_branch_146
+  jmp i1_vskip21
+i1_branch_146:
+  jmp i1_bad1
+i1_vskip21:
+  jmp i1_rows
+i1_total_more:
+  lda !i1_page+6
+  cmp #1
+  bne i1_branch_147
+  jmp i1_vskip22
+i1_branch_147:
+  jmp i1_bad1
+i1_vskip22:
+i1_rows:
+  stz !i1_row
+  ldx #64
+i1_row_loop:
+  lda !i1_row
+  cmp !i1_count
+  bne i1_branch_148
+  jmp i1_good
+i1_branch_148:
+  stx !i1_row_base
+  lda @i1_page,x
+  beq i1_branch_149
+  jmp i1_vskip23
+i1_branch_149:
+  jmp i1_bad1
+i1_vskip23:
+  lda #48
+  sta !i1_field_len
+  jsr i1_ascii_field
+  bcc i1_branch_150
+  jmp i1_vskip24
+i1_branch_150:
+  jmp i1_bad1
+i1_vskip24:
+  lda #80
+  sta !i1_field_len
+  jsr i1_ascii_field
+  bcc i1_branch_151
+  jmp i1_vskip25
+i1_branch_151:
+  jmp i1_bad1
+i1_vskip25:
+  ; X at ordinal, key follows 4 bytes later.
+  lda @i1_page+8,x
+  cmp #1
+  bne i1_branch_152
+  jmp i1_group
+i1_branch_152:
+  cmp #2
+  bne i1_branch_153
+  jmp i1_vskip26
+i1_branch_153:
+  jmp i1_bad1
+i1_vskip26:
+  ldy #4
+i1_single:
+  lda @i1_page,x
+  cmp @i1_page+4,x
+  bne i1_branch_154
+  jmp i1_vskip27
+i1_branch_154:
+  jmp i1_bad1
+i1_vskip27:
+  inx
+  dey
+  beq i1_branch_155
+  jmp i1_single
+i1_branch_155:
+  jmp i1_next_row
+i1_group:
+  lda @i1_page+4,x
+  ora @i1_page+5,x
+  ora @i1_page+6,x
+  ora @i1_page+7,x
+  beq i1_branch_156
+  jmp i1_vskip28
+i1_branch_156:
+  jmp i1_bad1
+i1_vskip28:
+i1_next_row:
+  jsr i1_unique
+  bcc i1_branch_157
+  jmp i1_vskip29
+i1_branch_157:
+  jmp i1_bad1
+i1_vskip29:
+  rep #$20 : .al
+  lda !i1_row_base
+  clc
+  adc #137
+  tax
+  sep #$20 : .as
+  inc !i1_row
+  jmp i1_row_loop
+i1_good:
+  sec
+  rtl
+i1_bad1:
+  clc
+  rtl
+; Fixed ASCII field, including NUL and zero tail. Empty desc allowed.
+i1_ascii_field:
+  stz !i1_nul
+i1_ascii_loop:
+  lda @i1_page,x
+  bne i1_branch_158
+  jmp i1_ascii_zero
+i1_branch_158:
+  pha
+  lda !i1_nul
+  bne i1_branch_159
+  jmp i1_ascii_nonzero
+i1_branch_159:
+  pla
+  jmp i1_ascii_bad
+i1_ascii_nonzero:
+  pla
+  cmp #$20
+  bcs i1_branch_160
+  jmp i1_ascii_bad
+i1_branch_160:
+  cmp #$7f
+  bne i1_branch_161
+  jmp i1_ascii_bad
+i1_branch_161:
+  cmp #$81
+  bne i1_branch_162
+  jmp i1_ascii_bad
+i1_branch_162:
+  cmp #$8d
+  bne i1_branch_163
+  jmp i1_ascii_bad
+i1_branch_163:
+  cmp #$8f
+  bne i1_branch_164
+  jmp i1_ascii_bad
+i1_branch_164:
+  cmp #$90
+  bne i1_branch_165
+  jmp i1_ascii_bad
+i1_branch_165:
+  cmp #$9d
+  bne i1_branch_166
+  jmp i1_ascii_bad
+i1_branch_166:
+  jmp i1_ascii_next
+i1_ascii_zero:
+  lda #1
+  sta !i1_nul
+i1_ascii_next:
+  inx
+  dec !i1_field_len
+  beq i1_branch_167
+  jmp i1_ascii_loop
+i1_branch_167:
+  lda !i1_nul
+  bne i1_branch_168
+  jmp i1_ascii_bad
+i1_branch_168:
+  sec
+  rts
+i1_ascii_bad:
+  clc
+  rts
+
+; Compare previous rows' ordinal and tagged key. Both pointers within validated stream.
+i1_unique:
+  ldx #64
+i1_unique_loop:
+  cpx !i1_row_base
+  bne i1_branch_169
+  jmp i1_unique_ok
+i1_branch_169:
+  stx !i1_prev_base
+  ldy !i1_row_base
+  rep #$20 : .al
+  lda !i1_page+128,x
+  cmp !i1_page+128,y
+  beq i1_branch_170
+  jmp i1_unique_key
+i1_branch_170:
+  lda !i1_page+130,x
+  cmp !i1_page+130,y
+  bne i1_branch_171
+  jmp i1_unique_bad16
+i1_branch_171:
+i1_unique_key:
+  lda !i1_page+132,x
+  cmp !i1_page+132,y
+  beq i1_branch_172
+  jmp i1_unique_next16
+i1_branch_172:
+  lda !i1_page+134,x
+  cmp !i1_page+134,y
+  beq i1_branch_173
+  jmp i1_unique_next16
+i1_branch_173:
+  sep #$20 : .as
+  lda !i1_page+136,x
+  cmp !i1_page+136,y
+  bne i1_branch_174
+  jmp i1_unique_bad
+i1_branch_174:
+  rep #$20 : .al
+i1_unique_next16:
+  lda !i1_prev_base
+  clc
+  adc #137
+  tax
+  sep #$20 : .as
+  jmp i1_unique_loop
+i1_unique_bad16:
+  sep #$20 : .as
+i1_unique_bad:
+  clc
+  rts
+i1_unique_ok:
+  sec
+  rts
