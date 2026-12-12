@@ -1,0 +1,259 @@
+diff --git a/src/main.c b/src/main.c
+--- a/src/main.c
++++ b/src/main.c
+@@ -175,5 +175,11 @@
+  /* USB initialization. Not affected by PCLKSELx.1 erratum */
+-  USB_Init ();
+-  CDC_Init (0x00);
+-  USB_Connect (1);
++#ifndef LIBRARY_I1
++  USB_Init ();
++  CDC_Init (0x00);
++  USB_Connect (1);
++#else
++  extern void i1_usb_offline_init(void);
++  i1_usb_offline_init();
++  i1_owner_offline_boot();
++#endif
+ 
+@@ -476,3 +482,4 @@
+ #ifdef LIBRARY_I1
+-      if(cmd==0x5b) library_i1_enter();
++      if(cmd==0x5b) library_i1_enter();
++      i1_owner_native_command(cmd);
+ #endif
+diff --git a/src/fpga_spi.c b/src/fpga_spi.c
+--- a/src/fpga_spi.c
++++ b/src/fpga_spi.c
+@@ -321,3 +321,7 @@
+ 
+-void set_mapper(uint8_t val) {
++void set_mapper(uint8_t val) {
++#ifdef LIBRARY_I1
++  extern void i1_owner_mapper_change(void);
++  i1_owner_mapper_change();
++#endif
+   fpga_cmd0(FPGA_CMD_SETMAPPER(val));
+diff --git a/src/fileman.c b/src/fileman.c
+--- a/src/fileman.c
++++ b/src/fileman.c
+@@ -50,3 +50,7 @@
+    game load (memory.c load_ask). */
+-void fileman_bank(void) {
++void fileman_bank(void) {
++#ifdef LIBRARY_I1
++  extern void i1_owner_disarm(void);
++  i1_owner_disarm();
++#endif
+   uint32_t end;
+diff --git a/src/snes.c b/src/snes.c
+--- a/src/snes.c
++++ b/src/snes.c
+@@ -819,4 +819,8 @@
+          re-init (reset-safety; see menu_sfx_shutdown in msu1.c). */
+-      menu_sfx_shutdown();
+-      cmd = 0;
++#ifdef LIBRARY_I1
++      extern void i1_owner_disarm(void);
++      i1_owner_disarm();
++#endif
++      menu_sfx_shutdown();
++      cmd = 0;
+     }
+diff --git a/src/sysloop.c b/src/sysloop.c
+--- a/src/sysloop.c
++++ b/src/sysloop.c
+@@ -17,3 +17,6 @@
+ void sysinfo_loop(void) {
+-  int v2, sd_measured = 0;
++  int v2, sd_measured = 0;
++#ifdef LIBRARY_I1
++  i1_owner_disarm();
++#endif
+   echo_mcu_cmd();
+@@ -34,3 +37,3 @@
+       if(sram_readbyte(SRAM_SYSINFO_ADDR+2)==SYSINFO_VERSION && !(sram_readbyte(SRAM_SYSINFO_ADDR+3)&SYSINFO_FLAG_NOOVL)){
+-        if(i1_owner_can_publish()){
++        if(snes_get_mcu_cmd()==SNES_CMD_SYSINFO && !get_snes_reset() && i1_owner_can_publish()){
+           char id[24]="3.0.1-I1B8-01";
+@@ -39,3 +42,5 @@
+         sram_writebyte(SYSINFO_MAGIC1,SRAM_SYSINFO_ADDR+1);
+-        sram_writebyte(SYSINFO_MAGIC0,SRAM_SYSINFO_ADDR);
++        if(!get_snes_reset() && snes_get_mcu_cmd()==SNES_CMD_SYSINFO)
++          sram_writebyte(SYSINFO_MAGIC0,SRAM_SYSINFO_ADDR);
++        else i1_owner_disarm();
+       }
+@@ -47,3 +52,6 @@
+   }
+-  echo_mcu_cmd();
+-}
++#ifdef LIBRARY_I1
++  if(get_snes_reset() || snes_get_mcu_cmd()!=MCU_CMD_RDY) i1_owner_disarm();
++#endif
++  echo_mcu_cmd();
++}
+diff --git a/src/stm32f4xx/usbhw.c b/src/stm32f4xx/usbhw.c
+--- a/src/stm32f4xx/usbhw.c
++++ b/src/stm32f4xx/usbhw.c
+@@ -135,3 +135,19 @@
+ 
+-void USB_Init (void) {
++#ifdef LIBRARY_I1
++void i1_usb_offline_init(void){
++  NVIC_DisableIRQ(OTG_FS_IRQn);
++  RCC->AHB2RSTR |= RCC_AHB2RSTR_OTGFSRST_Msk;
++  RCC->AHB2ENR &= ~RCC_AHB2ENR_OTGFSEN_Msk;
++  NVIC_ClearPendingIRQ(OTG_FS_IRQn);
++}
++int i1_usb_offline_verified(void){
++  return !(RCC->AHB2ENR & RCC_AHB2ENR_OTGFSEN_Msk) &&
++    !!(RCC->AHB2RSTR & RCC_AHB2RSTR_OTGFSRST_Msk) &&
++    !NVIC_GetEnableIRQ(OTG_FS_IRQn) && !NVIC_GetPendingIRQ(OTG_FS_IRQn);
++}
++#endif
++void USB_Init (void) {
++#ifdef LIBRARY_I1
++  return;
++#endif
+ 
+@@ -233,3 +249,6 @@
+ 
+-void USB_Connect (uint32_t con) {
++void USB_Connect (uint32_t con) {
++#ifdef LIBRARY_I1
++  return;
++#endif
+   if(con) {
+@@ -247,3 +266,6 @@
+ 
+-void USB_EnableIRQ() {
++void USB_EnableIRQ() {
++#ifdef LIBRARY_I1
++  return;
++#endif
+   NVIC_EnableIRQ(OTG_FS_IRQn);
+@@ -989,3 +1011,8 @@
+ 
+-void OTG_FS_IRQHandler (void) {
++void OTG_FS_IRQHandler (void) {
++#ifdef LIBRARY_I1
++  NVIC_DisableIRQ(OTG_FS_IRQn);
++  NVIC_ClearPendingIRQ(OTG_FS_IRQn);
++  return;
++#endif
+   uint32_t gintsts, gotgintsts = 0;
+diff --git a/src/cdcuser.c b/src/cdcuser.c
+--- a/src/cdcuser.c
++++ b/src/cdcuser.c
+@@ -139,3 +139,6 @@
+  *---------------------------------------------------------------------------*/
+-void CDC_Init (char portNum ) {
++void CDC_Init (char portNum ) {
++#ifdef LIBRARY_I1
++  return;
++#endif
+ 
+@@ -483,3 +486,6 @@
+    SIE command and left as it was. */
+-void CDC_BulkOut_resume(void) {
++void CDC_BulkOut_resume(void) {
++#ifdef LIBRARY_I1
++  return;
++#endif
+   uint32_t irq;
+diff --git a/src/usbinterface.c b/src/usbinterface.c
+--- a/src/usbinterface.c
++++ b/src/usbinterface.c
+@@ -383,3 +383,6 @@
+ // collect a flit
+-void usbint_recv_flit(const unsigned char *in, int length) {
++void usbint_recv_flit(const unsigned char *in, int length) {
++#ifdef LIBRARY_I1
++    return;
++#endif
+     //if (!length) return;
+@@ -706,3 +709,6 @@
+    bounded wait inside load_rom (netblk_bsx_wait). Returns 1 when it served one. */
+-int usbint_handler_mem(void) {
++int usbint_handler_mem(void) {
++#ifdef LIBRARY_I1
++    return 0;
++#endif
+     usbint_check_connect();
+@@ -746,3 +752,6 @@
+ 
+-void usbint_check_connect(void) {
++void usbint_check_connect(void) {
++#ifdef LIBRARY_I1
++    return;
++#endif
+     static unsigned connected_prev = 0;
+@@ -771,3 +780,6 @@
+ // top level state machine
+-int usbint_handler(void) {
++int usbint_handler(void) {
++#ifdef LIBRARY_I1
++    return 0;
++#endif
+     int ret = 0;
+@@ -796,3 +808,6 @@
+ 
+-int usbint_handler_cmd(void) {
++int usbint_handler_cmd(void) {
++#ifdef LIBRARY_I1
++    return 0;
++#endif
+     int ret = 0;
+@@ -1263,3 +1278,6 @@
+ 
+-int usbint_handler_dat(void) {
++int usbint_handler_dat(void) {
++#ifdef LIBRARY_I1
++    return 0;
++#endif
+     int ret = 0;
+@@ -1542,3 +1560,6 @@
+ 
+-int usbint_handler_exe(void) {
++int usbint_handler_exe(void) {
++#ifdef LIBRARY_I1
++    return 0;
++#endif
+     int ret = 0;
+diff --git a/src/cli.c b/src/cli.c
+--- a/src/cli.c
++++ b/src/cli.c
+@@ -560,3 +560,6 @@
+ 
+-void cli_entrycheck() {
++void cli_entrycheck() {
++#ifdef LIBRARY_I1
++  return;
++#endif
+   if(uart_gotc() && uart_getc() == 27) {
+@@ -567,3 +570,6 @@
+ 
+-void cli_loop(void) {
++void cli_loop(void) {
++#ifdef LIBRARY_I1
++  return;
++#endif
+   while (1) {
+diff --git a/src/stm32f4xx/sdnative.c b/src/stm32f4xx/sdnative.c
+--- a/src/stm32f4xx/sdnative.c
++++ b/src/stm32f4xx/sdnative.c
+@@ -869,3 +869,13 @@
+ //
+-// Public functions
++#ifdef LIBRARY_I1
++/* Refuse partial/WRITE state; close completed native read stream before LM. */
++int i1_sd_quiesce(void){
++  if(sd_offload || ff_sd_offload || sd_offload_partial) return 0;
++  if(during_blocktrans==TRANS_NONE) return 1;
++  if(during_blocktrans!=TRANS_READ) return 0;
++  flush_write();
++  return during_blocktrans==TRANS_NONE && !sd_offload && !ff_sd_offload;
++}
++#endif
++// Public functions
+ //
