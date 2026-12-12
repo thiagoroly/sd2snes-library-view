@@ -1,0 +1,25 @@
+diff --git a/src/main.c b/src/main.c
+--- a/src/main.c
++++ b/src/main.c
+@@ -463,2 +463,6 @@
+       cmd=menu_main_loop();
++#ifdef LIBRARY_I1
++      /* Terminal experimental entry; no native dispatcher after ownership transfer. */
++      if(cmd == 0x5b) { extern void library_i1_enter(void); library_i1_enter(); for(;;) sleep_ms(1); }
++#endif
+       /* acknowledge command */
+diff --git a/src/snes.c b/src/snes.c
+--- a/src/snes.c
++++ b/src/snes.c
+@@ -774,2 +774,5 @@
+       cmd = snes_get_mcu_cmd();
++#ifdef LIBRARY_I1
++      if(cmd == 0x5b) return cmd;
++#endif
+       {
+@@ -854,2 +857,5 @@
+         if(!cmd && !get_snes_reset()) cmd = snes_get_mcu_cmd();
++#ifdef LIBRARY_I1
++        if(cmd == 0x5b) return cmd;
++#endif
+         /* The radio's host puts ~176 KB/s of PCM in the ring by USB PUTs, each of which waits for a
