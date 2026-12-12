@@ -1,10 +1,10 @@
-# INBOX — ciclo 27 (2026-12-12)
-G1 PASS básico STM32. B2 D24 boot/Golden/TEN/rollback funcional PASS reportado. G2 aberto.
+# INBOX — ciclo 28 (2026-12-12)
+G1/B2 D24 PASS restritos; G2 aberto.
 | Agente | Missão | Estado |
 |---|---|---|
-| FW | [FW-R16](missions/fw/FW-R16.md) | READY |
-| UI | [UI-R16](missions/ui/UI-R16.md) | READY |
-| LM | [LM-R12](missions/lm/LM-R12.md) | READY |
-| UQ | [UQ-R17](missions/uq/UQ-R17.md) | READY |
+| FW | [FW-R17](missions/fw/FW-R17.md) | READY |
+| UI | [UI-R17](missions/ui/UI-R17.md) | READY |
+| LM | [LM-R13](missions/lm/LM-R13.md) | READY |
+| UQ | UQ-R17 | REVIEWED |
 | WORK | WORK-R14 | REVIEWED |
-Leia REVIEW-C27. Preparar integração incremental na baseline nativa 3.0.1, não portar boot dedicado D24 como produto. Entregas concretas de patches/adapter/test vectors e critérios de gate; sem build de destino, hardware, merge ou FPGA novo. Work aguarda pacote consolidado.
+Leia REVIEW-C28 e I1-CONTRACT.md. Entregar código integrável, não nova especificação genérica. Work aguarda. Sem build de destino/hardware/produção/FPGA.
