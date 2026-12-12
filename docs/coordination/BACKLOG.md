@@ -34,3 +34,5 @@ C24: P0 WORK-R14 feature mask correction build/package, then B2 review; UI P0 fa
 
 
 C25: WORK-R14 D24B8-06 build pareado PASS, feature spy ED07A0, B2 GO restrito STM32 controle G1; aguardar proprietário. D21 STOP, P0 fallback não ativado, G2 aberto.
+
+C26 (2026-12-12): D24 boot, Golden and TEN physical PASS on reported G1 STM32. Golden 003C observed frames/0091 replies/0092 sent/0312 bytes; TEN 0047/00D3/00D4/05DA. CRCs exact, FENCE SENT local. Rollback pending; G2 remains open. FW/UI/UQ/LM/Work wait for rollback and COORD next mission; no concurrent/reset tests authorized.
