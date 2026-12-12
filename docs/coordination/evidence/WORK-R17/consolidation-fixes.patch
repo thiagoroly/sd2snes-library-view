@@ -1,0 +1,104 @@
+diff --git a/snes/i1-client.a65 b/snes/i1-client.a65
+index 9fe356b9..eab9bc92 100644
+--- a/snes/i1-client.a65
++++ b/snes/i1-client.a65
+@@ -9,7 +9,7 @@ i1_waittext: .byt "Reading library...",0
+ i1_oktext: .byt "FENCE SENT - POWER OFF",0
+ i1_failtext: .byt "LOCKED - POWER OFF",0
+ i1_error: .byt "INDEX ERROR - POWER OFF",0
+-i1_stats: .byt "HEX CRC / BYTES / REPLIES",0
++i1_stats: .byt "ROW CRC / BYTES / REPLIES",0
+ i1_hexchars: .byt "0123456789ABCDEF"
+ i1_entry:
+   php
+@@ -887,14 +887,16 @@ i1_branch_101:
+   rts
+ i1_control_bad:
+   jmp i1_fail
+-; CRC32 over exact page bytes, independent expected value evaluated by Work.
++; CRC32 over validated row bytes, independent of session header IDs.
+ i1_crc_page:
+   lda #$ff
+   sta !i1_crc
+   sta !i1_crc+1
+   sta !i1_crc+2
+   sta !i1_crc+3
+-  ldx #0
++  ldx #64
++  cpx !i1_size
++  beq i1_branch_104
+ i1_crc_byte:
+   lda @i1_page,x
+   eor !i1_crc
+diff --git a/src/i1_fat.c b/src/i1_fat.c
+index c6edd20d..09960022 100644
+--- a/src/i1_fat.c
++++ b/src/i1_fat.c
+@@ -9,6 +9,10 @@
+ static FIL index_file;
+ static int opened;
+ 
++/* Controlled fixture: bound application-level enumeration per STAT.
++ * FatFs can still scan deleted entries internally and perform synchronous I/O. */
++enum { I1_STAT_MAX_COMPONENTS=4, I1_STAT_MAX_READDIR=64 };
++
+ static int missing(FRESULT result){
+  return result==FR_NO_FILE||result==FR_NO_PATH;
+ }
+@@ -57,12 +61,14 @@ enum lm_availability i1_storage_stat(void *ctx,const uint8_t *path){
+  while(len<256&&relative[len])len++;
+  if(!len||len>255)return LM_STAT_IO;
+  /* Validate all components before any directory lookup. */
++ unsigned components=0;
+  for(size_t a=0,i=0;i<=len;i++){
+   if(relative[i]&&relative[i]!='/')continue;
+-  if(!exact_component(relative+a,i-a))return LM_STAT_IO;
++  if(++components>I1_STAT_MAX_COMPONENTS||!exact_component(relative+a,i-a))return LM_STAT_IO;
+   a=i+1;
+  }
+  memcpy(absolute+3,relative,len+1);
++ unsigned budget=I1_STAT_MAX_READDIR;
+  char *component=absolute+3;
+  for(char *end=component;;end++){
+   if(*end&&*end!='/')continue;
+@@ -78,6 +84,8 @@ enum lm_availability i1_storage_stat(void *ctx,const uint8_t *path){
+   enum lm_availability found=LM_MISSING;
+   unsigned matches=0;
+   for(;;){
++   if(!budget){found=LM_STAT_IO;break;}
++   budget--;
+    FILINFO info={.lfname=name,.lfsize=sizeof name};
+    name[0]=0;
+    z=f_readdir(&dir,&info);
+diff --git a/src/stm32f4xx/sdnative.c b/src/stm32f4xx/sdnative.c
+index b1d86a25..0fea9c20 100644
+--- a/src/stm32f4xx/sdnative.c
++++ b/src/stm32f4xx/sdnative.c
+@@ -873,8 +873,10 @@ int i1_sd_quiesce(void){
+   if(sd_offload || ff_sd_offload || sd_offload_partial) return 0;
+   if(during_blocktrans==TRANS_NONE) return 1;
+   if(during_blocktrans!=TRANS_READ) return 0;
+-  flush_write();
+-  return during_blocktrans==TRANS_NONE && !sd_offload && !ff_sd_offload;
++  if(cmd_fast(STOP_TRANSMISSION, 0, 0x61, NULL, rsp)!=6 ||
++     (rsp[0]&0x3f)!=STOP_TRANSMISSION || wait_busy()) return 0;
++  during_blocktrans=TRANS_NONE;
++  return !sd_offload && !ff_sd_offload && !sd_offload_partial;
+ }
+ #endif
+ // Public functions
+diff --git a/src/usbinterface.c b/src/usbinterface.c
+index 8feda6aa..7386b2b4 100644
+--- a/src/usbinterface.c
++++ b/src/usbinterface.c
+@@ -778,6 +778,10 @@ void usbint_check_connect(void) {
+ __attribute__((weak)) void CDC_BulkOut_resume(void) {}
+ 
+ // top level state machine
++#ifdef LIBRARY_I1
++/* Preserve the offline stub as a root of the overlay reachability audit. */
++__attribute__((noipa, used))
++#endif
+ int usbint_handler(void) {
+ #ifdef LIBRARY_I1
+     return 0;

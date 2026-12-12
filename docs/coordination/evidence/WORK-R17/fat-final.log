@@ -1,0 +1,6 @@
+7e054d9f4993625233a8ab0caab4f352f135491df39669c0b6f289d4f5f81a5e  /tmp/r17-images-final/clean.img
+PASS actual FatFs on clean FAT image: 34 sector reads, 0 writes
+1f83f68a2a868326d5250a1657df6e9548bce4701ae9cd116ec9c68f15219ba7  /tmp/r17-images-final/dirty.img
+PASS actual FatFs on dirty FAT image: 3 sector reads, 0 writes
+cdee80c256e4c02f229ced1026d41397af91cd7e17efd11992810e18c3ebad2d  /tmp/r17-images-final/crowded.img
+PASS actual FatFs on crowded FAT image: 9 sector reads, 0 writes

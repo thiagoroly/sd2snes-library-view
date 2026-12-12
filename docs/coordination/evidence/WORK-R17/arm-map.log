@@ -1,0 +1,62 @@
+#ifndef I1_MANIFEST_H
+#define I1_MANIFEST_H
+/* Replace only after COORD reviews linked executable ranges and offline
+ * ingress/IRQ/SD/DAC ownership. No fabricated CRC or assumed immutable bank. */
+#define I1_MANIFEST_APPROVED 0
+#endif
+/tmp/r17-arm.log:           flash:      149411 B     212480 B     70.32%
+/tmp/r17-arm.log:             ram:       32714 B      65424 B     50.00%
+/tmp/r17-arm.log:  OVLCHECK ovl1.stm: image+scratch end 0x20003c24, 84 B before the loader's FIL
+/tmp/r17-arm.log:  ovlreach: usbint_handler:                   1 functions reached, 0 through pointers not followed
+/tmp/r17-normal-retry.log:           flash:      164260 B     212480 B     77.31%
+/tmp/r17-normal-retry.log:             ram:       29452 B      65424 B     45.02%
+/tmp/r17-normal-retry.log:  OVLCHECK ovl1.stm: image+scratch end 0x20003e24, 92 B before the loader's FIL
+/tmp/r17-normal-retry.log:  ovlreach: usbint_handler:                 324 functions reached, 3 through pointers not followed
+0801fc3c 0000001c T OTG_FS_IRQHandler
+2000803c A __heap_start
+20010000 B __stack
+0003f71b W i1_fat.c.e180d357
+0004007b W i1_lm.c.6e70bb30
+080136cc 00000034 t i1_lm_stop
+20005f04 00000001 B i1_offline
+000403ff W i1_owner.c.59114d83
+08025964 00000002 T i1_owner_disarm
+0004058e W i1_wire.c.c6d9186e
+08013720 0000001c t i1_wire_stop
+20006da4 00000228 B index_file.lto_priv.0
+20003ec8 000006e0 B instance.lto_priv.0
+08013688 00000044 t lm_i1_stop
+0802649a 00000004 T usbint_handler
+
+src/obj-mk3-stm32/sd2snes.elf:     file format elf32-littlearm
+
+
+Disassembly of section .text:
+
+0801fc3c <OTG_FS_IRQHandler>:
+ 801fc3c:	4b05      	ldr	r3, [pc, #20]	@ (801fc54 <OTG_FS_IRQHandler+0x18>)
+ 801fc3e:	2208      	movs	r2, #8
+ 801fc40:	f8c3 2088 	str.w	r2, [r3, #136]	@ 0x88
+ 801fc44:	f3bf 8f4f 	dsb	sy
+ 801fc48:	f3bf 8f6f 	isb	sy
+ 801fc4c:	f8c3 2188 	str.w	r2, [r3, #392]	@ 0x188
+ 801fc50:	4770      	bx	lr
+ 801fc52:	bf00      	nop
+ 801fc54:	e000e100 	.word	0xe000e100
+
+src/obj-mk3-stm32/sd2snes.elf:     file format elf32-littlearm
+
+
+Disassembly of section .text:
+
+0802649a <usbint_handler>:
+ 802649a:	2000      	movs	r0, #0
+ 802649c:	4770      	bx	lr
+26:stm32f4xx/timer.c:58:6:TIM2_IRQHandler	0	static
+75:stm32f4xx/timer.c:30:6:SysTick_Handler	8	static
+63:main.c:137:5:main	96	static
+136:ff.c:3314:9:f_opendir_at	16	static
+141:ff.c:3375:9:f_readdir	32	static
+183:ff.c:3256:9:f_opendir	40	static
+186:i1_fat.c:55:22:i1_storage_stat	648	static
+187:ff.c:3469:9:f_stat	72	static

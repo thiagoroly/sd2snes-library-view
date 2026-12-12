@@ -1,0 +1,22 @@
+98e6cf4a8f08ecf5201b3378e3ad10b4f512e59dcaf6b6ef4400c4e6feb6e0c5  snes/menu.bin
+f57c280deab065cf414725cd283be0be6ccc4b3bbf47d4b384a9a7ce8cea66fd  ../r17-normal/snes/menu.bin
+98e6cf4a8f08ecf5201b3378e3ad10b4f512e59dcaf6b6ef4400c4e6feb6e0c5  snes/m3nu.bin
+f57c280deab065cf414725cd283be0be6ccc4b3bbf47d4b384a9a7ce8cea66fd  ../r17-normal/snes/m3nu.bin
+950e49b3e74453e073ba2c9de256c04b40e3ed3a46078cad8700075116ad050a  snes/igmenu.bin
+950e49b3e74453e073ba2c9de256c04b40e3ed3a46078cad8700075116ad050a  ../r17-normal/snes/igmenu.bin
+I1 menu equals m3nu
+igmenu equals control
+  bank $C0: 726 bytes free
+  bank $C1: 291 bytes free
+  bank $C2: 362 bytes free
+  bank $C3: 328 bytes free
+  bank $C4: 473 bytes free
+  bank $C5: 36154 bytes free
+  bank $C6: 9477 bytes free
+hdrcheck: header.a65 banks ok
+hookcheck: hook stub 197 B, offsets ok; 6 routine copies fit
+hdrcheck: header.a65 banks ok
+hookcheck: hook stub 197 B, offsets ok; 6 routine copies fit
+WRAM 489 prior symbols unchanged; append 7E0904..7E0F3D (1594 B)
+EXT1 reserved tails match control; menu CRC32 F3677304
+i1_entry=C566D6 i1_stop=C5689C i1_crc_page=C56DE5 i1_validate_page=C56F68

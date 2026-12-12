@@ -1,0 +1,4 @@
+ovlreach: ERROR usbint_handler not found in the image (inlined or renamed?), not checked
+make: *** [Makefile:647: ovl] Error 1
+lto1: internal compiler error: in get_token, at opts-common.cc:2123
+lto-wrapper: fatal error: arm-none-eabi-gcc returned 1 exit status
