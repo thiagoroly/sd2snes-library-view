@@ -1,0 +1,31 @@
+{
+  "upstream": "3f61965fcf2ba3dd934c91750264dbacec7ab8fd",
+  "blob": "493c0fb9525cc1bc98f62a6cc2b46b896110ea64",
+  "method": "exact JS sequential old-side hunk/length validation, not git apply",
+  "results": [
+    {
+      "path": "src/Makefile",
+      "hunks": 2
+    },
+    {
+      "path": "src/main.c",
+      "hunks": 5
+    },
+    {
+      "path": "src/snes.c",
+      "hunks": 2
+    },
+    {
+      "path": "src/sysinfo.c",
+      "hunks": 1
+    },
+    {
+      "path": "src/sysloop.c",
+      "hunks": 2
+    },
+    {
+      "path": "src/stm32f4xx/timer.c",
+      "hunks": 2
+    }
+  ]
+}
