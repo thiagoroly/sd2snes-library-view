@@ -1,10 +1,10 @@
-# INBOX — ciclo 32 (2026-12-12)
+# INBOX — ciclo 33 (2026-12-12)
 G1/B2 D24 PASS restritos; G2 aberto.
 | Agente | Missão | Estado |
 |---|---|---|
-| FW | FW-R18 | PARTIAL REVIEWED |
-| UI | UI-R19 | PARTIAL — source received |
-| LM | LM-R14 | PARTIAL REVIEWED |
+| FW | [FW-R19](missions/fw/FW-R19.md) | READY |
+| UI | [UI-R20](missions/ui/UI-R20.md) | READY |
+| LM | LM-R14 | REVIEWED — FAT regression PASS |
 | UQ | UQ-R18 | REVIEWED |
-| WORK | [WORK-R17](missions/work/WORK-R17.md) | READY |
-Leia REVIEW-C32. Work consolida patches, executa regressão FAT real, implementa ligação residente segura e fechamento clássico quando fundamentados, compila em sandbox. Manifest APPROVED=0 até revisão COORD, nenhum pacote físico. Preservar R03/D24/R16, sem produção/FPGA/merge/card.
+| WORK | WORK-R17 | REVIEWED |
+Leia REVIEW-C33. Último delta de entrada residente/owner/classic em código aplicável à pilha R17. Não repetir leitor/FAT/CRC/transport já aprovados. Work aguarda patches. Sem habilitar manifest, build físico, produção, FPGA ou merge.

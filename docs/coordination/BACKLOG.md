@@ -48,3 +48,5 @@ C30: WORK-R15 host integration PASS (LM runner1471 checks/631 exchanges, latest9
 C31: WORK-R16 linked SNES/ARM PASS with admission disabled, linked validator/CRC/renderer subset PASS, real FAT12 clean/dirty read-only PASS, SFN alias counterexample. UQ-R18 report absent. FW-R18 targeted native ownership/ingress, UI-R19 resident gate/classic renderer, LM-R14 canonical FAT identity. Work awaits consolidated fixes. G2 open, no hardware.
 
 C32: FW-R18 offline/owner patch and LM-R14 canonical FAT patch received unexecuted, UQ-R18 audit reviewed, UI-R19 resident/classic snippets partial (report absent). WORK-R17 consolidated sandbox integration, real FAT regression, resident proof and classic closure; manifest remains0 until review. No physical release. G2 open.
+
+C33: WORK-R17 consolidated builds PASS with manifest0, FAT12 canonical regression PASS, row CRC4DBB7A54 four rows/612B, native caller still absent. FW-R19/UI-R20 targeted resident admission and renderer closure; permit subsequent explicitly non-distributable sandbox enabled-manifest build only after concrete range review. No physical approval; G2 open.
