@@ -1,0 +1,727 @@
+diff --git a/snes/Makefile b/snes/Makefile
+index 92896fa0..bb37ffd9 100644
+--- a/snes/Makefile
++++ b/snes/Makefile
+@@ -12,7 +12,13 @@ IPS = header.ips
+ O65 = reset.o65 main.o65 font.o65 palette.o65 data.o65 const_lang.o65 const_lang_str.o65 const_lang_tab.o65 const_lang_cv.o65 cvstr.o65 const_lang_cjk.o65 cjk.o65 logo.o65 dma.o65 filesel.o65 cover.o65 gameinfo.o65 sfx.o65 pad.o65 time.o65 sysinfo.o65 sysinfo_render.o65 memtest.o65 pcmplay.o65 spcview.o65 nsfplay.o65 msufolder.o65 diricon.o65 gicrcres.o65 fmres.o65 spc700.o65 spcplay.o65 menu.o65 menudata.o65 contextdata.o65 fileman.o65 themeask.o65 const_lang_fm.o65 gameopt.o65 savesstub.o65 savesgate.o65 gicrc.o65 kvdata.o65 ui.o65 nmihook.o65 hookxlate.o65 mouse.o65 mouselegend.o65 common.o65 savestate.o65 savestate_cx4.o65 cheatoverlay.o65 manhost.o65 near.o65 patch.o65 stdlg.o65 ghlaunch.o65 expwarn.o65 cheatmenu.o65 cegate.o65 iris.o65 bootgate.o65 apugate.o65 ovlwarn.o65 lpolicy.o65 bootintro.o65 introclip.o65 ovlwtext.o65 gimusic.o65 gimenu.o65 lock.o65 wifi.o65 fwdl.o65 kbdcur.o65 menubg.o65 memtestscr.o65 menubggate.o65 onboarding/onboarding_res.o65 link.o65 const_lang_c4.o65 onboarding/onboarding_gate.o65 ralistm.o65 room.o65 gblink.o65 lpgames.o65 fwchan.o65 saves.o65 textc4.o65 c4end.o65 c5magic.o65 cheatedit.o65 c5code.o65 patches.o65 const_lang_px.o65 savescv.o65 sdkask.o65 const_lang_c6.o65 romsrch.o65 lpglist.o65 const_lang_rx.o65 # gfx.o65 # vars.o65
+ 
+ ifeq ($(LIBRARY_I1),1)
+-O65 := $(patsubst data.o65,i1-data.o65,$(O65)) i1-client.o65
++O65 := $(patsubst data.o65,i1-data.o65,$(O65)) i1-client.o65 i1-resident.o65
++O65 := $(patsubst memtest.o65,i1-memtest.o65,$(O65))
++O65 := $(patsubst contextdata.o65,i1-contextdata.o65,$(O65))
++O65 := $(patsubst menubggate.o65,i1-menubggate.o65,$(O65))
++IPS := i1-header.ips
++O65 := $(patsubst main.o65,i1-main.o65,$(O65))
++HOOK_MAIN_MAP := i1-main.map
+ HOOK_DATA_MAP := i1-data.map
+ endif
+ 
+@@ -145,6 +151,9 @@ igmenu_lang.i65: const.a65 utils/gen_igmenu_lang.py utils/build_const.py utils/l
+ 
+ igmenu.o65: igmenu_lang.i65
+ 
++i1-memtest.a65 i1-contextdata.a65 i1-menubggate.a65 i1-header.a65 i1-main.a65 &: memtest.a65 contextdata.a65 menubggate.a65 header.a65 main.a65 utils/i1-entry.py
++	python3 utils/i1-entry.py
++
+ i1-data.a65: data.a65 utils/i1-data.py
+ 	python3 utils/i1-data.py
+ 
+@@ -156,7 +165,7 @@ map: $(MAP)
+ $(MAP) &: menu.bin $(LOG) link.log
+ 	utils/mkmap.sh $(OBJS)
+ 	@python3 utils/hdrcheck.py $(MAP)
+-	@python3 utils/hookcheck.py . $(HOOK_DATA_MAP)
++	@python3 utils/hookcheck.py . $(HOOK_DATA_MAP) $(HOOK_MAIN_MAP)
+ 
+ # generate menu.bin / m3nu.bin / link.log
+ # The `| tee` masks sneslink's exit code, so a bank overflow / undefined symbol
+diff --git a/snes/i1-client.a65 b/snes/i1-client.a65
+index eab9bc92..72607435 100644
+--- a/snes/i1-client.a65
++++ b/snes/i1-client.a65
+@@ -3,8 +3,6 @@
+ .link page $c5
+ i1_title: .byt "Library I1",0
+ i1_magic: .byt "I1B8"
+-i1_id: .byt "3.0.1-I1B8-01",0,0,0,0,0,0,0,0,0,0,0
+-i1_prompt: .byt "A: read library   B: back",0
+ i1_waittext: .byt "Reading library...",0
+ i1_oktext: .byt "FENCE SENT - POWER OFF",0
+ i1_failtext: .byt "LOCKED - POWER OFF",0
+@@ -48,43 +46,9 @@ i1_branch_0:
+   lda #18
+   sta !window_h
+   jsl @ui_call_wopen
+-  ldx #!i1_prompt
+-  lda #1
+-  jsr i1_print_rom
+-i1_choose:
+-  lda !isr_done
+-  bne i1_branch_1
+-  jmp i1_choose
+-i1_branch_1:
+-  stz !isr_done
+-  jsl @ui_call_pad
+-  lda !pad_b
+-  bne i1_branch_2
+-  jmp i1_choose_a
+-i1_branch_2:
+-  jsl @ui_call_wclose
+-  rep #$30 : .al : .xl
+-  plb
+-  pld
+-  ply
+-  plx
+-  pla
+-  plp
+-  rtl
+-i1_choose_a:
+-  lda !pad_a
+-  bne i1_branch_3
+-  jmp i1_choose
+-i1_branch_3:
+-  jsl @ui_call_coversync
+   ldx #!i1_waittext
+   lda #1
+   jsr i1_print_rom
+-  jsr i1_gate
+-  bcc i1_branch_4
+-  jmp i1_admitted
+-i1_branch_4:
+-  jmp i1_fail
+ i1_admitted:
+   ; Nonce from changing local hardware counter, nonzero; freshness also bound MCU epoch.
+   lda @$004218
+@@ -226,133 +190,6 @@ i1_fail:
+   lda #14
+   jsr i1_print_rom
+   jmp i1_stop
+-; Positive fresh SI2, marker-last publisher FW-R17; no unknown 5B.
+-i1_gate:
+-  jsr i1_idle
+-  bcs i1_branch_15
+-  jmp i1_gate_no
+-i1_branch_15:
+-  lda #0
+-  sta @SYSINFO_BLK+SI2_MAGIC0
+-  sta @SYSINFO_BLK+SI2_MAGIC1
+-  ldx #0
+-i1_gate_clear:
+-  sta @SYSINFO_BLK+SI2_FW_STR,x
+-  inx
+-  cpx #24
+-  beq i1_branch_16
+-  jmp i1_gate_clear
+-i1_branch_16:
+-  lda @SYSINFO_BLK+SI2_MAGIC0
+-  ora @SYSINFO_BLK+SI2_MAGIC1
+-  beq i1_branch_17
+-  jmp i1_gate_no
+-i1_branch_17:
+-  ldx #0
+-i1_gate_check:
+-  lda @SYSINFO_BLK+SI2_FW_STR,x
+-  beq i1_branch_18
+-  jmp i1_gate_no
+-i1_branch_18:
+-  inx
+-  cpx #24
+-  beq i1_branch_19
+-  jmp i1_gate_check
+-i1_branch_19:
+-  jsr i1_idle
+-  bcs i1_branch_20
+-  jmp i1_gate_no
+-i1_branch_20:
+-  lda #0
+-  sta @SNES_CMD
+-  lda #CMD_SYSINFO
+-  sta @MCU_CMD
+-  ldy #0
+-  lda #48
+-  sta !i1_budget
+-i1_gate_poll:
+-  jsr i1_snapshot
+-  bcs i1_branch_21
+-  jmp i1_gate_tick
+-i1_branch_21:
+-  jsr i1_snapshot
+-  bcs i1_branch_22
+-  jmp i1_gate_tick
+-i1_branch_22:
+-  lda #CMD_MCU_RDY
+-  sta @MCU_CMD
+-  jsr i1_wait
+-  rts
+-i1_gate_tick:
+-  dey
+-  beq i1_branch_23
+-  jmp i1_gate_poll
+-i1_branch_23:
+-  dec !i1_budget
+-  beq i1_branch_24
+-  jmp i1_gate_poll
+-i1_branch_24:
+-i1_gate_no:
+-  clc
+-  rts
+-i1_snapshot:
+-  lda @SNES_CMD
+-  cmp #CMD_SYSINFO
+-  beq i1_branch_25
+-  jmp i1_snap_no
+-i1_branch_25:
+-  lda @MCU_CMD
+-  cmp #CMD_SYSINFO
+-  beq i1_branch_26
+-  jmp i1_snap_no
+-i1_branch_26:
+-  lda @SYSINFO_BLK+SI2_MAGIC0
+-  cmp #$53
+-  beq i1_branch_27
+-  jmp i1_snap_no
+-i1_branch_27:
+-  lda @SYSINFO_BLK+SI2_MAGIC1
+-  cmp #$49
+-  beq i1_branch_28
+-  jmp i1_snap_no
+-i1_branch_28:
+-  lda @SYSINFO_BLK+SI2_VERSION
+-  cmp #2
+-  beq i1_branch_29
+-  jmp i1_snap_no
+-i1_branch_29:
+-  lda @SYSINFO_BLK+SI2_FLAGS
+-  and #$83
+-  beq i1_branch_30
+-  jmp i1_snap_no
+-i1_branch_30:
+-  ldx #0
+-i1_snap_id:
+-  lda @SYSINFO_BLK+SI2_FW_STR,x
+-  cmp @i1_id,x
+-  beq i1_branch_31
+-  jmp i1_snap_no
+-i1_branch_31:
+-  inx
+-  cpx #24
+-  beq i1_branch_32
+-  jmp i1_snap_id
+-i1_branch_32:
+-  lda @SYSINFO_BLK+SI2_MAGIC0
+-  cmp #$53
+-  beq i1_branch_33
+-  jmp i1_snap_no
+-i1_branch_33:
+-  lda @SYSINFO_BLK+SI2_MAGIC1
+-  cmp #$49
+-  beq i1_branch_34
+-  jmp i1_snap_no
+-i1_branch_34:
+-  sec
+-  rts
+-i1_snap_no:
+-  clc
+-  rts
+ i1_idle:
+   lda @SNES_CMD
+   cmp #CMD_MCU_RDY
+@@ -1056,7 +893,7 @@ i1_nibble:
+ i1_print_rom:
+   stx !print_src
+   pha
+-  lda #^i1_prompt
++  lda #^i1_waittext
+   jmp i1_print_common
+ i1_print_line:
+   pha
+diff --git a/snes/i1-resident.a65 b/snes/i1-resident.a65
+new file mode 100644
+index 00000000..663e9408
+--- /dev/null
++++ b/snes/i1-resident.a65
+@@ -0,0 +1,251 @@
++; Resident I1 gate, C0. Entry only from explicit experimental Memtest replacement.
++#include "memmap.i65"
++.link page $c0
++i1_menu_label: .byt "Library I1",0
++i1_menu_desc: .byt "Read-only; power off to exit",0
++i1_resident:
++  sei
++  cld
++  rep #$30 : .al : .xl
++  lda #0
++  tcd
++  sep #$20 : .as
++  lda #0
++  pha
++  plb
++  ; Hard lock until linked lifetime and hardware ownership are proven.
++  jmp i1_rfail
++i1_candidate:
++  ; All refusal paths terminal after selection. No native return.
++  lda @cover_request_pending
++  beq +
++  jmp i1_pre_bad
+++
++  jsr i1_ridle
++  bcs +
++  jmp i1_pre_bad
+++
++  lda @FM_CLIPINFO
++  cmp #$46
++  beq +
++  jmp i1_pre_bad
+++
++  lda @FM_CLIPINFO+1
++  cmp #$43
++  beq +
++  jmp i1_pre_bad
+++
++  lda @FM_CLIPINFO+2
++  cmp #FM_VERSION
++  beq +
++  jmp i1_pre_bad
+++
++  ; CJK modes refused for this first controlled ASCII projection.
++  lda @cur_lang
++  cmp #8
++  bcc +
++  jmp i1_pre_bad
+++
++  lda #$a7
++  sta @i1_active
++  stz $4200
++  stz $420c
++  lda #$8f
++  sta $2100
++  lda $4211
++  ; Restore C3..C6 from resident bank with IRQ/NMI stopped.
++  lda #FM_OP_BANK
++  sta @MCU_PARAM+8
++  lda #0
++  sta @SNES_CMD
++  lda #CMD_FM
++  sta @MCU_CMD
++  jsr i1_rwait
++  bcs +
++  jmp i1_pre_bad
+++
++  ; No borrowed code used in classic setup. FW proves full immutable
++  ; ranges at SI2, not a magic check.
++  lda #0
++  sta @BGX_ON
++  sta @CJK_NDIRTY
++  sta @mouse_ptr_on
++  sta @screen_dma_disable
++  sta @screen_dma_disable+1
++  lda #$80
++  sta $2115
++  jsl @ovl_call_genfonts
++  lda #$5a
++  sta $2107
++  lda #$52
++  sta $2108
++  lda #$40
++  sta $210b
++  lda #3
++  sta $2105
++  sta $212c
++  sta $212d
++  ; guarded native HDMA setup returns mask3F without BGX or restage.
++  jsl @bgx_call_shdma
++  lda #0
++  sta @idle_count
++  sta @idle_count+1
++  lda #$0f
++  sta @cur_bright
++  sta @tgt_bright
++  sta @menu_brightness
++  sta $2100
++  jmp i1_rgate
++i1_pre_bad:
++  jmp i1_rfail
++i1_ridle:
++  lda @MCU_CMD
++  bne i1_rno
++  lda @SNES_CMD
++  cmp #CMD_MCU_RDY
++  bne i1_rno
++  sec
++  rts
++i1_rno:
++  clc
++  rts
++i1_rwait:
++  ldx #48
++  ldy #0
++i1_rwloop:
++  jsr i1_ridle
++  bcs i1_rwok
++  dey
++  bne i1_rwloop
++  dex
++  bne i1_rwloop
++  clc
++i1_rwok:
++  rts
++i1_rgate:
++  jsr i1_ridle
++  bcc i1_rbad
++  lda #0
++  sta @SYSINFO_BLK+SI2_MAGIC0
++  sta @SYSINFO_BLK+SI2_MAGIC1
++  ldx #23
++i1_clearid:
++  sta @SYSINFO_BLK+SI2_FW_STR,x
++  dex
++  bpl i1_clearid
++  lda @SYSINFO_BLK+SI2_MAGIC0
++  ora @SYSINFO_BLK+SI2_MAGIC1
++  bne i1_rbad
++  ldx #23
++i1_checkzero:
++  lda @SYSINFO_BLK+SI2_FW_STR,x
++  bne i1_rbad
++  dex
++  bpl i1_checkzero
++  jsr i1_ridle
++  bcc i1_rbad
++  lda #0
++  sta @SNES_CMD
++  lda #CMD_SYSINFO
++  sta @MCU_CMD
++  ldy #0
++  lda #48
++  sta @i1_budget
++i1_rpoll:
++  jsr i1_rsnapshot
++  bcc i1_rtick
++  jsr i1_rsnapshot
++  bcc i1_rtick
++  lda #CMD_MCU_RDY
++  sta @MCU_CMD
++  jsr i1_rwait
++  bcc i1_rbad
++  ; Exact SI2 positive ID is firmware attestation of linked ranges.
++  ; No native command after arm; C5 entry begins HELLO.
++  jmp @i1_entry
++i1_rtick:
++  dey
++  bne i1_rpoll
++  lda @i1_budget
++  dec
++  sta @i1_budget
++  bne i1_rpoll
++i1_rbad:
++  jmp i1_rfail
++i1_rsnapshot:
++  jsr i1_rmarker
++  bcs i1_rsnap_start
++  clc
++  rts
++i1_rsnap_start:
++  ldx #23
++i1_ridloop:
++  lda @SYSINFO_BLK+SI2_FW_STR,x
++  cmp @i1_rid,x
++  beq i1_ridnext
++  clc
++  rts
++i1_ridnext:
++  dex
++  bpl i1_ridloop
++  jmp i1_rmarker
++i1_rmarker:
++  lda @MCU_CMD
++  cmp #CMD_SYSINFO
++  bne i1_rmno
++  lda @SNES_CMD
++  cmp #CMD_SYSINFO
++  bne i1_rmno
++  lda @SYSINFO_BLK+SI2_MAGIC0
++  cmp #$53
++  bne i1_rmno
++  lda @SYSINFO_BLK+SI2_MAGIC1
++  cmp #$49
++  bne i1_rmno
++  lda @SYSINFO_BLK+SI2_VERSION
++  cmp #2
++  bne i1_rmno
++  lda @SYSINFO_BLK+SI2_FLAGS
++  and #$83
++  bne i1_rmno
++  sec
++  rts
++i1_rmno:
++  clc
++  rts
++i1_rid: .byt "3.0.1-I1B8-01",0,0,0,0,0,0,0,0,0,0,0
++i1_rfail:
++  ; resident red terminal, no commands, even if C5 invalid.
++  lda #$8f
++  sta $2100
++  lda #0
++  sta $4200
++  sta $420c
++  sta $212c
++  sta $212d
++  sta $2131
++  sta $2121
++  lda #$8f
++  sta $2100
++  lda #$1f
++  sta $2122
++  stz $2122
++  lda #$0f
++  sta $2100
++i1_rspin:
++  bra i1_rspin
++
++; Called by experimental header only. Native volume behavior outside scope.
++i1_nmi_volume:
++  sep #$20 : .as
++  lda @i1_active
++  cmp #$a7
++  beq i1_nv_done
++  lda #0
++  pha
++  plb
++  lda #$ff
++  sta $2006
++i1_nv_done:
++  rep #$20 : .al
++  rtl
+diff --git a/snes/utils/hookcheck.py b/snes/utils/hookcheck.py
+index 03628de9..af464018 100644
+--- a/snes/utils/hookcheck.py
++++ b/snes/utils/hookcheck.py
+@@ -70,7 +70,7 @@ def main() -> int:
+     snes = Path(sys.argv[1] if len(sys.argv) > 1 else ".")
+     bad = []
+     hook = read_map(snes / "nmihook.map")
+-    main_map = read_map(snes / "main.map")
++    main_map = read_map(snes / (sys.argv[3] if len(sys.argv) > 3 else "main.map"))
+     data_map = read_map(snes / (sys.argv[2] if len(sys.argv) > 2 else "data.map"))
+     mm = read_defines(snes / "memmap.i65")
+     snes_c = (snes / "../src/snes.c").read_text(errors="replace")
+diff --git a/snes/utils/i1-data.py b/snes/utils/i1-data.py
+index 462ec76a..f4afc569 100644
+--- a/snes/utils/i1-data.py
++++ b/snes/utils/i1-data.py
+@@ -18,5 +18,5 @@ for label, size in layout.items():
+     lines.append(label + ":")
+     for offset in range(0,size,32):
+         lines.append("  .byt " + ",".join(["0"]*min(32,size-offset)))
+-lines.extend(("i1_state_end:", anchor))
++lines.extend(("i1_state_end:", "i1_active: .byt 0", anchor))
+ Path("i1-data.a65").write_text(original.replace(anchor,"\n".join(lines)))
+diff --git a/snes/utils/i1-entry.py b/snes/utils/i1-entry.py
+new file mode 100644
+index 00000000..147ae6ee
+--- /dev/null
++++ b/snes/utils/i1-entry.py
+@@ -0,0 +1,49 @@
++from pathlib import Path
++def variant(src,dst,old,new):
++    s=Path(src).read_text()
++    assert s.count(old)==1, (src, old)
++    Path(dst).write_text(s.replace(old,new,1))
++variant("memtest.a65","i1-memtest.a65",
++"""show_memtest:
++  jsl @fm_bank_ok
++  bcc mtg_fail
++  jmp @show_memtest_c3""",
++"""show_memtest:
++  jmp @i1_resident""")
++variant("contextdata.a65","i1-contextdata.a65",
++""" .word !mtext_mm_memtest
++ .byt  ^mtext_mm_memtest""",
++""" .word !i1_menu_label
++ .byt  ^i1_menu_label""")
++p=Path("i1-contextdata.a65")
++s=p.read_text()
++old=" .word !mdesc_mm_memtest\n .byt  ^mdesc_mm_memtest"
++assert s.count(old)==1
++p.write_text(s.replace(old," .word !i1_menu_desc\n .byt  ^i1_menu_desc",1))
++variant("menubggate.a65","i1-menubggate.a65",
++"""bgx_hdma_gate:
++  .as : .xl""",
++"""bgx_hdma_gate:
++  .as : .xl
++  lda @i1_active
++  cmp #$a7
++  beq bgxbhg_off""")
++variant("header.a65","i1-header.a65",
++"""    sep #$20 : .as
++    lda #$00 : pha : plb
++    lda #$ff : sta $2006
++    rep #$20 : .al""",
++"""    jsl @i1_nmi_volume
++    rep #$20 : .al
++    nop : nop : nop : nop : nop : nop : nop""")
++# Native cold clears WRAM to 55; warm restores the previous data image.
++# Clear the admission flag after both initialization operations.
++p=Path("main.a65")
++s=p.read_text()
++old="  jsr clear_wram\n"
++assert s.count(old)==1
++s=s.replace(old,old+"  lda #0\n  sta @i1_active\n",1)
++old="  ; The following initialization processes must not touch memory\n"
++assert s.count(old)==1
++s=s.replace(old,"  lda #0\n  sta @i1_active\n"+old,1)
++Path("i1-main.a65").write_text(s)
+diff --git a/src/i1_owner.c b/src/i1_owner.c
+index ddb12330..c567ba9f 100644
+--- a/src/i1_owner.c
++++ b/src/i1_owner.c
+@@ -15,10 +15,11 @@ extern int sd_offload,ff_sd_offload;
+ extern int i1_sd_quiesce(void);
+ extern int i1_usb_offline_verified(void);
+ static uint32_t generation;
+-static uint8_t menu_owner,armed,offline_boot;
++static uint8_t menu_owner,armed,offline_boot,prepared;
++static uint32_t cookie;
+ static uint32_t armed_generation;
+ void i1_owner_offline_boot(void){offline_boot=1;}
+-void i1_owner_disarm(void){armed=0;armed_generation=0;}
++void i1_owner_disarm(void){armed=0;prepared=0;armed_generation=0;}
+ void i1_owner_native_command(uint8_t cmd){(void)cmd;i1_owner_disarm();}
+ void i1_owner_mapper_change(void){i1_owner_invalidate();}
+ void i1_owner_invalidate(void){menu_owner=0;i1_owner_disarm();}
+@@ -26,16 +27,25 @@ void i1_owner_menu_loaded(void){
+  i1_owner_invalidate();
+  if(generation!=UINT32_MAX){generation++;menu_owner=1;}
+ }
+-static int verify(void){
++static int quiet(void){
+ #if I1_MANIFEST_APPROVED
+- uint8_t b[64];
+  if(!i1_usb_offline_verified()||!offline_boot||!menu_owner||!generation||get_snes_reset()||module_live()||
+  radio_active()||menu_music_active()||menu_music_locked()||menu_sfx_active()||
+  gameinfo_crc_on||sd_offload||ff_sd_offload||usbint_cmd_pending()||usbint_server_busy()||usbint_server_dat())return 0;
+  if((current_features&(FEAT_CMD_UNLOCK|FEAT_2100_LIMIT_NONE))!=(FEAT_CMD_UNLOCK|FEAT_2100_LIMIT_NONE))return 0;
++ return !(fpga_status() & 0xc000u);
++#else
++ return 0;
++#endif
++}
++static int verify(void){
++#if I1_MANIFEST_APPROVED
++ uint8_t b[64];uint32_t g=generation, end=0;
++ if(!quiet())return 0;
+  for(unsigned j=0;j<I1_RANGE_COUNT;j++){
+   uint32_t off=i1_ranges[j].offset,n=i1_ranges[j].size,crc=crc32_init();
+-  if(!n||off>=458752u||n>458752u-off)return 0;
++  if(!n||off<end||off>=458752u||n>458752u-off)return 0;
++  end=off+n;
+   while(n){uint16_t k=n>64?64:(uint16_t)n;if(sram_readblock(b,SRAM_MENU_ADDR+off,k)!=k)return 0;
+    for(unsigned i=0;i<k;i++)crc=crc32_update(crc,b[i]);
+    off+=k;n-=k;
+@@ -43,13 +53,31 @@ static int verify(void){
+   }
+   if(crc32_finalize(crc)!=i1_ranges[j].crc)return 0;
+  }
+- return I1_RANGE_COUNT>0 && !get_snes_reset();
++ return I1_RANGE_COUNT>0 && g==generation && quiet();
+ #else
+  return 0;
+ #endif
+ }
+-int i1_owner_can_publish(void){i1_owner_disarm();if(!verify())return 0;armed_generation=generation;armed=1;return 1;}
++/* PREPARED only during a successful fresh SI2 publication. Exit commits arm. */
++int i1_owner_can_publish(void){
++ i1_owner_disarm();
++ if(snes_get_mcu_cmd()!=SNES_CMD_SYSINFO||!verify()||
++    snes_get_mcu_cmd()!=SNES_CMD_SYSINFO)return 0;
++ prepared=1;armed_generation=generation;return 1;
++}
++void i1_owner_sysinfo_exit(void){
++ if(!prepared||armed_generation!=generation||get_snes_reset()||
++    snes_get_mcu_cmd()!=MCU_CMD_RDY||!quiet()||cookie==UINT32_MAX){
++  i1_owner_disarm();return;
++ }
++ prepared=0;armed=1;cookie++;
++}
+ int i1_owner_acquire(uint32_t *epoch,uint32_t *token){
+- if(!armed||armed_generation!=generation||!verify()||!i1_sd_quiesce()||get_snes_reset()){i1_owner_disarm();return 0;}
+- i1_owner_disarm();*epoch=generation;*token=generation;return 1;
++ uint32_t g=generation,c=cookie;
++ int eligible=armed&&armed_generation==g&&c;
++ i1_owner_disarm(); /* consume before any possible failure */
++ if(!eligible||snes_get_mcu_cmd()!=0x5b||!quiet()||
++    !i1_sd_quiesce()||!verify()||g!=generation||
++    snes_get_mcu_cmd()!=0x5b||get_snes_reset())return 0;
++ *epoch=g;*token=c;return 1;
+ }
+diff --git a/src/i1_owner.h b/src/i1_owner.h
+index 099e99eb..c28190d5 100644
+--- a/src/i1_owner.h
++++ b/src/i1_owner.h
+@@ -6,6 +6,7 @@ extern volatile uint8_t i1_offline;
+  * Default refuses all admission; no positive marker without proof. */
+ int i1_owner_acquire(uint32_t *epoch,uint32_t *token);
+ int i1_owner_can_publish(void);
++void i1_owner_sysinfo_exit(void);
+ void i1_owner_invalidate(void);
+ void i1_owner_disarm(void);
+ void i1_owner_native_command(uint8_t cmd);
+diff --git a/src/sysloop.c b/src/sysloop.c
+index af1b0b98..6b711765 100644
+--- a/src/sysloop.c
++++ b/src/sysloop.c
+@@ -17,6 +17,7 @@
+ void sysinfo_loop(void) {
+   int v2, sd_measured = 0;
+ #ifdef LIBRARY_I1
++  int i1_published = 0;
+   i1_owner_disarm();
+ #endif
+   echo_mcu_cmd();
+@@ -29,20 +30,27 @@ void sysinfo_loop(void) {
+   while(snes_get_mcu_cmd() == SNES_CMD_SYSINFO) {
+     if(v2) {
+ #ifdef LIBRARY_I1
+-      sram_writebyte(0,SRAM_SYSINFO_ADDR);
+-      sram_memset(SRAM_SYSINFO_ADDR+1,sizeof(sysinfo_blk_t)-1,0);
++      /* Once positive, keep the attestation stable until the SNES exits.
++         Refreshing here could revoke PREPARED after the SNES read it. */
++      if(!i1_published) {
+ #endif
+-      sd_measured = sysinfo_pass(sd_measured);
++        sd_measured = sysinfo_pass(sd_measured);
+ #ifdef LIBRARY_I1
+-      if(sram_readbyte(SRAM_SYSINFO_ADDR+2)==SYSINFO_VERSION && !(sram_readbyte(SRAM_SYSINFO_ADDR+3)&SYSINFO_FLAG_NOOVL)){
+-        if(snes_get_mcu_cmd()==SNES_CMD_SYSINFO && !get_snes_reset() && i1_owner_can_publish()){
++        const uint8_t blocked = SYSINFO_FLAG_NOOVL | SYSINFO_FLAG_SD_GONE | SYSINFO_FLAG_FS_BUSY;
++        if(sram_readbyte(SRAM_SYSINFO_ADDR+2)==SYSINFO_VERSION &&
++           !(sram_readbyte(SRAM_SYSINFO_ADDR+3)&blocked) && !get_snes_reset() &&
++           i1_owner_can_publish()) {
+           char id[24]="3.0.1-I1B8-01";
++          sram_writebyte(0,SRAM_SYSINFO_ADDR);
+           sram_writeblock(id,SRAM_SYSINFO_ADDR+offsetof(sysinfo_blk_t,fw_str),sizeof id);
++          sram_writebyte(SYSINFO_MAGIC1,SRAM_SYSINFO_ADDR+1);
++          if(!get_snes_reset() && snes_get_mcu_cmd()==SNES_CMD_SYSINFO) {
++            sram_writebyte(SYSINFO_MAGIC0,SRAM_SYSINFO_ADDR);
++            i1_published = 1;
++          } else {
++            i1_owner_disarm();
++          }
+         }
+-        sram_writebyte(SYSINFO_MAGIC1,SRAM_SYSINFO_ADDR+1);
+-        if(!get_snes_reset() && snes_get_mcu_cmd()==SNES_CMD_SYSINFO)
+-          sram_writebyte(SYSINFO_MAGIC0,SRAM_SYSINFO_ADDR);
+-        else i1_owner_disarm();
+       }
+ #endif
+     }
+@@ -51,7 +59,7 @@ void sysinfo_loop(void) {
+     netblk_host_watch();   /* the Link's line goes with a Link gone quiet, as in the menu */
+   }
+ #ifdef LIBRARY_I1
+-  if(get_snes_reset() || snes_get_mcu_cmd()!=MCU_CMD_RDY) i1_owner_disarm();
++  i1_owner_sysinfo_exit();
+ #endif
+   echo_mcu_cmd();
+ }

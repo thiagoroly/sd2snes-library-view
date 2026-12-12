@@ -1,0 +1,30 @@
+9225f6ec0131312269e4d29d6010c2df28528dd9
+999f39bb52dfafdf1580128053035513f952cd46
+42851bc26859f08b412f3a74c2461dcc0d90d562
+150080 r18-up/src/obj-mk3-stm32/firmware.stm
+12b3c53699e88c6a7d57036842d0616ae6f215dc48711e06dac7236f3d5268c1  r18-up/src/obj-mk3-stm32/firmware.stm
+164932 r18-out/src/obj-mk3-stm32/firmware.stm
+ace814f002c109412ff25d7eb91d6d7ad5f9c3797d0f0aa4f028d5eddcfffb09  r18-out/src/obj-mk3-stm32/firmware.stm
+  bank $C0: 132 bytes free
+  bank $C1: 289 bytes free
+  bank $C2: 362 bytes free
+  bank $C3: 328 bytes free
+  bank $C4: 473 bytes free
+  bank $C5: 36528 bytes free
+  bank $C6: 9477 bytes free
+hdrcheck: header.a65 banks ok
+hookcheck: hook stub 197 B, offsets ok; 6 routine copies fit
+  bank $C0: 726 bytes free
+  bank $C1: 291 bytes free
+  bank $C2: 362 bytes free
+  bank $C3: 328 bytes free
+  bank $C4: 473 bytes free
+  bank $C5: 39403 bytes free
+  bank $C6: 9477 bytes free
+hdrcheck: header.a65 banks ok
+hookcheck: hook stub 197 B, offsets ok; 6 routine copies fit
+opt-out menu equals the original upstream control build
+r18-out/src/obj-mk3-stm32/firmware.stm r17-normal/src/obj-mk3-stm32/firmware.stm differ: byte 5, line 1
+0b123c1913990b19a298cdb424d455611f5dbaa9387d11b4dc5ee81769de45f4  r18-out/src/obj-mk3-stm32/sd2snes-intermediate.bin
+0b123c1913990b19a298cdb424d455611f5dbaa9387d11b4dc5ee81769de45f4  r17-normal/src/obj-mk3-stm32/sd2snes-intermediate.bin
+opt-out STM body equals upstream control build

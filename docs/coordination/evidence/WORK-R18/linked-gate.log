@@ -1,0 +1,14 @@
+PASS: paired menu and native igmenu; EXT1 and C4 reserved tails and header/vectors except recomputed checksum preserved
+PASS: 489 existing WRAM labels; warm/cold A8 clears of 7E0F3E
+PASS: show_memtest -> C0FC5F -> C0FE39, C0 terminal loop C0FE64
+PASS: linked NMI guard and native byte store at $2006
+r18-up menu.bin 458752 5dd363e7940ab456abe204a8f1c74464b9fb717ef18cfe320299d07ff6ada396
+r18-up m3nu.bin 458752 5dd363e7940ab456abe204a8f1c74464b9fb717ef18cfe320299d07ff6ada396
+r18-up igmenu.bin 58005 950e49b3e74453e073ba2c9de256c04b40e3ed3a46078cad8700075116ad050a
+r18-out menu.bin 458752 f57c280deab065cf414725cd283be0be6ccc4b3bbf47d4b384a9a7ce8cea66fd
+r18-out m3nu.bin 458752 f57c280deab065cf414725cd283be0be6ccc4b3bbf47d4b384a9a7ce8cea66fd
+r18-out igmenu.bin 58005 950e49b3e74453e073ba2c9de256c04b40e3ed3a46078cad8700075116ad050a
+CRC envelopes for review only. C0/C1 contain runtime theme patches; C5 is borrowed.
+C00000..C10000 exclusive CRC32 B054C746
+C10000..C20000 exclusive CRC32 011E1EEE
+C50000..C60000 exclusive CRC32 960E9B2B

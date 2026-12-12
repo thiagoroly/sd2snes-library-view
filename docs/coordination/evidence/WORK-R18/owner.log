@@ -1,0 +1,3 @@
+PASS: actual owner and loop, synthetic range and host stubs
+PASS: repeat poll, one-use, fresh generation/cookie, invalidation, corrupt/overlap,
+      owner busy flags, missed publication/exit and reset during CRC/after publication
