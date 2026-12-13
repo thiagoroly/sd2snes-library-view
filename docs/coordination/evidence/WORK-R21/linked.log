@@ -1,0 +1,21 @@
+r21-up 458752 d805801035d7740051e45a606ef10bd66e94a0a82ab94c6488109f9766679bf5
+r20-up 458752 6919db44b66802a172e45dbc8020ff234da2db358c63be18c12bd80e6b414d00
+r20-out 458752 f57c280deab065cf414725cd283be0be6ccc4b3bbf47d4b384a9a7ce8cea66fd
+489 native WRAM symbols, A8 warm/cold clears at 7E0F3E
+C0FC36–C0FE19 exclusive CRC32 4534B603 resident gate, labels, ID and NMI wrapper
+C19F24–C19F28 exclusive CRC32 E4126A8A linked native dispatch JML
+C1C2A1–C1C2B8 exclusive CRC32 0A9FCD85 exact linked Memtest table row
+C56616–C57885 exclusive CRC32 20E9D54A local transport, PPU, text and font
+PASS locked: commands=[] I1 frames=0 terminal=C0FE04 stack_low=1FFE
+PASS cover: commands=[] I1 frames=0 terminal=C0FE01 stack_low=1FFE
+PASS not-idle: commands=[] I1 frames=0 terminal=C0FE01 stack_low=1FFD
+PASS bad-cap: commands=[] I1 frames=0 terminal=C0FE01 stack_low=1FFD
+PASS restage-timeout: commands=[80] I1 frames=0 terminal=C0FE01 stack_low=1FFB
+PASS failed-restage: commands=[80, 3] I1 frames=0 terminal=C0FE01 stack_low=1FFB
+PASS wrong-id: commands=[80, 3] I1 frames=0 terminal=C0FE01 stack_low=1FFB
+PASS bad-flags: commands=[80, 3] I1 frames=0 terminal=C0FE01 stack_low=1FFB
+PASS no-fresh: commands=[80, 3] I1 frames=0 terminal=C0FE01 stack_low=1FFB
+PASS no-vblank: commands=[80, 3, 85] I1 frames=0 terminal=C56821 stack_low=1FFB
+PASS wrong-token: commands=[80, 3, 85] I1 frames=87 terminal=C56821 stack_low=1FF7
+VRAM rows: ['Alfa', 'Aurora', 'Beta', 'Cafe'] stats: 4DBB7A54 0264 006A
+PASS positive: commands=[80, 3, 85] I1 frames=107 terminal=C56821 stack_low=1FF6

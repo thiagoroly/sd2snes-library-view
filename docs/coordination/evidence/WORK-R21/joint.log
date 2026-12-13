@@ -1,0 +1,28 @@
+r21-up 458752 d805801035d7740051e45a606ef10bd66e94a0a82ab94c6488109f9766679bf5
+r20-up 458752 6919db44b66802a172e45dbc8020ff234da2db358c63be18c12bd80e6b414d00
+r20-out 458752 f57c280deab065cf414725cd283be0be6ccc4b3bbf47d4b384a9a7ce8cea66fd
+489 native WRAM symbols, A8 warm/cold clears at 7E0F3E
+C0FC36–C0FE19 exclusive CRC32 4534B603 resident gate, labels, ID and NMI wrapper
+C19F24–C19F28 exclusive CRC32 E4126A8A linked native dispatch JML
+C1C2A1–C1C2B8 exclusive CRC32 0A9FCD85 exact linked Memtest table row
+C56616–C57885 exclusive CRC32 20E9D54A local transport, PPU, text and font
+PASS no CPU fetch wrong.img 0 -2
+PASS no CPU fetch short.img 0 -1
+PASS no CPU fetch card.img 3 -1
+PASS no CPU fetch card.img 4 -1
+PASS no CPU fetch card.img 5 -1
+PASS no CPU fetch card.img 6 -3
+PASS no CPU fetch card.img 14 -3
+PASS mode=8: commands=[80, 3] seal/rdy/hello/frames/fence/sectors/reset=[0, 0, 0, 0, 0, 1419, 0] terminal=C0FE01 sp=1FFB
+PASS mode=9: commands=[80, 3, 85] seal/rdy/hello/frames/fence/sectors/reset=[1, 0, 0, 0, 0, 1419, 1] terminal=C0FE01 sp=1FFB
+PASS mode=10: commands=[80, 3] seal/rdy/hello/frames/fence/sectors/reset=[0, 0, 0, 0, 0, 1419, 0] terminal=C0FE01 sp=1FFB
+PASS mode=11: commands=[80, 3] seal/rdy/hello/frames/fence/sectors/reset=[0, 0, 0, 0, 0, 903, 0] terminal=C0FE01 sp=1FFB
+PASS mode=12: commands=[80, 3] seal/rdy/hello/frames/fence/sectors/reset=[0, 0, 0, 0, 0, 1419, 0] terminal=C0FE01 sp=1FFB
+PASS mode=13: commands=[80, 3] seal/rdy/hello/frames/fence/sectors/reset=[0, 0, 0, 0, 0, 1419, 0] terminal=C0FE01 sp=1FFB
+PASS mode=15: commands=[80, 3, 85] seal/rdy/hello/frames/fence/sectors/reset=[1, 0, 0, 0, 0, 1419, 0] terminal=C0FE01 sp=1FFB
+PASS mode=16: commands=[80, 3] seal/rdy/hello/frames/fence/sectors/reset=[0, 0, 0, 0, 0, 1419, 1] terminal=C0FE01 sp=1FFB
+PASS mode=17: commands=[80, 3] seal/rdy/hello/frames/fence/sectors/reset=[1, 0, 0, 0, 0, 1419, 0] terminal=C0FE01 sp=1FFB
+VRAM Alfa Aurora Beta Cafe 4DBB7A54 0264 006E FENCE SENT - POWER OFF
+PASS mode=7: commands=[80, 3, 85] seal/rdy/hello/frames/fence/sectors/reset=[1, 111, 1, 111, 1, 1457, 0] terminal=C56821 sp=1FF6
+VRAM Alfa Aurora Beta Cafe 4DBB7A54 0264 006E FENCE SENT - POWER OFF
+PASS mode=0: commands=[80, 3, 85] seal/rdy/hello/frames/fence/sectors/reset=[1, 111, 1, 111, 1, 1457, 0] terminal=C56821 sp=1FF6

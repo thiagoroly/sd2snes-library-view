@@ -1,0 +1,5 @@
+pair_id=3.0.1-I1B8-01
+arm_build_id_le=D6E794AC
+menu_crc32=866CE852
+PASS 26 payloads; verified ZIP readback, paired overlay headers and CRCs
+WORK-R21-I1-REVIEW-ONLY.zip 733498 bytes SHA-256 2d4a135ad6d370baf3caefd9a0cf59f2a874b8b270de2341e08bbdb77dcec365

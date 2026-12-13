@@ -1,0 +1,16 @@
+======i1-contextdata.o65, base=0xC1BF52======
+C1BF52 gi_ctx_request
+C1C1FA kv_cc_time_limit
+C1C2E7 menu_enttab_cfg
+C1C121 menu_enttab_chip
+C1C199 menu_enttab_chip_mk2
+C1BF5D menu_enttab_filesel_context_file_gi
+C1C092 menu_enttab_filesel_favorites_context_gi
+C1C258 menu_enttab_mm
+C1BFEC menu_enttab_recent_context_gi
+C1C3BB menu_enttab_sgb
+C1C4BD menu_enttab_tour
+C1C24C text_ccmin_15
+C1C24F text_ccmin_16
+C1C252 text_ccmin_17
+C1C255 text_ccmin_18
