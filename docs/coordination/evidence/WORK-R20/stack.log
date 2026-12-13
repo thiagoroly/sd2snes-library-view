@@ -1,0 +1,25 @@
+closure byte.lto_priv.0@8028a08: i1_storage_read
+closure i1_wire_pump@80117f8: counted, bridge_stat, i1_storage_stat
+closure i1_wire_pump@8011afc: counted, bridge_stat, i1_storage_stat
+closure library_i1_enter@80161a2: NULL on I1 path
+closure finish_i1.constprop.0@80269bc: NULL on I1 path
+closure bridge_stat@801504c: i1_storage_stat
+closure counted.lto_priv.0@8028958: bridge_stat
+closure psram_stream_buf.constprop.0@802361e: NULL on I1 path
+closure internal_nprintf@801b61a: outchar, outstr
+closure internal_nprintf@801b730: outchar, outstr
+closure internal_nprintf@801b764: outchar, outstr
+closure internal_nprintf@801b768: outchar, outstr
+closure internal_nprintf@801b79c: outchar, outstr
+closure internal_nprintf@801b7ac: outchar, outstr
+closure internal_nprintf@801b7ba: outchar, outstr
+boot readback: direct-chain 376 B = main[96] -> i1_boot_verify[112] -> i1_sd_quiesce[24] -> cmd_fast.constprop.0[64] -> printf[16] -> internal_nprintf[48] -> outchar[8] -> uart_putc[8]
+restage: direct-chain 704 B = main[96] -> fileman_bank[16] -> file_open[24] -> f_open[104] -> dir_register[56] -> dir_find.part.0[56] -> dir_next.lto_priv.0[32] -> create_chain[24] -> put_fat[24] -> move_window.lto_priv.0[16] -> sync_window[24] -> disk_write[88] -> cmd_fast.constprop.0[64] -> printf[16] -> internal_nprintf[48] -> outchar[8] -> uart_putc[8]
+prepare: direct-chain 232 B = main[96] -> verify.lto_priv.0[104] -> sram_readblock[24] -> set_mcu_addr[8] -> spi_tx_byte[0]
+admission/session: direct-chain 1496 B = main[96] -> library_i1_enter[136] -> i1_wire_pump[104] -> counted.lto_priv.0[8] -> bridge_stat[8] -> i1_storage_stat[648] -> f_opendir[40] -> follow_path[48] -> dir_find.part.0[56] -> dir_next.lto_priv.0[32] -> create_chain[24] -> put_fat[24] -> move_window.lto_priv.0[16] -> sync_window[24] -> disk_write[88] -> cmd_fast.constprop.0[64] -> printf[16] -> internal_nprintf[48] -> outchar[8] -> uart_putc[8]
+reader pump: direct-chain 1264 B = i1_wire_pump[104] -> counted.lto_priv.0[8] -> bridge_stat[8] -> i1_storage_stat[648] -> f_opendir[40] -> follow_path[48] -> dir_find.part.0[56] -> dir_next.lto_priv.0[32] -> create_chain[24] -> put_fat[24] -> move_window.lto_priv.0[16] -> sync_window[24] -> disk_write[88] -> cmd_fast.constprop.0[64] -> printf[16] -> internal_nprintf[48] -> outchar[8] -> uart_putc[8]
+FatFs stat: direct-chain 1144 B = i1_storage_stat[648] -> f_opendir[40] -> follow_path[48] -> dir_find.part.0[56] -> dir_next.lto_priv.0[32] -> create_chain[24] -> put_fat[24] -> move_window.lto_priv.0[16] -> sync_window[24] -> disk_write[88] -> cmd_fast.constprop.0[64] -> printf[16] -> internal_nprintf[48] -> outchar[8] -> uart_putc[8]
+SysTick: direct-chain 88 B = SysTick_Handler[8] -> printf[16] -> internal_nprintf[48] -> outchar[8] -> uart_putc[8]
+TIM2: direct-chain 0 B = TIM2_IRQHandler[0]
+External branches counted with the caller retained; phase prefixes omit unrelated main branches.
+Indirect targets, interrupt context and exception frames are separate from direct-chain totals.

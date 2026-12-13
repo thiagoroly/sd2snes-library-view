@@ -1,0 +1,23 @@
+3233:0800f96c 000000f8 T i1_boot_verify
+3329:08015558 00000e80 t library_i1_enter
+3883:0802a414 00000001 r sandbox_no_admit
+4371:2000803e B __bss_end__
+4373:20010000 B __stack
+ 800d770:	f003 f94a 	bl	8010a08 <verify.lto_priv.0>
+ 800d774:	2800      	cmp	r0, #0
+ 800d776:	d0ca      	beq.n	800d70e <main+0xeae>
+ 800d778:	f01b fc9c 	bl	80290b4 <snes_get_mcu_cmd>
+ 800d77c:	2803      	cmp	r0, #3
+ 800d77e:	d1c6      	bne.n	800d70e <main+0xeae>
+ 800d780:	4998      	ldr	r1, [pc, #608]	@ (800d9e4 <main+0x1184>)
+ 800d782:	f891 32b4 	ldrb.w	r3, [r1, #692]	@ 0x2b4
+ 800d786:	2b00      	cmp	r3, #0
+ 800d788:	d1c1      	bne.n	800d70e <main+0xeae>
+ 800d78a:	4e97      	ldr	r6, [pc, #604]	@ (800d9e8 <main+0x1188>)
+ 800d78c:	f886 8000 	strb.w	r8, [r6]
+ 800d790:	f8df 82ac 	ldr.w	r8, [pc, #684]	@ 800da40 <main+0x11e0>
+ 800d794:	4f95      	ldr	r7, [pc, #596]	@ (800d9ec <main+0x118c>)
+ 800d796:	683b      	ldr	r3, [r7, #0]
+
+Contents of section .rodata:
+ 802a414 01                                   .               

@@ -1,0 +1,42 @@
+diff --git a/src/i1_manifest.h b/src/i1_manifest.h
+index e21fb6af..a2c30b73 100644
+--- a/src/i1_manifest.h
++++ b/src/i1_manifest.h
+@@ -1,6 +1,14 @@
+ #ifndef I1_MANIFEST_H
+ #define I1_MANIFEST_H
+-/* Replace only after COORD reviews linked executable ranges and offline
+- * ingress/IRQ/SD/DAC ownership. No fabricated CRC or assumed immutable bank. */
+-#define I1_MANIFEST_APPROVED 0
++#include <stdint.h>
++#define I1_MANIFEST_APPROVED 1
++/* candidate menu SHA256 d805801035d7740051e45a606ef10bd66e94a0a82ab94c6488109f9766679bf5 */
++#define I1_BOOT_IMAGE_CRC 0x866ce852u
++static const struct {uint32_t offset,size,crc;} i1_ranges[] = {
++ {0xfc36u,0x1e3u,0x4534b603u},
++ {0x19f24u,0x4u,0xe4126a8au},
++ {0x1c2a1u,0x17u,0x0a9fcd85u},
++ {0x56616u,0x126fu,0x20e9d54au},
++};
++#define I1_RANGE_COUNT (sizeof(i1_ranges)/sizeof(i1_ranges[0]))
+ #endif
+diff --git a/src/i1_owner.c b/src/i1_owner.c
+index c64d26b2..b718adf3 100644
+--- a/src/i1_owner.c
++++ b/src/i1_owner.c
+@@ -14,6 +14,7 @@
+ extern int sd_offload,ff_sd_offload;
+ extern int i1_sd_quiesce(void);
+ extern int i1_usb_offline_verified(void);
++static volatile const uint8_t sandbox_no_admit = 1;
+ static uint32_t generation;
+ static uint8_t menu_owner,armed,offline_boot,prepared;
+ static uint32_t cookie,restaged_generation;
+@@ -113,6 +114,7 @@ int i1_owner_can_publish(void){
+  i1_owner_disarm();
+  if(snes_get_mcu_cmd()!=SNES_CMD_SYSINFO||!quiet()||!i1_sd_quiesce()||!verify()||
+     snes_get_mcu_cmd()!=SNES_CMD_SYSINFO)return 0;
++ if(sandbox_no_admit)return 0;
+  prepared=1;armed_generation=generation;return 1;
+ }
+ int i1_owner_sysinfo_exit(void){

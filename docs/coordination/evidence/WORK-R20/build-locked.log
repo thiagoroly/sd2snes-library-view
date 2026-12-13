@@ -1,0 +1,27 @@
+  bank $C0: 228 bytes free
+  bank $C1: 289 bytes free
+  bank $C2: 362 bytes free
+  bank $C3: 328 bytes free
+  bank $C4: 473 bytes free
+  bank $C5: 34684 bytes free
+  bank $C6: 9477 bytes free
+hdrcheck: header.a65 banks ok
+hookcheck: hook stub 197 B, offsets ok; 6 routine copies fit
+Memory region         Used Size  Region Size  %age Used
+           flash:      149831 B     212480 B     70.52%
+             ram:       32718 B      65424 B     50.01%
+  OVLCHECK ovl6.stm: image+scratch end 0x20001a38, 8768 B before the loader's FIL
+  OVLCHECK ovl7.stm: image+scratch end 0x20001d04, 8052 B before the loader's FIL
+  OVLCHECK ovl1.stm: image+scratch end 0x20003c24, 84 B before the loader's FIL
+  OVLCHECK ovl2.stm: image+scratch end 0x20003b0c, 364 B before the loader's FIL
+  OVLCHECK ovl5.stm: image+scratch end 0x20003918, 864 B before the loader's FIL
+  ovlreach: game_cmd_serve:                 208 functions reached, 2 through pointers not followed
+  ovlreach: usbint_handler:                   1 functions reached, 0 through pointers not followed
+  ovlreach: exception/interrupt handlers:    13 functions reached, 1 through pointers not followed
+  ovlreach: the module API table:           187 functions reached, 2 through pointers not followed
+  ovlreach: the game loops:                 337 functions reached, 7 through pointers not followed
+  ovlreach: overlay imports:                329 functions reached from 172 overlay imports, 2 through pointers not followed
+  ovlreach: overlay code:                   418 functions, 0 calls through a pointer
+150496 r20-up/src/obj-mk3-stm32/firmware.stm
+cc3dc1724584b78847944e65fa328dffb8085a197a15f00564898c244a463b6d  r20-up/src/obj-mk3-stm32/firmware.stm
+dbabec274e61eb7fa0f10d4b883efb6b9ce0373814a6e428000eef29cdfdc89a  r20-up/src/obj-mk3-stm32/sd2snes-intermediate.bin

@@ -1,0 +1,358 @@
+diff --git a/src/cli.c b/src/cli.c
+index 9ec541a6..db7e5ca9 100644
+--- a/src/cli.c
++++ b/src/cli.c
+@@ -34,6 +34,9 @@
+ #include <stdint.h>
+ #include <stdlib.h>
+ #include "config.h"
++#ifdef LIBRARY_I1
++#include "i1_owner.h"
++#endif
+ #include "diskio.h"
+ #include "ff.h"
+ #include "timer.h"
+@@ -559,6 +562,9 @@ void cli_init(void) {
+ }
+ 
+ void cli_entrycheck() {
++#ifdef LIBRARY_I1
++  if(i1_boot_required()) return;
++#endif
+ #ifdef LIBRARY_I1
+   return;
+ #endif
+diff --git a/src/i1_owner.c b/src/i1_owner.c
+index e531fe90..c64d26b2 100644
+--- a/src/i1_owner.c
++++ b/src/i1_owner.c
+@@ -38,6 +38,44 @@ void i1_owner_menu_loaded(void){
+  i1_owner_invalidate();
+  if(generation!=UINT32_MAX){generation++;menu_owner=1;}
+ }
++#if I1_MANIFEST_APPROVED && !defined(I1_BOOT_IMAGE_CRC)
++#error I1 admission requires boot image provenance
++#endif
++
++int i1_boot_required(void) {
++#ifdef I1_BOOT_IMAGE_CRC
++ return 1;
++#else
++ return 0;
++#endif
++}
++
++/* Boot provenance independent of session approval. */
++int i1_boot_verify(int after_theme){
++#ifdef I1_BOOT_IMAGE_CRC
++ uint8_t b[64];
++ if(!get_snes_reset() || !i1_usb_offline_verified() || !i1_sd_quiesce() || (fpga_status()&0x8000u))return 0;
++ unsigned count=after_theme?I1_RANGE_COUNT:1;
++ uint32_t end=0;
++ for(unsigned j=0;j<count;j++){
++  uint32_t off=after_theme?i1_ranges[j].offset:0;
++  uint32_t n=after_theme?i1_ranges[j].size:0x70000u;
++  uint32_t expected=after_theme?i1_ranges[j].crc:I1_BOOT_IMAGE_CRC;
++  uint32_t crc=crc32_init();
++  if(!n||off<end||off>=0x70000u||n>0x70000u-off)return 0;
++  end=off+n;
++  while(n){uint16_t k=n>64?64:(uint16_t)n;
++   if(sram_readblock(b,SRAM_MENU_ADDR+off,k)!=k||!get_snes_reset())return 0;
++   for(unsigned i=0;i<k;i++)crc=crc32_update(crc,b[i]);
++   off+=k;n-=k;
++  }
++  if(crc32_finalize(crc)!=expected)return 0;
++ }
++ return count && get_snes_reset() && !(fpga_status()&0x8000u);
++#else
++ (void)after_theme;return 0;
++#endif
++}
+ static int quiet(void){
+ #if I1_MANIFEST_APPROVED
+  if(!i1_usb_offline_verified()||!offline_boot||!menu_owner||!generation||restaged_generation!=generation||!audio_stopped||get_snes_reset()||module_live()||
+diff --git a/src/i1_owner.h b/src/i1_owner.h
+index dfef2e4b..287eaab5 100644
+--- a/src/i1_owner.h
++++ b/src/i1_owner.h
+@@ -4,6 +4,8 @@
+ extern volatile uint8_t i1_offline;
+ /* Generated manifest must define exact linked immutable executable ranges.
+  * Default refuses all admission; no positive marker without proof. */
++int i1_boot_required(void);
++int i1_boot_verify(int after_theme);
+ int i1_owner_acquire(uint32_t *epoch,uint32_t *token);
+ int i1_owner_can_publish(void);
+ int i1_owner_sysinfo_exit(void);
+diff --git a/src/main.c b/src/main.c
+index e8808067..fd2a5592 100644
+--- a/src/main.c
++++ b/src/main.c
+@@ -134,6 +134,16 @@ static uint8_t wd_loop_test(void) {
+ /* 1 = the last menu load booted the tour: the menu effects are in SRAM_ONB_SFX_ADDR (memmap.h) */
+ static uint8_t sfx_in_tour;
+ 
++#ifdef LIBRARY_I1
++static void __attribute__((noreturn)) i1_boot_refuse(const char *phase) {
++  snes_reset(1);
++  i1_owner_invalidate();
++  i1_offline = 1;
++  printf("I1 boot refused: %s\n", phase);
++  for(;;) sleep_ms(1);
++}
++#endif
++
+ int main(void) {
+   power_init();
+ #ifdef GBC_WEDGE_DIAG
+@@ -203,6 +213,8 @@ int main(void) {
+     snes_boot_configured = 0;
+ #ifdef LIBRARY_I1
+     i1_owner_invalidate();
++    const int i1_proof_boot = i1_boot_required();
++    if(i1_proof_boot) snes_reset(1);
+ #endif
+     while(get_cic_state() == CIC_FAIL) {
+       rdyled(0);
+@@ -218,6 +230,9 @@ int main(void) {
+     uint8_t card_go = 0;
+     while(!card_go) {
+       if(disk_status(0) & (STA_NODISK)) {
++#ifdef LIBRARY_I1
++        if(i1_proof_boot) i1_boot_refuse("no card");
++#endif
+         snes_bootclear();
+         delay_ms(50);
+         snes_bootprint_version();
+@@ -232,6 +247,10 @@ int main(void) {
+         delay_ms(200);
+       }
+       file_open((uint8_t*)MENU_FILENAME, FA_READ);
++#ifdef LIBRARY_I1
++      if(i1_proof_boot && (file_status != FILE_OK || f_size(&file_handle)!=0x70000u))
++        i1_boot_refuse("menu open or size");
++#endif
+       if(file_status != FILE_OK) {
+         char *errorname;
+         errorname = get_fresult_friendlyname(file_res);
+@@ -252,8 +271,15 @@ int main(void) {
+         card_go = 1;
+       }
+       file_close();
++#ifdef LIBRARY_I1
++      if(i1_proof_boot && file_res) i1_boot_refuse("menu close");
++#endif
+     }
+-    if(fpga_config == FPGA_ROM) {
++    if(fpga_config == FPGA_ROM
++#ifdef LIBRARY_I1
++       && !i1_proof_boot
++#endif
++       ) {
+       snes_bootclear();
+       snes_bootprint_version();
+       snes_bootprint_center(12, "Loading ...");
+@@ -299,6 +325,13 @@ int main(void) {
+     /* The tour's image reaches over the menu effects' window ($CC-$CF): a load that tried
+        it, and the first menu load after it, move the window (msu1.c menu_sfx_window) --
+        to SRAM_ONB_SFX_ADDR while the tour runs, back to SRAM_MENU_SFX_ADDR after it. */
++#ifdef LIBRARY_I1
++    if(i1_proof_boot) {
++      snes_reset(1);
++      onboarding_pending = 0;
++      menu_handoff = 0;
++    }
++#endif
+     uint8_t sfx_move = onboarding_pending | sfx_in_tour;
+     if(!onboarding_pending || !load_rom((uint8_t*)ONBOARDING_FILENAME, SRAM_MENU_ADDR, 0)
+        || load_stream_res) {
+@@ -308,6 +341,9 @@ int main(void) {
+          not reach would still hold the image before it.  Meanwhile the console stays in
+          reset and a USB host is served: it can put the file back. */
+       while(!load_rom((uint8_t*)MENU_FILENAME, SRAM_MENU_ADDR, 0) || load_stream_res) {
++#ifdef LIBRARY_I1
++        if(i1_proof_boot) i1_boot_refuse("menu stream");
++#endif
+         printf("menu load failed\n");
+         snes_reset(1);
+         menu_handoff = 0;
+@@ -318,6 +354,9 @@ int main(void) {
+         }
+       }
+     }
++#ifdef LIBRARY_I1
++    if(i1_proof_boot && !i1_boot_verify(0)) i1_boot_refuse("full image");
++#endif
+     if(sfx_move) {
+       sfx_in_tour = onboarding_pending;
+       menu_sfx_window(sfx_in_tour ? SRAM_ONB_SFX_ADDR : SRAM_MENU_SFX_ADDR);
+@@ -358,9 +397,6 @@ int main(void) {
+     /* force memory size + mapper */
+     set_rom_mask(0x3fffff);
+     set_mapper(0x7);
+-#ifdef LIBRARY_I1
+-    if(!onboarding_pending && !menu_handoff) i1_owner_menu_loaded();
+-#endif
+     /* disable all cheats+hooks */
+     fpga_write_cheat(7, 0x3f00);
+     /* reset DAC */
+@@ -394,6 +430,9 @@ int main(void) {
+     /* The card is read here, with the console still held: once it is released the menu
+        waits for this loop's ready, and every card access in between lengthens that wait. */
+     STM.autoboot_enabled = cfg_is_autoboot_enabled();
++#ifdef LIBRARY_I1
++    if(i1_proof_boot) STM.autoboot_enabled = 0;
++#endif
+ #ifdef LIBRARY_I1
+     if(STM.autoboot_enabled) i1_owner_invalidate();
+ #endif
+@@ -422,6 +461,12 @@ int main(void) {
+     fpga_set_dac_boost(CFG.msu_volume_boost);
+     cfg_load_to_menu();
+     cfg_save();
++#ifdef LIBRARY_I1
++    if(i1_proof_boot) {
++      if(!i1_boot_verify(1)) i1_boot_refuse("resident ranges");
++      i1_owner_menu_loaded();
++    }
++#endif
+     if(!menu_handoff) snes_reset(0);
+     menu_handoff = 0;
+ 
+diff --git a/src/memory.c b/src/memory.c
+index 5b9f2271..f2c1a1b9 100644
+--- a/src/memory.c
++++ b/src/memory.c
+@@ -26,6 +26,9 @@ memory.c: RAM operations
+ 
+ 
+ #include "config.h"
++#ifdef LIBRARY_I1
++#include "i1_owner.h"
++#endif
+ #include "wdiag.h"
+ #include "uart.h"
+ #include "fpga.h"
+@@ -381,6 +384,12 @@ uint32_t load_abort_missing(uint8_t flags, int err, const char *name) {
+    stub stream and the MCU write pointer are needed on every pass. */
+ uint8_t load_stream_res;   /* memory.h */
+ 
++#ifdef LIBRARY_I1
++static int i1_boot_menu_path(const uint8_t *filename) {
++  return i1_boot_required() && strcmp((const char *)filename, MENU_FILENAME) == 0;
++}
++#endif
++
+ static void load_stream(const load_ctx_t *c) {
+   uint8_t  *filename  = c->filename;
+   uint32_t  base_addr = c->base_addr;
+@@ -400,12 +409,31 @@ static void load_stream(const load_ctx_t *c) {
+   }
+   set_mcu_addr(base_addr + romprops.load_address);
+   load_stream_res = 0;
++#ifdef LIBRARY_I1
++  const int strict_menu = i1_boot_menu_path(filename);
++  if(strict_menu && (base_addr != SRAM_MENU_ADDR || flags || ips_recore_active ||
++      c->filesize != 0x70000u || c->file_offset || romprops.offset || romprops.load_address)) {
++    load_stream_res = 0xff;
++    return;
++  }
++#endif
+   /* skip the stream on a survived recore reload (patched ROM is already in PSRAM) */
+   if(!(ips_recore_active && ips_recore_skip_restream)) {
+     file_open(filename, FA_READ);
++#ifdef LIBRARY_I1
++    if(strict_menu && (file_res || f_size(&file_handle)!=0x70000u)) {
++      if(!file_res) file_close();
++      load_stream_res=0xff;return;
++    }
++#endif
+     ff_sd_offload=1;
+     sd_offload_tgt=0;
+-    f_lseek(&file_handle, c->file_offset + romprops.offset);
++    FRESULT seek_result = f_lseek(&file_handle, c->file_offset + romprops.offset);
++#ifdef LIBRARY_I1
++    if(strict_menu && seek_result){ff_sd_offload=0;file_close();load_stream_res=0xff;return;}
++#else
++    (void)seek_result;
++#endif
+     uint32_t total_bytes_read = 0;
+     for(;;) {
+       ff_sd_offload=1;
+@@ -425,7 +453,13 @@ static void load_stream(const load_ctx_t *c) {
+     load_stream_res = file_res ? file_res
+                     : (!(flags & LOADROM_WITH_COMBO) && f_tell(&file_handle) < f_size(&file_handle)) ? 0xff : 0;
+     uart_putc('\n');
++#ifdef LIBRARY_I1
++    if(strict_menu && (total_bytes_read!=0x70000u || f_tell(&file_handle)!=0x70000u))load_stream_res=0xff;
++#endif
+     file_close();
++#ifdef LIBRARY_I1
++    if(strict_menu && file_res)load_stream_res=0xff;
++#endif
+   }
+ }
+ 
+@@ -1210,6 +1244,13 @@ static uint32_t load_open(load_ctx_t *c) {
+   }
+   c->filesize = file_handle.fsize; // won't be correct for combo roms
+ 
++#ifdef LIBRARY_I1
++  if(i1_boot_menu_path(filename) && c->filesize != 0x70000u) {
++    file_close();
++    return 0;
++  }
++#endif
++
+   /* SFROM container: the SNES image sits inside the file, at an offset and with a
+      size of its own */
+   const char *dot = strrchr((const char*)filename, '.');
+@@ -1424,6 +1465,9 @@ static uint32_t load_identify(load_ctx_t *c) {
+ #endif
+   }
+   file_close();
++#ifdef LIBRARY_I1
++  if(i1_boot_menu_path(c->filename) && file_res) return 0;
++#endif
+ 
+   if(flags & LOADROM_WITH_COMBO) {
+     printf("Combo Transition...");
+@@ -1744,6 +1788,9 @@ uint32_t load_rom(uint8_t* filename, uint32_t base_addr, uint8_t flags) {
+                    .flags     = flags,
+                    .is_menu   = (filename == (uint8_t*)MENU_FILENAME
+                                  || filename == (uint8_t*)ONBOARDING_FILENAME) };
++#ifdef LIBRARY_I1
++  if(i1_boot_menu_path(filename)) c.is_menu = 1;
++#endif
+   tick_t ticksstart = getticks();
+ 
+   dirindex_drop();                    /* the ROM area holds the directory index in menu mode */
+@@ -1820,6 +1867,9 @@ uint32_t load_rom(uint8_t* filename, uint32_t base_addr, uint8_t flags) {
+   }
+   load_reconfigure_fpga(&c);
+   load_stream(&c);
++#ifdef LIBRARY_I1
++  if(i1_boot_menu_path(filename) && load_stream_res) return 0;
++#endif
+ 
+   /* Single-pass recore (optimization): decide a cartridge-type change RIGHT AFTER
+      the stream, BEFORE the expensive tail (BSX/features/SaveRAM CRC/init 196KB
+diff --git a/src/sysloop.c b/src/sysloop.c
+index 1608ed8e..85aaeb20 100644
+--- a/src/sysloop.c
++++ b/src/sysloop.c
+@@ -26,12 +26,14 @@ static void i1_sealed_sysinfo_exit(int published) {
+   sram_writebyte(0, SRAM_SYSINFO_ADDR);
+   if(published && cmd == MCU_CMD_RDY && i1_owner_sysinfo_exit()) {
+     snes_set_mcu_cmd(0);
++    if(get_snes_reset())goto locked;
+     snes_set_snes_cmd(MCU_CMD_RDY);
+     while(!get_snes_reset() && !(cmd = snes_get_mcu_cmd()))
+       sleep_ms(1);
+     if(!get_snes_reset() && cmd == 0x5b)
+       library_i1_enter();
+   }
++locked:
+   i1_owner_disarm();
+   for(;;) sleep_ms(1);
+ }
