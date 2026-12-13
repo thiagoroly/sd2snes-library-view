@@ -1,10 +1,2 @@
-# INBOX — ciclo 39 (2026-12-13 BRT)
-G1/B2 D24 PASS restritos; G2 aberto.
-| Agente | Missão | Estado |
-|---|---|---|
-| FW | FW-R21 | REVIEWED via R20 integration |
-| UI | UI-R21 | REVIEWED |
-| LM | LM-R15 | REVIEWED |
-| UQ | UQ-R20 | REVIEWED |
-| WORK | [WORK-R21](missions/work/WORK-R21.md) | READY |
-Leia REVIEW-C39. Preparar candidato físico I1 para revisão COORD, não instalação. Sem novo FPGA, produção, merge, cartão, I2/I3 ou alterações de escopo. Default locked preservado.
+# INBOX — ciclo 40 (2026-12-13 BRT)
+WORK-R21 reviewed. Controlled physical P0/I1 authorized for exact package per REVIEW-C40, owner only. G2 open. All agents WAIT (FW-R21, UI-R21, LM-R15, UQ-R20, WORK-R21 reviewed). No new build, release, merge, I2/I3, card operation by agents. Await owner evidence and official rollback.
