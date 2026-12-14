@@ -1,0 +1,12 @@
+diff --git a/src/sysinfo.c b/src/sysinfo.c
+--- a/src/sysinfo.c
++++ b/src/sysinfo.c
+@@ -182,8 +182,4 @@
+   memset(&si, 0, sizeof(si));
+-#ifndef LIBRARY_I1
+   si.magic[0] = SYSINFO_MAGIC0;
+   si.magic[1] = SYSINFO_MAGIC1;
+-#else
+-  sram_writebyte(0,SRAM_SYSINFO_ADDR);
+-#endif
+   si.version = SYSINFO_VERSION;
