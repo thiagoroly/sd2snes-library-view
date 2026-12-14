@@ -1,0 +1,203 @@
+; I2 transport-independent controller, opt-in only.
+; Included in i1-client.a65 C5, A8/X16 DB7E DP0, NMI/IRQ/HDMA off.
+; Adapter returns carry set only for fully validated, consumed response.
+; No assigned wire operations here. Stubs fail closed.
+i2_enter:
+  lda !i1_error_seen
+  bne i2_lock
+  lda !i1_count
+  cmp #11
+  bcs i2_lock
+  stz !i2_selected
+  stz !i2_held
+  stz !i2_cancel
+  ; Actual shared ticket stays in i1_identity+8; never reset or shadow it.
+  jsr i2_adapter_capability
+  bcc i2_lock
+i2_redraw:
+  jsr i1_render
+  lda !i1_count
+  beq i2_visible
+  ; Draw selector in column 0 (titles occupy columns 1..30).
+  rep #$20 : .al
+  lda !i2_selected
+  and #$00ff
+  clc
+  adc #4
+  asl
+  asl
+  asl
+  asl
+  asl
+  clc
+  adc #$0800
+  sta @$002116
+  sep #$20 : .as
+  lda #$0d                 ; dash, ASCII '-' minus $20
+  sta @$002118
+  lda #0
+  sta @$002119
+i2_visible:
+  jsr i1_show
+i2_loop:
+  jsr i2_pad
+  bcc i2_lock
+  lda !i2_edges
+  bit #$80                 ; B first serial bit (stored as bit7)
+  bne i2_back
+  bit #$08                 ; Up
+  bne i2_up
+  bit #$04                 ; Down
+  bne i2_down
+  bit #$02                 ; Left
+  bne i2_prev
+  bit #$01                 ; Right
+  bne i2_next
+  bra i2_loop
+i2_up:
+  lda !i2_selected
+  beq i2_loop
+  dec !i2_selected
+  bra i2_redraw
+i2_down:
+  lda !i2_selected
+  inc
+  cmp !i1_count
+  bcs i2_loop
+  sta !i2_selected
+  bra i2_redraw
+i2_prev:
+  ldx #36
+  bra i2_request_page
+i2_next:
+  ldx #32
+i2_request_page:
+  ldy #0
+i2_cursor_copy:
+  lda @i1_page,x
+  sta !i2_cursor,y
+  inx
+  iny
+  cpy #4
+  bne i2_cursor_copy
+  lda !i2_cursor
+  and !i2_cursor+1
+  and !i2_cursor+2
+  and !i2_cursor+3
+  cmp #$ff
+  beq i2_loop
+  stz !i2_cancel
+  jsr i2_ticket_next
+  bcc i2_lock
+  jsr i2_adapter_page
+  bcc i2_lock
+  lda !i2_cancel
+  bne i2_back
+  lda !i1_count
+  cmp #11
+  bcs i2_lock
+  stz !i2_selected
+  jmp i2_redraw
+i2_back:
+  jsr i2_ticket_next
+  bcc i2_lock
+  jsr i2_adapter_return
+  ; Even a successful stub cannot authorize native execution.
+  ; Future negotiated adapter must transfer to resident COMMIT/spin.
+  jmp i2_lock
+i2_lock:
+  stz !i1_count
+  stz !i2_selected
+  jsr i1_render
+  jmp i1_fail
+; Increment live logical ticket without wrap; preserve on overflow.
+i2_ticket_next:
+  lda !i1_identity+8
+  and !i1_identity+9
+  and !i1_identity+10
+  and !i1_identity+11
+  cmp #$ff
+  beq i2_ticket_bad
+  inc !i1_identity+8
+  bne i2_ticket_ok
+  inc !i1_identity+9
+  bne i2_ticket_ok
+  inc !i1_identity+10
+  bne i2_ticket_ok
+  inc !i1_identity+11
+i2_ticket_ok:
+  sec
+  rts
+i2_ticket_bad:
+  clc
+  rts
+; Poll VBlank edge bounded (no ISR), manual serial controller 1.
+; First eight bits B,Y,Select,Start,Up,Down,Left,Right.
+; A8/X16, preserves neither X nor Y. No mailbox.
+i2_pad:
+  ldx #0
+i2_pad_low:
+  lda @$004212
+  bpl i2_pad_high_init
+  dex
+  bne i2_pad_low
+  clc
+  rts
+i2_pad_high_init:
+  ldx #0
+i2_pad_high:
+  lda @$004212
+  bmi i2_pad_latch
+  dex
+  bne i2_pad_high
+  clc
+  rts
+i2_pad_latch:
+  lda #1
+  sta @$004016
+  lda #0
+  sta @$004016
+  stz !i2_raw
+  ldx #8
+i2_pad_bit:
+  lda @$004016
+  lsr
+  rol !i2_raw
+  dex
+  bne i2_pad_bit
+  ; Consume remaining 8 serial bits so no partial controller transaction.
+  ldx #8
+i2_pad_tail:
+  lda @$004016
+  dex
+  bne i2_pad_tail
+  lda !i2_held
+  eor #$ff
+  and !i2_raw
+  sta !i2_edges
+  lda !i2_raw
+  sta !i2_held
+  sec
+  rts
+; Called between completed transport exchanges by future busy adapter.
+; Latches B; caller must cancel using negotiated operation, consume reply,
+; then CLOSE before RETURN. No blind command or asynchronous mailbox access.
+i2_busy_sample:
+  jsr i2_pad
+  bcc i2_busy_bad
+  lda !i2_edges
+  and #$80
+  beq i2_busy_ok
+  lda #1
+  sta !i2_cancel
+i2_busy_ok:
+  sec
+  rts
+i2_busy_bad:
+  clc
+  rts
+i2_adapter_capability:
+i2_adapter_page:
+i2_adapter_return:
+  clc
+  rts
