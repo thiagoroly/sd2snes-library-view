@@ -4,20 +4,29 @@
 ; No assigned wire operations here. Stubs fail closed.
 i2_enter:
   lda !i1_error_seen
-  bne i2_lock
+  beq i2_skip_0
+  jmp i2_lock
+i2_skip_0:
   lda !i1_count
   cmp #11
-  bcs i2_lock
+  bcc i2_skip_1
+  jmp i2_lock
+i2_skip_1:
   stz !i2_selected
   stz !i2_held
   stz !i2_cancel
   ; Actual shared ticket stays in i1_identity+8; never reset or shadow it.
   jsr i2_adapter_capability
-  bcc i2_lock
+  bcs i2_skip_2
+  jmp i2_lock
+i2_skip_2:
 i2_redraw:
   jsr i1_render
+  jsr i2_clear_markers
   lda !i1_count
-  beq i2_visible
+  bne i2_skip_3
+  jmp i2_visible
+i2_skip_3:
   ; Draw selector in column 0 (titles occupy columns 1..30).
   rep #$20 : .al
   lda !i2_selected
@@ -41,34 +50,50 @@ i2_visible:
   jsr i1_show
 i2_loop:
   jsr i2_pad
-  bcc i2_lock
+  bcs i2_skip_4
+  jmp i2_lock
+i2_skip_4:
   lda !i2_edges
   bit #$80                 ; B first serial bit (stored as bit7)
-  bne i2_back
+  beq i2_skip_5
+  jmp i2_back
+i2_skip_5:
   bit #$08                 ; Up
-  bne i2_up
+  beq i2_skip_6
+  jmp i2_up
+i2_skip_6:
   bit #$04                 ; Down
-  bne i2_down
+  beq i2_skip_7
+  jmp i2_down
+i2_skip_7:
   bit #$02                 ; Left
-  bne i2_prev
+  beq i2_skip_8
+  jmp i2_prev
+i2_skip_8:
   bit #$01                 ; Right
-  bne i2_next
-  bra i2_loop
+  beq i2_skip_9
+  jmp i2_next
+i2_skip_9:
+  jmp i2_loop
 i2_up:
   lda !i2_selected
-  beq i2_loop
+  bne i2_skip_10
+  jmp i2_loop
+i2_skip_10:
   dec !i2_selected
-  bra i2_redraw
+  jmp i2_redraw
 i2_down:
   lda !i2_selected
   inc
   cmp !i1_count
-  bcs i2_loop
+  bcc i2_skip_11
+  jmp i2_loop
+i2_skip_11:
   sta !i2_selected
-  bra i2_redraw
+  jmp i2_redraw
 i2_prev:
   ldx #36
-  bra i2_request_page
+  jmp i2_request_page
 i2_next:
   ldx #32
 i2_request_page:
@@ -79,37 +104,73 @@ i2_cursor_copy:
   inx
   iny
   cpy #4
-  bne i2_cursor_copy
+  beq i2_skip_12
+  jmp i2_cursor_copy
+i2_skip_12:
   lda !i2_cursor
   and !i2_cursor+1
   and !i2_cursor+2
   and !i2_cursor+3
   cmp #$ff
-  beq i2_loop
+  bne i2_skip_13
+  jmp i2_loop
+i2_skip_13:
   stz !i2_cancel
   jsr i2_ticket_next
-  bcc i2_lock
+  bcs i2_skip_14
+  jmp i2_lock
+i2_skip_14:
   jsr i2_adapter_page
-  bcc i2_lock
+  bcs i2_skip_15
+  jmp i2_lock
+i2_skip_15:
   lda !i2_cancel
-  bne i2_back
+  beq i2_skip_16
+  jmp i2_back
+i2_skip_16:
   lda !i1_count
   cmp #11
-  bcs i2_lock
+  bcc i2_skip_17
+  jmp i2_lock
+i2_skip_17:
   stz !i2_selected
   jmp i2_redraw
 i2_back:
   jsr i2_ticket_next
-  bcc i2_lock
+  bcs i2_skip_18
+  jmp i2_lock
+i2_skip_18:
   jsr i2_adapter_return
   ; Even a successful stub cannot authorize native execution.
   ; Future negotiated adapter must transfer to resident COMMIT/spin.
   jmp i2_lock
 i2_lock:
+  jsr i2_clear_markers
   stz !i1_count
   stz !i2_selected
   jsr i1_render
   jmp i1_fail
+; Clear column zero for all ten rows, with display forced blank.
+i2_clear_markers:
+  lda #$8f
+  sta @$002100
+  ldx #$0880
+i2_clear_marker_loop:
+  rep #$20 : .al
+  txa
+  sta @$002116
+  clc
+  adc #32
+  tax
+  sep #$20 : .as
+  lda #0
+  sta @$002118
+  sta @$002119
+  cpx #$09c0
+  beq i2_skip_19
+  jmp i2_clear_marker_loop
+i2_skip_19:
+  rts
 ; Increment live logical ticket without wrap; preserve on overflow.
 i2_ticket_next:
   lda !i1_identity+8
@@ -117,13 +178,21 @@ i2_ticket_next:
   and !i1_identity+10
   and !i1_identity+11
   cmp #$ff
-  beq i2_ticket_bad
+  bne i2_skip_20
+  jmp i2_ticket_bad
+i2_skip_20:
   inc !i1_identity+8
-  bne i2_ticket_ok
+  beq i2_skip_21
+  jmp i2_ticket_ok
+i2_skip_21:
   inc !i1_identity+9
-  bne i2_ticket_ok
+  beq i2_skip_22
+  jmp i2_ticket_ok
+i2_skip_22:
   inc !i1_identity+10
-  bne i2_ticket_ok
+  beq i2_skip_23
+  jmp i2_ticket_ok
+i2_skip_23:
   inc !i1_identity+11
 i2_ticket_ok:
   sec
@@ -138,18 +207,26 @@ i2_pad:
   ldx #0
 i2_pad_low:
   lda @$004212
-  bpl i2_pad_high_init
+  bmi i2_skip_24
+  jmp i2_pad_high_init
+i2_skip_24:
   dex
-  bne i2_pad_low
+  beq i2_skip_25
+  jmp i2_pad_low
+i2_skip_25:
   clc
   rts
 i2_pad_high_init:
   ldx #0
 i2_pad_high:
   lda @$004212
-  bmi i2_pad_latch
+  bpl i2_skip_26
+  jmp i2_pad_latch
+i2_skip_26:
   dex
-  bne i2_pad_high
+  beq i2_skip_27
+  jmp i2_pad_high
+i2_skip_27:
   clc
   rts
 i2_pad_latch:
@@ -164,13 +241,17 @@ i2_pad_bit:
   lsr
   rol !i2_raw
   dex
-  bne i2_pad_bit
+  beq i2_skip_28
+  jmp i2_pad_bit
+i2_skip_28:
   ; Consume remaining 8 serial bits so no partial controller transaction.
   ldx #8
 i2_pad_tail:
   lda @$004016
   dex
-  bne i2_pad_tail
+  beq i2_skip_29
+  jmp i2_pad_tail
+i2_skip_29:
   lda !i2_held
   eor #$ff
   and !i2_raw
@@ -184,10 +265,14 @@ i2_pad_tail:
 ; then CLOSE before RETURN. No blind command or asynchronous mailbox access.
 i2_busy_sample:
   jsr i2_pad
-  bcc i2_busy_bad
+  bcs i2_skip_30
+  jmp i2_busy_bad
+i2_skip_30:
   lda !i2_edges
   and #$80
-  beq i2_busy_ok
+  bne i2_skip_31
+  jmp i2_busy_ok
+i2_skip_31:
   lda #1
   sta !i2_cancel
 i2_busy_ok:
