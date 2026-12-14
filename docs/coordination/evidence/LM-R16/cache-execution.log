@@ -1,0 +1,21 @@
+GCC 14.2.0; exact local cache-benchmark.c blob 36f5790df5463a7822dbb9821cbba14030e0b7e4.
+cc -std=c99 -O2 -Wall -Wextra -Werror -Wno-unused-function -pedantic cache-benchmark.c -o /tmp/lm16/cache-bench
+All 4 scales x 4 cache configurations x 6 pages checked against source-object oracle, PASS 96; all real POSIX STAT retained. No changes to reader/adapter.
+n slots first_reads first_bytes second_reads second_bytes warm_reads warm_bytes
+100 2 684 349508 339 173323 325 166085
+100 4 128 65291 65 33210 41 20957
+100 8 43 21911 21 10717 18 9181
+100 16 30 15255 8 4061 12 6109
+1000 2 9306 4763856 4692 2401964 4682 2396844
+1000 4 5424 2776816 2575 1318332 2541 1300924
+1000 8 2585 1323384 1935 990652 2148 1099708
+1000 16 510 261018 179 91614 214 109534
+8000 2 71365 36537020 38196 19555422 37203 19047006
+8000 4 31454 16103053 20449 10469423 19357 9910319
+8000 8 16830 8615565 13890 7111215 13237 6776879
+8000 16 3890 1990285 1494 764463 1487 760879
+16000 2 144164 73808648 70564 36127440 75726 38770384
+16000 4 64385 32962796 34842 17838440 39925 20440936
+16000 8 34516 17670864 11597 5937000 27320 13987176
+16000 16 7845 4015644 2787 1426612 3046 1559220
+Counts backend file read requests, not hardware sectors. Host wrapper reserves 16 slots regardless configured capacity; not MCU implementation. No cache reuse across sessions, same immutable source for one session. Logical reader cache misses and STAT unchanged. No sanitizer run for this additional experiment yet.
