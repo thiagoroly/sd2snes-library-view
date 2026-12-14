@@ -1,0 +1,3 @@
+Command: cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -g test.c -o test && ASAN_OPTIONS=detect_leaks=0 ./test
+PASS 72 checks, 13 callback requests
+Exit 0. Host copy of header with comments omitted, same executable statements. Callbacks simulated. No target build. LSan disabled.
