@@ -1,0 +1,37 @@
+diff --git a/src/sysloop.c b/src/sysloop.c
+--- a/src/sysloop.c
++++ b/src/sysloop.c
+@@ -44,4 +44,13 @@
+ #ifdef LIBRARY_I1
+   i1_owner_disarm();
++  uint8_t intent[12];
++  snescmd_readblock(intent,SNESCMD_MCU_PARAM,sizeof intent);
++  int explicit_intent=1;
++  static const uint8_t expected[12]="I1-ADMIT-V01";
++  for(unsigned i=0;i<sizeof intent;i++)
++    if(intent[i]!=expected[i])explicit_intent=0;
++  if(explicit_intent)
++    for(unsigned i=0;i<sizeof intent;i++)
++      snescmd_writebyte(0,SNESCMD_MCU_PARAM+i);
+ #endif
+   echo_mcu_cmd();
+@@ -56,3 +65,3 @@
+       if(sram_readbyte(SRAM_SYSINFO_ADDR+2)==SYSINFO_VERSION &&
+          !(sram_readbyte(SRAM_SYSINFO_ADDR+3)&blocked) &&
+-         i1_owner_restage_ready()) {
++         explicit_intent && i1_owner_restage_ready()) {
+diff --git a/snes/i1-resident.a65 b/snes/i1-resident.a65
+--- a/snes/i1-resident.a65
++++ b/snes/i1-resident.a65
+@@ -113,2 +113,8 @@
++  ldx #11
++i1_intent_copy:
++  lda @i1_intent,x
++  sta @MCU_PARAM,x
++  dex
++  bpl i1_intent_copy
+   lda #CMD_SYSINFO
+   sta @MCU_CMD
+@@ -180,1 +186,2 @@
++i1_intent: .byt "I1-ADMIT-V01"
+ i1_rid: .byt "3.0.1-I1B8-01",0,0,0,0,0,0,0,0,0,0,0
