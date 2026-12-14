@@ -1,0 +1,89 @@
+LM-R16 2026-12-14 — actual local execution (Linux host GCC Debian 14.2.0-19, Python 3.13.5).
+Git network clone failed DNS; sources manually transcribed from Git connector and git hash-object EXACT:
+LM-R12/reader.c 8aa0880c9c1e64f8c7e74341a7cd9c92a0af5bf2
+LM-R12/pipeline.c 5d8a36059b6c7d9096d8143822e7c36a0abecc49
+LM-R12/adapter.c daa134acb1455120f8183efa743c67781f783737
+LM-R16/scale-fixture.py f3c5df5e9fdf01aadbbf758ca8fac515e8fce964
+LM-R16/benchmark.c f3425fdadb4347c96234c799fe2ffa2944a5b7c1
+LM-R16/reader-scale.c 69f9d053d2412f09dc5314c391159001ad12246c
+$ for n in 100 1000 8000 16000; do python3 scale-fixture.py /tmp/lm16/data/$n $n --files; done
+n size sha256 eligible titles
+100 8669 620fe747207e0ebc1460181087c94a86bcd7929cf9ec07bbbc2ed7a2ec1a5441 94 30
+1000 84446 65abca1f32fac49529ff8322262220b142d2d93c360e9cebfc86b923ae908fa3 934 305
+8000 673839 e056f59e2c26728cfd8601b876d0b8da72ce40def50ce9d12ebcf46e909ae1cf 7470 2422
+16000 1347252 4e88be07541fd96f076626fe8d9496ced2b34bf36c0c3940d9ea3826aba343ff 14940 4844
+$ cc -std=c99 -O2 -Wall -Wextra -Werror -pedantic reader-scale.c -o /tmp/lm16/reader-scale
+$ /tmp/lm16/reader-scale /tmp/lm16/data/N (each N)
+OPEN status DONE=1 grouped=1, 3 runs each.
+n steps reads bytes ticks wall_us[3] cpu_us[3] io_us[3]
+100 9569 408 208511 42 223,161,125 199,161,125 155,118,85
+1000 93446 5048 2584100 454 3861,4176,2188 3685,4176,2187 3398,3341,1695
+8000 745839 36495 18684510 3390 22598,24329,43382 22565,24328,43382 18477,18856,32589
+16000 1491252 73074 37411896 6779 48186,55785,43433 48182,55783,43432 36686,42319,32121
+Independent reference GROUP (whole file in host memory, not MCU candidate):
+n eligible total stats wall_us cpu_us stat_us sort_us representative_sha256
+100 94 30 99 378 378 372 7 08edb6e864833211e91ab22be43cf6b21067d31a0c42e1a49a34d7bab881647a
+1000 934 305 992 4599 4599 4534 123 20ec1eccd60e7bc97a86c314e97f4e7ae7da41f21d22b9d6f91df900a24967cc
+8000 7470 2422 7937 23990 23988 22659 1056 90e4b3670ded245f5726922565a58b38cc5b70a22565589db245f865af962fa5
+16000 14940 4844 15874 63436 63433 61722 3085 c2f1d8c5e158afa645570bb994c62b218a65294592562bce5958416f2113cf60
+All four FULL ordered ordinal SHA256, first/second/last page, total, eligible, five queries total+first20 matched Python source-object oracle. 
+$ cc -std=c99 -O1 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -g -no-pie reader-scale.c -o /tmp/lm16/reader-scale-san
+All four exit0 ASAN_OPTIONS=detect_leaks=0, no ASan/UBSan diagnostics.
+Full original adapter benchmark: compile with -Wno-unused-function because frozen static reply_i1 unused in benchmark (original run-benchmark.py -Werror otherwise rejects).
+$ cc -std=c99 -O2 -Wall -Wextra -Werror -Wno-unused-function -pedantic benchmark.c -o /tmp/lm16/bench
+$ /tmp/lm16/bench /tmp/lm16/data/N files|synthetic (all N and both modes)
+Each line below is extracted actual output: n mode page wall_us stat_us open_steps scan_steps projection_steps cache_misses read_bytes stat_calls; every page status1/total/ordinals exact.
+100 files first 2114 410 9569 9618 776 1931 987377 99
+100 files second 778 111 0 9944 715 1875 959230 99
+100 files reverse 1401 119 0 9083 776 1251 636697 99
+100 files TWIN 397 127 0 8405 217 311 158812 99
+100 files missing 248 97 0 8342 0 305 155740 99
+100 files warm 722 188 0 9618 776 1523 778866 99
+100 synthetic first 607 2 9569 9618 776 1931 987377 99
+100 synthetic second 306 2 0 9944 715 1875 959230 99
+100 synthetic reverse 297 2 0 9083 776 1251 636697 99
+100 synthetic TWIN 144 2 0 8405 217 311 158812 99
+100 synthetic missing 231 2 0 8342 0 305 155740 99
+100 synthetic warm 394 2 0 9618 776 1523 778866 99
+1000 files first 20631 5277 93446 96106 1355 20552 10520550 992
+1000 files second 14580 2457 0 99330 775 18722 9583964 992
+1000 files reverse 8729 2082 0 87955 1355 10691 5473214 992
+1000 files TWIN 4206 2013 0 84772 652 3186 1630722 992
+1000 files missing 9698 4352 0 84428 0 3098 1585666 992
+1000 files warm 16542 4325 0 96106 1355 15504 7936450 992
+1000 synthetic first 13302 25 93446 96106 1355 20552 10520550 992
+1000 synthetic second 9508 25 0 99330 775 18722 9583964 992
+1000 synthetic reverse 7552 24 0 87955 1355 10691 5473214 992
+1000 synthetic TWIN 4454 25 0 84772 652 3186 1630722 992
+1000 synthetic missing 1776 24 0 84428 0 3098 1585666 992
+1000 synthetic warm 7126 24 0 96106 1355 15504 7936450 992
+8000 files first 175345 36760 745839 812631 1379 217705 111463100 7937
+8000 files second 118600 21705 0 819852 1365 188427 96473694 7937
+8000 files reverse 57195 18087 0 665407 1379 47539 24339038 7937
+8000 files TWIN 36223 16148 0 685348 645 25965 13293150 7937
+8000 files missing 34536 16750 0 677156 0 24869 12731998 7937
+8000 files warm 129608 25709 0 812631 1379 181210 92778590 7937
+8000 synthetic first 134156 301 745839 812631 1379 217705 111463100 7937
+8000 synthetic second 102288 204 0 819852 1365 188427 96473694 7937
+8000 synthetic reverse 25673 471 0 665407 1379 47539 24339038 7937
+8000 synthetic TWIN 17427 196 0 685348 645 25965 13293150 7937
+8000 synthetic missing 18808 225 0 677156 0 24869 12731998 7937
+8000 synthetic warm 84197 202 0 812631 1379 181210 92778590 7937
+16000 files first 342344 59165 1491252 1634092 1409 450206 230498168 15874
+16000 files second 242443 39691 0 1662189 1370 405217 207465460 15874
+16000 files reverse 139936 55954 0 1328714 1409 92948 47587384 15874
+16000 files TWIN 97663 44575 0 1371416 645 52198 26723384 15874
+16000 files missing 127087 40688 0 1354416 0 49752 25471032 15874
+16000 files warm 231596 38281 0 1634092 1409 377132 193086272 15874
+16000 synthetic first 320561 467 1491252 1634092 1409 450206 230498168 15874
+16000 synthetic second 278654 415 0 1662189 1370 405217 207465460 15874
+16000 synthetic reverse 79567 525 0 1328714 1409 92948 47587384 15874
+16000 synthetic TWIN 40757 715 0 1371416 645 52198 26723384 15874
+16000 synthetic missing 41434 468 0 1354416 0 49752 25471032 15874
+16000 synthetic warm 184387 512 0 1634092 1409 377132 193086272 15874
+$ cc -std=c99 -O1 -Wall -Wextra -Werror -Wno-unused-function -pedantic -fsanitize=address,undefined -g -no-pie benchmark.c -o /tmp/lm16/bench-san
+$ ASAN_OPTIONS=detect_leaks=0 /tmp/lm16/bench-san /tmp/lm16/data/N files|synthetic
+All 8 invocations exit0, no sanitizer diagnostics.
+Independent Python asserts on all regular and sanitizer output:
+PASS 96 pages including 48 sanitized; all statuses and ordinals/total exact
+First/second/reverse/TWIN/missing/warm per invocation, correct sequence mandatory. First versus warm OPEN, not cold OS cache. No real FatFs or target time. All files host-generated and not playable ROMs.
