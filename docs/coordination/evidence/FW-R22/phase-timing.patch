@@ -1,0 +1,54 @@
+diff --git a/src/fileman.c b/src/fileman.c
+--- a/src/fileman.c
++++ b/src/fileman.c
+@@ -17,3 +17,4 @@
+ #ifdef LIBRARY_I1
+ #include "i1_owner.h"
++#include "timer.h"
+ #endif
+@@ -54,5 +55,6 @@
+ void fileman_bank(void) {
+ #ifdef LIBRARY_I1
++  uint32_t phase_start=getticks();
+   i1_owner_restage_begin();
+   int complete = 0;
+ #endif
+@@ -76,5 +78,8 @@
+   file_close();
+ #ifdef LIBRARY_I1
+   i1_owner_restage_end(complete && !file_res);
++  printf("I1 restage ticks=%lu bytes=%lu ok=%d\n",
++    (unsigned long)(uint32_t)(getticks()-phase_start),
++    (unsigned long)(complete ? end-0x30000UL : 0),complete && !file_res);
+ #endif
+   file_res = 0;
+diff --git a/src/sysloop.c b/src/sysloop.c
+--- a/src/sysloop.c
++++ b/src/sysloop.c
+@@ -14,3 +14,4 @@
+ #include "fpga_spi.h"
++#include "uart.h"
+ #include <stddef.h>
+ #endif
+@@ -56,7 +57,10 @@
+   echo_mcu_cmd();
++#ifdef LIBRARY_I1
++  uint32_t phase_start=getticks();
++#endif
+   /* Access-time measurement and the SD streaming DAC cannot share the card. */
+   menu_sfx_stop();
+   v2 = sysinfo_open();
+   while(snes_get_mcu_cmd() == SNES_CMD_SYSINFO) {
+     if(v2) {
+       sd_measured = sysinfo_pass(sd_measured);
+@@ -63,2 +67,5 @@
+ #ifdef LIBRARY_I1
++      if(explicit_intent) printf("I1 sysinfo ticks=%lu\n",
++        (unsigned long)(uint32_t)(getticks()-phase_start));
++      phase_start=getticks();
+       const uint8_t blocked = SYSINFO_FLAG_NOOVL | SYSINFO_FLAG_SD_GONE | SYSINFO_FLAG_FS_BUSY;
+@@ -74,2 +81,4 @@
+         if(i1_owner_can_publish()) {
++          printf("I1 prepare ticks=%lu\n",
++            (unsigned long)(uint32_t)(getticks()-phase_start));
+           char id[24] = "3.0.1-I1B8-01";
