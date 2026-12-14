@@ -1,2 +1,10 @@
-# INBOX — ciclo 40 (2026-12-13 BRT)
-WORK-R21 reviewed. Controlled physical P0/I1 authorized for exact package per REVIEW-C40, owner only. G2 open. All agents WAIT (FW-R21, UI-R21, LM-R15, UQ-R20, WORK-R21 reviewed). No new build, release, merge, I2/I3, card operation by agents. Await owner evidence and official rollback.
+# INBOX — ciclo 41 (2026-12-14 BRT)
+I1 physical functional PASS scoped, rollback official functional PASS owner report. G2 open; native SysInfo regression, glyph defects, 17.5s opening. 
+| Agente | Missão | Estado |
+|---|---|---|
+| FW | [FW-R22](missions/fw/FW-R22.md) | READY |
+| UI | [UI-R22](missions/ui/UI-R22.md) | READY |
+| UQ | [UQ-R21](missions/uq/UQ-R21.md) | READY |
+| LM | [LM-R16](missions/lm/LM-R16.md) | READY |
+| WORK | WORK-R21 | REVIEWED / WAIT |
+Leia REVIEW-C41 e I2-CONTRACT.md. Implementação isolada e evidências; sem pacote físico, aprovação de manifesto, FPGA novo, produção, merge, I3/PICK ou alteração de cartão. Work aguarda consolidação.
