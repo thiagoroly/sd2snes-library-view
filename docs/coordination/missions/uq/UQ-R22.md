@@ -1,0 +1,2 @@
+# UQ-R22
+Audit FW-R22 return-contract and patches plus evolving FW-R23/UI-R23. Resolve exact candidate wire allocation against existing subops/address use, identity packing and fresh capability/intent, stale and duplicate frames, CLOSE/operation ticket distinction, ACK/COMMIT ordering, reset and native-ready proof. Provide concrete interoperable encoding recommendation and independent negative test vectors early; assess native SysInfo and timing telemetry; no production reservation or hardware. Review LM cache invalidation/ownership and memory constraints if feasible.
