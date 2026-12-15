@@ -1,0 +1,317 @@
+diff --git a/src/Makefile b/src/Makefile
+index 2e740331..6bfcda0b 100644
+--- a/src/Makefile
++++ b/src/Makefile
+@@ -176,6 +176,12 @@ CSTANDARD = -std=gnu99
+ 
+ # Place -D or -U options here
+ CDEFS = -DF_OSC=$(CONFIG_MCU_FOSC)UL
++ifeq ($(LIBRARY_I2),1)
++ifneq ($(LIBRARY_I1),1)
++$(error LIBRARY_I2 requires LIBRARY_I1)
++endif
++CDEFS += -DLIBRARY_I2
++endif
+ CDEFS += $(if $(filter 1,$(LIBRARY_I1)),-DLIBRARY_I1)
+ # XC_DEBUG=1: Xeno Crisis soft CPU halt report in /sd2snes/xc_debug.txt (xc.c); off by default
+ CDEFS += $(if $(filter 1,$(XC_DEBUG)),-DXC_DEBUG)
+diff --git a/src/i1_backend.h b/src/i1_backend.h
+index 165efae5..cef41f99 100644
+--- a/src/i1_backend.h
++++ b/src/i1_backend.h
+@@ -11,6 +11,7 @@ int i1_lm_open(uint32_t epoch,uint32_t token,uint32_t nonce);
+ int i1_lm_start(const uint8_t raw[48],uint32_t assigned);
+ int i1_lm_step(uint32_t epoch,const uint8_t **out,size_t *len);
+ void i1_lm_stop(void);
++int i1_lm_stop_ok(void);
+ void i1_wire_init(void);
+ void i1_wire_stop(void);
+ int i1_wire_pump(void);
+diff --git a/src/i1_fat.c b/src/i1_fat.c
+index 09960022..c61cef4e 100644
+--- a/src/i1_fat.c
++++ b/src/i1_fat.c
+@@ -7,7 +7,7 @@
+ #endif
+ 
+ static FIL index_file;
+-static int opened;
++static int opened,close_failed;
+ 
+ /* Controlled fixture: bound application-level enumeration per STAT.
+  * FatFs can still scan deleted entries internally and perform synchronous I/O. */
+@@ -18,7 +18,7 @@ static int missing(FRESULT result){
+ }
+ 
+ int i1_storage_open(uint32_t *size){
+- if(opened)return 6;
++ if(close_failed||opened)return 6;
+  FRESULT result=f_stat("0:/sd2snes/library.dirty",NULL);
+  if(result==FR_OK)return 5;
+  if(!missing(result))return 6;
+@@ -107,8 +107,16 @@ enum lm_availability i1_storage_stat(void *ctx,const uint8_t *path){
+  }
+ }
+ 
+-void i1_storage_close(void){
+- if(!opened)return;
++/* Sticky failure: a failed f_close is not proof the FIL was released.
++ * Revoke reads immediately and refuse subsequent positive close proofs. */
++
++int i1_storage_close_ok(void){
++ if(close_failed)return 0;
++ if(!opened)return 1;
+  opened=0;
+- (void)f_close(&index_file);
++ close_failed=f_close(&index_file)!=FR_OK;
++ return !close_failed;
++}
++void i1_storage_close(void){
++ (void)i1_storage_close_ok();
+ }
+diff --git a/src/i1_lm.c b/src/i1_lm.c
+index dd9a768d..d7bcbf73 100644
+--- a/src/i1_lm.c
++++ b/src/i1_lm.c
+@@ -32,10 +32,14 @@ int i1_lm_step(uint32_t epoch,const uint8_t **out,size_t *len){
+  return *out?1:-1;
+ }
+ 
++int i1_lm_stop_ok(void){
++ if(generation){
++  generation=0;
++  deferred=0;
++  lm_i1_stop();
++ }
++ return i1_storage_close_ok();
++}
+ void i1_lm_stop(void){
+- if(!generation)return;
+- generation=0;
+- deferred=0;
+- lm_i1_stop();
+- i1_storage_close();
++ (void)i1_lm_stop_ok();
+ }
+diff --git a/src/i1_owner.c b/src/i1_owner.c
+index c64d26b2..3daa2bd6 100644
+--- a/src/i1_owner.c
++++ b/src/i1_owner.c
+@@ -18,8 +18,44 @@ static uint32_t generation;
+ static uint8_t menu_owner,armed,offline_boot,prepared;
+ static uint32_t cookie,restaged_generation;
+ static uint8_t audio_stopped;
+-void i1_owner_restage_begin(void){i1_owner_disarm();restaged_generation=0;audio_stopped=0;}
+-void i1_owner_restage_end(int ok){if(ok && menu_owner && !get_snes_reset())restaged_generation=generation;}
++#ifdef LIBRARY_I2
++#include <string.h>
++uint32_t i2_diag[8][2],i2_start_tick;
++static uint32_t serial,pending,issued;
++int i2_intent(void){
++ uint8_t msg[12],clear[12]={0};
++ uint32_t expected=pending;
++ pending=0;
++ snescmd_readblock(msg,SNESCMD_MCU_PARAM,12);
++ if(memcmp(msg,"I2-ADMIT",8))return 0;
++ uint32_t value;
++ memcpy(&value,msg+8,4);
++ snescmd_writeblock(clear,SNESCMD_MCU_PARAM,12);
++ snescmd_readblock(msg,SNESCMD_MCU_PARAM,12);
++ return expected && expected==value && !memcmp(msg,clear,12) &&
++        (uint32_t)(getticks()-issued)<500 && i1_owner_restage_ready();
++}
++#endif
++void i1_owner_restage_begin(void){
++#ifdef LIBRARY_I2
++ pending=0;
++ memset(i2_diag,0,sizeof i2_diag);
++ i2_start_tick=getticks();
++#endif
++ i1_owner_disarm();restaged_generation=0;audio_stopped=0;}
++void i1_owner_restage_end(int ok){if(ok && menu_owner && !get_snes_reset())restaged_generation=generation;
++#ifdef LIBRARY_I2
++ uint8_t tag[4];
++ snescmd_readblock(tag,SNESCMD_MCU_PARAM,4);
++ if(i1_owner_restage_ready() && !memcmp(tag,"I2GO",4) && serial!=UINT32_MAX){
++  pending=++serial;
++  issued=getticks();
++  i2_diag[0][0]=issued-i2_start_tick;
++  i2_diag[0][1]=0x40000;
++  snescmd_writeblock(&pending,SNESCMD_MCU_PARAM,4);
++ }
++#endif
++}
+ int i1_owner_restage_ready(void){
+ #if I1_MANIFEST_APPROVED
+  return menu_owner && generation && restaged_generation==generation && !get_snes_reset();
+@@ -31,7 +67,12 @@ void i1_owner_set_audio_stopped(int stopped){audio_stopped=stopped != 0;}
+ static uint32_t armed_generation;
+ void i1_owner_offline_boot(void){offline_boot=1;}
+ void i1_owner_disarm(void){armed=0;prepared=0;armed_generation=0;}
+-void i1_owner_native_command(uint8_t cmd){i1_owner_disarm();audio_stopped=0;if(cmd!=SNES_CMD_SYSINFO)restaged_generation=0;}
++void i1_owner_native_command(uint8_t cmd){i1_owner_disarm();audio_stopped=0;if(cmd!=SNES_CMD_SYSINFO){
++ restaged_generation=0;
++#ifdef LIBRARY_I2
++ pending=0;
++#endif
++}}
+ void i1_owner_mapper_change(void){i1_owner_invalidate();}
+ void i1_owner_invalidate(void){menu_owner=0;restaged_generation=0;audio_stopped=0;i1_owner_disarm();}
+ void i1_owner_menu_loaded(void){
+@@ -64,6 +105,9 @@ int i1_boot_verify(int after_theme){
+   uint32_t crc=crc32_init();
+   if(!n||off<end||off>=0x70000u||n>0x70000u-off)return 0;
+   end=off+n;
++#ifdef LIBRARY_I2
++  i2_diag[phase][1]+=n;
++#endif
+   while(n){uint16_t k=n>64?64:(uint16_t)n;
+    if(sram_readblock(b,SRAM_MENU_ADDR+off,k)!=k||!get_snes_reset())return 0;
+    for(unsigned i=0;i<k;i++)crc=crc32_update(crc,b[i]);
+@@ -88,8 +132,14 @@ static int quiet(void){
+  return 0;
+ #endif
+ }
++#ifdef LIBRARY_I2
++int i2_drained(void){return quiet() && i1_offline && i1_sd_quiesce() && !(fpga_sfx_status()&2);}
++#endif
+ static int verify(void){
+ #if I1_MANIFEST_APPROVED
++ #ifdef LIBRARY_I2
++ uint32_t started=getticks(),phase=snes_get_mcu_cmd()==SNES_CMD_SYSINFO?2:3;
++#endif
+  uint8_t b[64];uint32_t g=generation, end=0;
+  if(!quiet())return 0;
+  for(unsigned j=0;j<I1_RANGE_COUNT;j++){
+@@ -103,6 +153,9 @@ static int verify(void){
+   }
+   if(crc32_finalize(crc)!=i1_ranges[j].crc)return 0;
+  }
++ #ifdef LIBRARY_I2
++ i2_diag[phase][0]+=getticks()-started;
++#endif
+  return I1_RANGE_COUNT>0 && g==generation && quiet();
+ #else
+  return 0;
+diff --git a/src/i1_owner.h b/src/i1_owner.h
+index 287eaab5..a565dcc3 100644
+--- a/src/i1_owner.h
++++ b/src/i1_owner.h
+@@ -1,6 +1,11 @@
+ #ifndef LIBRARY_I1_OWNER_H
+ #define LIBRARY_I1_OWNER_H
+ #include <stdint.h>
++#ifdef LIBRARY_I2
++extern uint32_t i2_diag[8][2],i2_start_tick;
++int i2_intent(void);
++int i2_drained(void);
++#endif
+ extern volatile uint8_t i1_offline;
+ /* Generated manifest must define exact linked immutable executable ranges.
+  * Default refuses all admission; no positive marker without proof. */
+diff --git a/src/i1_storage.h b/src/i1_storage.h
+index 1b661e9b..7fe1599d 100644
+--- a/src/i1_storage.h
++++ b/src/i1_storage.h
+@@ -7,4 +7,5 @@ int i1_storage_open(uint32_t *size);
+ size_t i1_storage_read(void *ctx,uint32_t offset,void *buf,size_t size);
+ enum lm_availability i1_storage_stat(void *ctx,const uint8_t *path);
+ void i1_storage_close(void);
++int i1_storage_close_ok(void);
+ #endif
+diff --git a/src/i1_wire.c b/src/i1_wire.c
+index 45f58058..316a607d 100644
+--- a/src/i1_wire.c
++++ b/src/i1_wire.c
+@@ -90,7 +90,11 @@ static bool exchange(Session *s,const uint8_t *i,size_t n,uint8_t *o,size_t out,
+ static Session wire;
+ static uint8_t backing[1370], resultbuf[64];
+ static bool revoked, running, terminated;
+-static void shutdown_backend(void){if(!revoked){i1_lm_stop();revoked=true;}running=false;}
++static bool close_ok;
++static void shutdown_backend(void){
++ if(!revoked){close_ok=i1_lm_stop_ok()!=0;revoked=true;}
++ running=false;
++}
+ static void control_reply(uint8_t state){
+  const Query *q=&wire.q;uint8_t *b=resultbuf;
+  memset(b,0,64);b[0]='L';b[1]='B';b[2]=3;b[3]=state;b[4]=q->op;
+@@ -114,7 +118,7 @@ int i1_wire_exchange(const uint8_t in[12],uint8_t out[12],uint32_t epoch,uint32_
+  if(!exchange(&wire,in,12,out,12,epoch,token,true)){i1_wire_stop();return 0;}
+  if(op==HELLO){int z=i1_lm_open(epoch,wire.token,wire.nonce);if(z!=0){i1_wire_stop();return 0;}}
+  if(op==COMMIT){
+-  if(wire.q.op==5){shutdown_backend();control_reply(DONE);if(!complete(&wire,epoch,wire.source,resultbuf,64))return 0;}
++  if(wire.q.op==5){shutdown_backend();control_reply(close_ok?DONE:6);if(!complete(&wire,epoch,wire.source,resultbuf,64))return 0;}
+   else {int z=i1_lm_start(wire.req,wire.q.context);
+    if(z==0)running=true;
+    else if(z==4||z==5||z==6||z==7||z==9){control_reply((uint8_t)z);if(!complete(&wire,epoch,wire.source,resultbuf,64))return 0;}
+diff --git a/src/sysinfo.c b/src/sysinfo.c
+index 72f0e985..37a114e9 100644
+--- a/src/sysinfo.c
++++ b/src/sysinfo.c
+@@ -180,12 +180,8 @@ static int write_sysinfo(int sd_measured) {
+   status_save_from_menu();
+ 
+   memset(&si, 0, sizeof(si));
+-#ifndef LIBRARY_I1
+   si.magic[0] = SYSINFO_MAGIC0;
+   si.magic[1] = SYSINFO_MAGIC1;
+-#else
+-  sram_writebyte(0,SRAM_SYSINFO_ADDR);
+-#endif
+   si.version = SYSINFO_VERSION;
+   si_setstr(si.fw_str, sizeof(si.fw_str), CONFIG_VERSION);
+   /* hardware model: DEVICE_NAME, compile-time -- the same string the USB INFO reports */
+diff --git a/src/sysloop.c b/src/sysloop.c
+index 85aaeb20..2cec6837 100644
+--- a/src/sysloop.c
++++ b/src/sysloop.c
+@@ -43,6 +43,10 @@ void sysinfo_loop(void) {
+   int v2, sd_measured = 0;
+ #ifdef LIBRARY_I1
+   i1_owner_disarm();
++#ifdef LIBRARY_I2
++  int requested=i2_intent();
++  uint32_t since=getticks();
++#endif
+ #endif
+   echo_mcu_cmd();
+   /* Access-time measurement and the SD streaming DAC cannot share the card. */
+@@ -53,7 +57,14 @@ void sysinfo_loop(void) {
+       sd_measured = sysinfo_pass(sd_measured);
+ #ifdef LIBRARY_I1
+       const uint8_t blocked = SYSINFO_FLAG_NOOVL | SYSINFO_FLAG_SD_GONE | SYSINFO_FLAG_FS_BUSY;
+-      if(sram_readbyte(SRAM_SYSINFO_ADDR+2)==SYSINFO_VERSION &&
++#ifdef LIBRARY_I2
++      i2_diag[1][0]=getticks()-since;
++      i2_diag[1][1]++;
++      if(requested && i2_diag[1][0]<500 &&
++#else
++      if(
++#endif
++         sram_readbyte(SRAM_SYSINFO_ADDR+2)==SYSINFO_VERSION &&
+          !(sram_readbyte(SRAM_SYSINFO_ADDR+3)&blocked) &&
+          i1_owner_restage_ready()) {
+         /* The native services may have run since entry. Stop immediately
+@@ -63,7 +74,11 @@ void sysinfo_loop(void) {
+         /* Retain the timer tick, but inhibit native SysTick side effects. */
+         i1_offline = 1;
+         if(i1_owner_can_publish()) {
++#ifdef LIBRARY_I2
++          char id[24] = "3.0.1-I2B8-01";
++#else
+           char id[24] = "3.0.1-I1B8-01";
++#endif
+           sram_writebyte(0, SRAM_SYSINFO_ADDR);
+           sram_writeblock(id, SRAM_SYSINFO_ADDR+offsetof(sysinfo_blk_t,fw_str),sizeof id);
+           sram_writebyte(SYSINFO_MAGIC1, SRAM_SYSINFO_ADDR+1);
+@@ -71,6 +86,9 @@ void sysinfo_loop(void) {
+           if(published) sram_writebyte(SYSINFO_MAGIC0, SRAM_SYSINFO_ADDR);
+           i1_sealed_sysinfo_exit(published);
+         }
++#ifdef LIBRARY_I2
++        requested=0;
++#endif
+         i1_offline = 0;
+       }
+ #endif
