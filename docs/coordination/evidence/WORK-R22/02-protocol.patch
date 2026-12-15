@@ -1,0 +1,926 @@
+diff --git a/snes/Makefile b/snes/Makefile
+index ea6d2d51..2361ff88 100644
+--- a/snes/Makefile
++++ b/snes/Makefile
+@@ -22,6 +22,13 @@ HOOK_MAIN_MAP := i1-main.map
+ HOOK_DATA_MAP := i1-data.map
+ endif
+ 
++ifeq ($(LIBRARY_I2),1)
++ifneq ($(LIBRARY_I1),1)
++$(error LIBRARY_I2 requires LIBRARY_I1)
++endif
++O65 := $(subst i1-client,i2-client,$(subst i1-resident,i2-resident,$(O65)))
++export LIBRARY_I2
++endif
+ OBJS = $(IPS) $(O65)
+ # stopgap measure to create both files as long as they are identical...
+ 
+@@ -229,3 +236,8 @@ clean:
+ -include $(info $(DEPDIR)) $(shell mkdir $(DEPDIR) 2>/dev/null) $(wildcard $(DEPDIR)/*)
+ 
+ .PHONY: all smc map clean
++
++i2-client.a65 i2-resident.a65 &: i1-client.a65 i1-resident.a65 utils/i2.py i2-wire.i65 i2-nav.i65
++	python3 utils/i2.py
++i2-resident.o65: i1-sandbox.i65
++i1-data.a65: i1-sandbox-force
+diff --git a/snes/i2-nav.i65 b/snes/i2-nav.i65
+new file mode 100644
+index 00000000..31d4915c
+--- /dev/null
++++ b/snes/i2-nav.i65
+@@ -0,0 +1,274 @@
++
++
++
++i2_enter:
++  lda !i1_error_seen
++  beq i2_skip_0
++  jmp i2_lock
++i2_skip_0:
++  lda !i1_count
++  cmp #11
++  bcc i2_skip_1
++  jmp i2_lock
++i2_skip_1:
++  stz !i2_selected
++i2_redraw:
++  lda #$8f
++  sta @$002100
++  jsr i1_render
++  jsr i2_clear_markers
++  lda !i1_count
++  bne i2_skip_3
++  jmp i2_visible
++i2_skip_3:
++
++  rep #$20 : .al
++  lda !i2_selected
++  and #$00ff
++  clc
++  adc #4
++  asl
++  asl
++  asl
++  asl
++  asl
++  clc
++  adc #$0800
++  sta @$002116
++  sep #$20 : .as
++  lda #$0d
++  sta @$002118
++  lda #0
++  sta @$002119
++i2_visible:
++  jsr i1_show
++i2_loop:
++  jsr i2_pad
++  bcs i2_skip_4
++  jmp i2_lock
++i2_skip_4:
++  lda !i2_edges
++  bit #$80
++  beq i2_skip_5
++  jmp i2_back
++i2_skip_5:
++  bit #$08
++  beq i2_skip_6
++  jmp i2_up
++i2_skip_6:
++  bit #$04
++  beq i2_skip_7
++  jmp i2_down
++i2_skip_7:
++  bit #$02
++  beq i2_skip_8
++  jmp i2_prev
++i2_skip_8:
++  bit #$01
++  beq i2_skip_9
++  jmp i2_next
++i2_skip_9:
++  jmp i2_loop
++i2_up:
++  lda !i2_selected
++  bne i2_skip_10
++  jmp i2_loop
++i2_skip_10:
++  dec !i2_selected
++  jmp i2_redraw
++i2_down:
++  lda !i2_selected
++  inc
++  cmp !i1_count
++  bcc i2_skip_11
++  jmp i2_loop
++i2_skip_11:
++  sta !i2_selected
++  jmp i2_redraw
++i2_prev:
++  ldx #36
++  jmp i2_request_page
++i2_next:
++  ldx #32
++i2_request_page:
++  ldy #0
++i2_cursor_copy:
++  lda @i1_page,x
++  sta !i2_cursor,y
++  inx
++  iny
++  cpy #4
++  beq i2_skip_12
++  jmp i2_cursor_copy
++i2_skip_12:
++  lda !i2_cursor
++  and !i2_cursor+1
++  and !i2_cursor+2
++  and !i2_cursor+3
++  cmp #$ff
++  bne i2_skip_13
++  jmp i2_loop
++i2_skip_13:
++  stz !i2_cancel
++  jsr i2_ticket_next
++  bcs i2_skip_14
++  jmp i2_lock
++i2_skip_14:
++  jmp i1_fetch
++  jmp i2_lock
++i2_skip_15:
++  lda !i2_cancel
++  beq i2_skip_16
++  jmp i2_back
++i2_skip_16:
++  lda !i1_count
++  cmp #11
++  bcc i2_skip_17
++  jmp i2_lock
++i2_skip_17:
++  stz !i2_selected
++  jmp i2_redraw
++i2_back:
++  jsr i2_ticket_next
++  bcs i2_skip_18
++  jmp i2_lock
++i2_skip_18:
++  jmp i1_close
++  jmp i2_lock
++i2_lock:
++  jsr i2_clear_markers
++  stz !i1_count
++  stz !i2_selected
++  jsr i1_render
++  jmp i1_fail
++
++i2_clear_markers:
++  lda #$8f
++  sta @$002100
++  ldx #$0880
++i2_clear_marker_loop:
++  rep #$20 : .al
++  txa
++  sta @$002116
++  clc
++  adc #32
++  tax
++  sep #$20 : .as
++  lda #0
++  sta @$002118
++  sta @$002119
++  cpx #$09c0
++  beq i2_skip_19
++  jmp i2_clear_marker_loop
++i2_skip_19:
++  rts
++
++i2_ticket_next:
++  lda !i1_identity+8
++  and !i1_identity+9
++  and !i1_identity+10
++  and !i1_identity+11
++  cmp #$ff
++  bne i2_skip_20
++  jmp i2_ticket_bad
++i2_skip_20:
++  inc !i1_identity+8
++  beq i2_skip_21
++  jmp i2_ticket_ok
++i2_skip_21:
++  inc !i1_identity+9
++  beq i2_skip_22
++  jmp i2_ticket_ok
++i2_skip_22:
++  inc !i1_identity+10
++  beq i2_skip_23
++  jmp i2_ticket_ok
++i2_skip_23:
++  inc !i1_identity+11
++i2_ticket_ok:
++  sec
++  rts
++i2_ticket_bad:
++  clc
++  rts
++
++
++
++i2_pad:
++  ldx #0
++i2_pad_low:
++  lda @$004212
++  bmi i2_skip_24
++  jmp i2_pad_high_init
++i2_skip_24:
++  dex
++  beq i2_skip_25
++  jmp i2_pad_low
++i2_skip_25:
++  clc
++  rts
++i2_pad_high_init:
++  ldx #0
++i2_pad_high:
++  lda @$004212
++  bpl i2_skip_26
++  jmp i2_pad_latch
++i2_skip_26:
++  dex
++  beq i2_skip_27
++  jmp i2_pad_high
++i2_skip_27:
++  clc
++  rts
++i2_pad_latch:
++  lda #1
++  sta @$004016
++  lda #0
++  sta @$004016
++  stz !i2_raw
++  ldx #8
++i2_pad_bit:
++  lda @$004016
++  lsr
++  rol !i2_raw
++  dex
++  beq i2_skip_28
++  jmp i2_pad_bit
++i2_skip_28:
++
++  ldx #8
++i2_pad_tail:
++  lda @$004016
++  dex
++  beq i2_skip_29
++  jmp i2_pad_tail
++i2_skip_29:
++  lda !i2_held
++  eor #$ff
++  and !i2_raw
++  sta !i2_edges
++  lda !i2_raw
++  sta !i2_held
++  sec
++  rts
++
++
++
++i2_busy_sample:
++  jsr i2_pad
++  bcs i2_skip_30
++  jmp i2_busy_bad
++i2_skip_30:
++  lda !i2_edges
++  and #$80
++  bne i2_skip_31
++  jmp i2_busy_ok
++i2_skip_31:
++  lda #1
++  sta !i2_cancel
++i2_busy_ok:
++  sec
++  rts
++i2_busy_bad:
++  clc
++  rts
+diff --git a/snes/i2-wire.i65 b/snes/i2-wire.i65
+new file mode 100644
+index 00000000..dd0b1cf0
+--- /dev/null
++++ b/snes/i2-wire.i65
+@@ -0,0 +1,133 @@
++i2_cap_id: .byt "I2R1"
++i2_ack_id: .byt "RTA1"
++i2_auth:
++  ldx #7
++i2_auth_copy:
++  lda @i1_identity,x
++  sta @i1_req+4,x
++  dex
++  bpl i2_auth_copy
++  rts
++i2_cap:
++  jsr i2_auth
++  lda #$1a
++  jsr i1_exchange
++  ldx #3
++i2_cap_loop:
++  lda @i1_reply+4,x
++  cmp @i2_cap_id,x
++  beq +
++  jmp i1_fail
+++
++  lda @i1_reply+8,x
++  sta @i2_record+16,x
++  dex
++  bpl i2_cap_loop
++  lda !i2_record+16
++  ora !i2_record+17
++  ora !i2_record+18
++  ora !i2_record+19
++  bne +
++  jmp i1_fail
+++
++  rts
++i2_return:
++  stz !i1_off
++  stz !i1_off+1
++i2_diag_loop:
++  jsr i2_auth
++  lda #$1f
++  jsr i1_exchange
++  rep #$20 : .al
++  lda !i1_off
++  asl
++  asl
++  asl
++  tax
++  sep #$20 : .as
++  ldy #4
++i2_save:
++  lda !i1_reply,y
++  sta @i2_times,x
++  inx
++  iny
++  cpy #12
++  bne i2_save
++  inc !i1_off
++  lda !i1_off
++  cmp #8
++  bne i2_diag_loop
++  stz !i1_off
++  jsr i1_pair
++  lda #$1b
++  jsr i1_exchange
++  jsr i1_echo_payload
++  ldx #3
++i2_pack:
++  lda @i1_identity,x
++  sta @i2_record,x
++  lda @i1_identity+4,x
++  sta @i2_record+4,x
++  lda @i1_context,x
++  sta @i2_record+8,x
++  lda @i1_identity+8,x
++  sta @i2_record+12,x
++  dex
++  bpl i2_pack
++i2_send:
++  ldx !i1_off
++  ldy #4
++i2_fragment:
++  lda @i2_record,x
++  sta !i1_req,y
++  inx
++  iny
++  cpy #12
++  bne i2_fragment
++  lda #$1c
++  jsr i1_exchange
++  ldx #7
++i2_empty:
++  lda @i1_reply+4,x
++  beq +
++  jmp i1_fail
+++
++  dex
++  bpl i2_empty
++  lda !i1_off
++  clc
++  adc #8
++  sta !i1_off
++  cmp #24
++  bne i2_send
++  jsr i1_pair
++  lda #$1d
++  jsr i1_exchange
++  ldx #3
++i2_ack_check:
++  lda @i1_reply+4,x
++  cmp @i2_ack_id,x
++  bne i2_refuse
++  lda @i1_reply+8,x
++  cmp @i2_record+16,x
++  bne i2_refuse
++  dex
++  bpl i2_ack_check
++  jsr i1_idle
++  bcc i2_refuse
++  jsr i1_pair
++  lda #$1e
++  sta !i1_req
++  lda !i1_seq
++  sta !i1_req+1
++  stz !i1_req+2
++  stz !i1_req+3
++  ldx #11
++i2_commit_copy:
++  lda @i1_req,x
++  sta @MCU_PARAM,x
++  dex
++  bpl i2_commit_copy
++  jmp @i2_final
++i2_refuse:
++  jmp i1_fail
+diff --git a/snes/utils/i1-data.py b/snes/utils/i1-data.py
+index f4afc569..bad96301 100644
+--- a/snes/utils/i1-data.py
++++ b/snes/utils/i1-data.py
+@@ -10,6 +10,9 @@ layout = {
+     "i1_field_len": 1, "i1_nul": 1, "i1_op": 1, "i1_render_row": 1,
+     "i1_row": 1, "i1_seq": 1, "i1_status": 1, "i1_type": 1,
+ }
++import os
++if os.environ.get("LIBRARY_I2")=="1":
++    layout.update(i2_cursor=4,i2_raw=1,i2_held=1,i2_edges=1,i2_selected=1,i2_cancel=1,i2_record=24,i2_times=64)
+ original = Path("data.a65").read_text()
+ anchor = "_END            .byt 0"
+ assert original.count(anchor) == 1
+diff --git a/snes/utils/i2.py b/snes/utils/i2.py
+new file mode 100644
+index 00000000..c00d07fc
+--- /dev/null
++++ b/snes/utils/i2.py
+@@ -0,0 +1,103 @@
++"""Generate separate I2 objects from the checked I1 transport. Run in snes/."""
++from pathlib import Path
++def sub(start,end,value):
++ global s
++ a=s.index(start)
++ b=s.index(end,a+len(start))
++ s=s[:a]+value+s[b:]
++s=Path("i1-resident.a65").read_text().replace("Library I1","Library I2").replace("Read-only; power off to exit","Titles; B returns to root").replace("I1B8","I2B8")
++sub("  lda #FM_OP_BANK","  sta @MCU_PARAM+8", """  ldx #3
++i2_mark:
++  lda @i2_tag,x
++  sta @MCU_PARAM,x
++  dex
++  bpl i2_mark
++  lda #FM_OP_BANK
++""")
++sub("  lda #CMD_SYSINFO","  sta @MCU_CMD","""  ldx #3
++i2_move:
++  lda @MCU_PARAM,x
++  sta @MCU_PARAM+8,x
++  dex
++  bpl i2_move
++  ldx #7
++i2_sign:
++  lda @i2_intent,x
++  sta @MCU_PARAM,x
++  dex
++  bpl i2_sign
++  lda #CMD_SYSINFO
++""")
++s=s.replace('i1_resident_end:', '''i2_tag: .byt "I2GO"
++i2_intent: .byt "I2-ADMIT"
++i2_final:
++  sei
++  lda #0
++  sta @$004200
++  sta @$00420c
++  sta @WARM_SIGNATURE
++  sta @WARM_SIGNATURE+1
++  sta @WARM_COMPLEMENT
++  sta @WARM_COMPLEMENT+1
++  sta @SNES_CMD
++  lda #$5b
++  sta @MCU_CMD
++i2_spin:
++  bra i2_spin
++i1_resident_end:''')
++# Long intent insertion pushes fail branches across 127 bytes.
++s=s.replace('  bcc i1_rbad','  bcs +\n  jmp i1_rbad\n+').replace('  bne i1_rbad','  beq +\n  jmp i1_rbad\n+')
++Path("i2-resident.a65").write_text(s)
++s=Path("i1-client.a65").read_text().replace("Library I1","Library I2")
++s=s.replace("i1_query:", "i1_query:\n  jsr i2_cap").replace("  sta !i1_identity+8","  sta !i1_identity+8\ni1_fetch:",1)
++sub("i1_branch_9:","i1_page_ok:","i1_branch_9:\n  jmp i1_fail\n")
++sub("  ; Render before","  lda #5\n  sta !i1_op","""  lda !i2_cancel
++  beq +
++  jmp i2_back
+++
++  jmp i2_enter
++i1_close:
++""")
++sub("i1_fence_idle:","i1_stop:","i1_fence_idle:\n  jmp i2_return\n")
++s=s.replace('i1_poll_more:', 'i1_poll_more:\n  jsr i2_busy_sample\n  bcs +\n  jmp i1_fail\n+')
++s=s.replace('  sta !i1_q+1\n','''  sta !i1_q+1
++  ldx #3
++i2_cursor_echo:
++  lda @i2_cursor,x
++  sta @i1_q+16,x
++  dex
++  bpl i2_cursor_echo
++''')
++s=s.replace('  and #$fe\n  bne i1_branch_122','  and #$fa\n  bne i1_branch_122')
++s=s.replace('i1_vskip13:', '''i1_vskip13:
++  lda !i1_context
++  ora !i1_context+1
++  ora !i1_context+2
++  ora !i1_context+3
++  beq i2_first
++  ldx #3
++i2_checkctx:
++  lda @i1_page+20,x
++  cmp @i1_context,x
++  beq +
++  jmp i1_bad0
+++
++  dex
++  bpl i2_checkctx
++i2_first:''').replace('  bne i1_branch_131','  cmp @i1_q+16,x\n  bne i1_branch_131')
++sub('  bne i1_branch_135','i1_vskip16:', '''  beq i2_no_prev
++  lda !i1_page+6
++  and #4
++  beq i2_bad
++  lda !i1_count
++  bne i1_vskip16
++i2_bad:
++  jmp i1_bad0
++i2_no_prev:
++  lda !i1_page+6
++  and #4
++  bne i2_bad
++''')
++s=s.replace('i1_branch_136:\n  lda !i1_page+6','i1_branch_136:\n  lda !i1_page+6\n  and #1').replace('i1_last:\n  lda !i1_page+6','i1_last:\n  lda !i1_page+6\n  and #1')
++s=s.replace("i1_client_end:",'#include "i2-nav.i65"\n#include "i2-wire.i65"\ni1_client_end:')
++Path("i2-client.a65").write_text(s)
+diff --git a/src/i1_owner.c b/src/i1_owner.c
+index 3daa2bd6..f40a2d2b 100644
+--- a/src/i1_owner.c
++++ b/src/i1_owner.c
+@@ -105,9 +105,6 @@ int i1_boot_verify(int after_theme){
+   uint32_t crc=crc32_init();
+   if(!n||off<end||off>=0x70000u||n>0x70000u-off)return 0;
+   end=off+n;
+-#ifdef LIBRARY_I2
+-  i2_diag[phase][1]+=n;
+-#endif
+   while(n){uint16_t k=n>64?64:(uint16_t)n;
+    if(sram_readblock(b,SRAM_MENU_ADDR+off,k)!=k||!get_snes_reset())return 0;
+    for(unsigned i=0;i<k;i++)crc=crc32_update(crc,b[i]);
+@@ -139,11 +136,15 @@ static int verify(void){
+ #if I1_MANIFEST_APPROVED
+  #ifdef LIBRARY_I2
+  uint32_t started=getticks(),phase=snes_get_mcu_cmd()==SNES_CMD_SYSINFO?2:3;
++ i2_diag[phase][1]=0;
+ #endif
+  uint8_t b[64];uint32_t g=generation, end=0;
+  if(!quiet())return 0;
+  for(unsigned j=0;j<I1_RANGE_COUNT;j++){
+   uint32_t off=i1_ranges[j].offset,n=i1_ranges[j].size,crc=crc32_init();
++#ifdef LIBRARY_I2
++  i2_diag[phase][1]+=n;
++#endif
+   if(!n||off<end||off>=458752u||n>458752u-off)return 0;
+   end=off+n;
+   while(n){uint16_t k=n>64?64:(uint16_t)n;if(sram_readblock(b,SRAM_MENU_ADDR+off,k)!=k)return 0;
+diff --git a/src/i1_owner.h b/src/i1_owner.h
+index a565dcc3..553415cb 100644
+--- a/src/i1_owner.h
++++ b/src/i1_owner.h
+@@ -5,6 +5,7 @@
+ extern uint32_t i2_diag[8][2],i2_start_tick;
+ int i2_intent(void);
+ int i2_drained(void);
++int i2_restore(void);
+ #endif
+ extern volatile uint8_t i1_offline;
+ /* Generated manifest must define exact linked immutable executable ranges.
+@@ -24,5 +25,9 @@ void i1_owner_native_command(uint8_t cmd);
+ void i1_owner_mapper_change(void);
+ void i1_owner_offline_boot(void);
+ void i1_owner_menu_loaded(void);
++#ifdef LIBRARY_I2
++void library_i1_enter(void);
++#else
+ void library_i1_enter(void) __attribute__((noreturn));
+ #endif
++#endif
+diff --git a/src/i1_wire.c b/src/i1_wire.c
+index 316a607d..8b78348e 100644
+--- a/src/i1_wire.c
++++ b/src/i1_wire.c
+@@ -101,9 +101,21 @@ static void control_reply(uint8_t state){
+  wr(b+8,q->token);wr(b+12,q->nonce);wr(b+16,q->ticket);wr(b+20,q->context);wr(b+24,q->cursor);wr(b+28,q->key);
+  wr(b+32,UINT32_MAX);wr(b+36,UINT32_MAX);b[44]=q->kind;b[45]=q->limit;b[46]=q->sort;b[47]=CONTROL;memcpy(b+48,q->q,13);
+ }
+-void i1_wire_init(void){memset(&wire,0,sizeof wire);wire.backing=backing;wire.capacity=sizeof backing;revoked=false;running=false;terminated=false;}
++#ifdef LIBRARY_I2
++#include "i2.inc"
++#endif
++void i1_wire_init(void){
++#ifdef LIBRARY_I2
++ memset(&ret,0,sizeof ret);
++ negotiated=false;
++#endif
++ close_ok=false;
++ memset(&wire,0,sizeof wire);wire.backing=backing;wire.capacity=sizeof backing;revoked=false;running=false;terminated=false;}
+ void i1_wire_stop(void){shutdown_backend();terminated=true;wire.live=false;}
+ int i1_wire_pump(void){
++#ifdef LIBRARY_I2
++ if(i2_expired(&ret,getticks())){i1_wire_stop();return 0;}
++#endif
+  if(!running||revoked)return 1;
+  size_t n=0;const uint8_t *result=NULL;int r=i1_lm_step(wire.epoch,&result,&n);
+  if(r==0)return 1;
+@@ -114,9 +126,28 @@ int i1_wire_pump(void){
+ int i1_wire_exchange(const uint8_t in[12],uint8_t out[12],uint32_t epoch,uint32_t token){
+  unsigned op=in[0];
+  if(terminated)return 0;
++#ifdef LIBRARY_I2
++ if(op>=0x1a||ret.phase){
++  int result=extended(in,out,epoch,token);
++  if(!result)i1_wire_stop();
++  return result;
++ }
++ if((op!=HELLO&&!negotiated)||(op==HELLO&&wire.live)||
++    (op==COMMIT&&wire.req[0]!=1&&wire.req[0]!=5)){
++  i1_wire_stop();return 0;
++ }
++#endif
+  if(revoked&&op!=FENCE&&!(wire.q.op==5&&(op==POLL||op==BEGIN_READ||op==READ||op==END)))return 0;
+  if(!exchange(&wire,in,12,out,12,epoch,token,true)){i1_wire_stop();return 0;}
+- if(op==HELLO){int z=i1_lm_open(epoch,wire.token,wire.nonce);if(z!=0){i1_wire_stop();return 0;}}
++ if(op==HELLO){
++#ifdef LIBRARY_I2
++  uint32_t start=getticks();
++#endif
++  int z=i1_lm_open(epoch,wire.token,wire.nonce);
++#ifdef LIBRARY_I2
++  i2_diag[4][0]=getticks()-start;i2_diag[4][1]=0;
++#endif
++  if(z!=0){i1_wire_stop();return 0;}}
+  if(op==COMMIT){
+   if(wire.q.op==5){shutdown_backend();control_reply(close_ok?DONE:6);if(!complete(&wire,epoch,wire.source,resultbuf,64))return 0;}
+   else {int z=i1_lm_start(wire.req,wire.q.context);
+diff --git a/src/i2-return-wire.h b/src/i2-return-wire.h
+new file mode 100644
+index 00000000..43648c49
+--- /dev/null
++++ b/src/i2-return-wire.h
+@@ -0,0 +1,45 @@
++/* Exact candidate return envelope; standalone core for integration into i1_wire.c.
++ * The caller must supply actual consumed CLOSE, checked f_close and drain results.
++ * No reset or reload is performed by this core. */
++#ifndef I2_RETURN_WIRE_H
++#define I2_RETURN_WIRE_H
++#include <stdint.h>
++#include <string.h>
++typedef struct {uint32_t token,nonce,context,ticket,epoch;} i2_identity;
++typedef struct {
++ i2_identity id; uint32_t since; uint8_t seq,phase,used,record[24];
++} i2_return_wire;
++enum {I2_READY=1,I2_UPLOAD,I2_ACKED,I2_COMMITTED,I2_FAILED};
++static inline uint32_t i2_rd(const uint8_t *p){
++ return (uint32_t)p[0]|(uint32_t)p[1]<<8|(uint32_t)p[2]<<16|(uint32_t)p[3]<<24;
++}
++static inline void i2_wr(uint8_t *p,uint32_t v){for(unsigned i=0;i<4;i++)p[i]=(uint8_t)(v>>(8*i));}
++static inline int i2_lock(i2_return_wire *s){s->phase=I2_FAILED;return 0;}
++static inline int i2_start(i2_return_wire *s,i2_identity id,uint8_t seq,uint32_t now,int negotiated,int closed,int drained){
++ memset(s,0,sizeof *s);
++ if(!negotiated||!closed||!drained||!id.token||!id.nonce||!id.context||!id.ticket||!id.epoch)return i2_lock(s);
++ s->id=id;s->seq=seq;s->since=now;s->phase=I2_READY;return 1;
++}
++static inline int i2_expired(i2_return_wire *s,uint32_t now){
++ if((s->phase==I2_UPLOAD||s->phase==I2_ACKED)&&(uint32_t)(now-s->since)>=500u){i2_lock(s);return 1;}return 0;
++}
++/* 0 terminal refusal, 1 reply, 2 one-way COMMIT (no reply). */
++static inline int i2_return_exchange(i2_return_wire *s,const uint8_t in[12],uint8_t out[12],uint32_t now,int drained,int reset){
++ unsigned op=in[0],off=(unsigned)in[2]|(unsigned)in[3]<<8;
++ if(reset||!drained||i2_expired(s,now)||in[1]!=s->seq)return i2_lock(s);
++ if(op!=0x1c&&(i2_rd(in+4)!=s->id.token||i2_rd(in+8)!=s->id.ticket))return i2_lock(s);
++ if(op==0x1b&&s->phase==I2_READY&&!off){s->phase=I2_UPLOAD;s->used=0;}
++ else if(op==0x1c&&s->phase==I2_UPLOAD&&off==s->used&&off<24){memcpy(s->record+off,in+4,8);s->used+=8;}
++ else if(op==0x1d&&s->phase==I2_UPLOAD&&off==24&&s->used==24){
++  const uint8_t *p=s->record;
++  if(i2_rd(p)!=s->id.token||i2_rd(p+4)!=s->id.nonce||i2_rd(p+8)!=s->id.context||
++     i2_rd(p+12)!=s->id.ticket||i2_rd(p+16)!=s->id.epoch||i2_rd(p+20))return i2_lock(s);
++  s->phase=I2_ACKED;
++ }else if(op==0x1e&&s->phase==I2_ACKED&&!off){s->phase=I2_COMMITTED;return 2;}
++ else return i2_lock(s);
++ memset(out,0,12);out[0]=0xa5;memcpy(out+1,in+1,3);
++ if(op==0x1b)memcpy(out+4,in+4,8);
++ if(op==0x1d){memcpy(out+4,"RTA1",4);i2_wr(out+8,s->id.epoch);}
++ s->seq++;s->since=now;return 1;
++}
++#endif
+diff --git a/src/i2.inc b/src/i2.inc
+new file mode 100644
+index 00000000..f2e07c2a
+--- /dev/null
++++ b/src/i2.inc
+@@ -0,0 +1,34 @@
++#include "i1_owner.h"
++#include "timer.h"
++#include "i2-return-wire.h"
++static i2_return_wire ret;
++static bool negotiated;
++static int extended(const uint8_t *i,uint8_t *o,uint32_t epoch,uint32_t token){
++ unsigned op=i[0],off=rd16(i+2);
++ if(!wire.live||wire.epoch!=epoch||wire.token!=token||wire.aborted)return 0;
++ if(ret.phase || op==0x1b){
++  if(!ret.phase){
++   i2_identity id={token,wire.nonce,wire.q.context,wire.last,epoch};
++   if(!i2_start(&ret,id,wire.seq,getticks(),negotiated,
++      wire.closing&&wire.consumed&&wire.q.op==5&&wire.state==DONE&&wire.total==64&&
++      wire.source==wire.last&&close_ok&&revoked&&!running&&!wire.writing&&!wire.reading,
++      i2_drained()))return 0;
++  }
++  int drained=i2_drained();
++  int r=i2_return_exchange(&ret,i,o,getticks(),drained,!drained);
++  if(r==2){i1_wire_stop();return 3;}
++  return r;
++ }
++ if(i[1]!=wire.seq||rd(i+4)!=token||rd(i+8)!=wire.nonce)return 0;
++ envelope(o,i,true);
++ if(op==0x1a&&!negotiated&&!off&&wire.seq==1){
++  negotiated=true;
++  memcpy(o+4,"I2R1",4);wr(o+8,epoch);
++ }else if(op==0x1f&&negotiated&&off<8&&wire.consumed&&!running&&!wire.writing&&!wire.reading){
++  i2_diag[7][0]=getticks()-i2_start_tick;
++  i2_diag[7][1]=i2_diag[6][1];
++  wr(o+4,i2_diag[off][0]);wr(o+8,i2_diag[off][1]);
++ }else return 0;
++ wire.seq++;
++ return 1;
++}
+diff --git a/src/i2_restore.inc b/src/i2_restore.inc
+new file mode 100644
+index 00000000..2b60d72c
+--- /dev/null
++++ b/src/i2_restore.inc
+@@ -0,0 +1,40 @@
++/* Runs only after the resident one-way commit. Never dispatch on failure.
++ * Cold boot, no saved position, intro, handoff, Link setup or config write. */
++int i2_restore(void){
++ if(!get_snes_reset())return 0;
++ delay_ms(SNES_RESET_PULSELEN_MS);
++ if(!get_snes_reset())return 0;
++ if(!load_rom((uint8_t*)MENU_FILENAME,SRAM_MENU_ADDR,0)||load_stream_res||
++    !i1_boot_verify(0))return 0;
++ ovl_recheck();
++ theme_apply();theme_font_file();theme_font_edges();
++ if(ovl_check()||!get_snes_reset())return 0;
++ set_rom_mask(0x3fffff);set_mapper(7);
++ fpga_write_cheat(7,0x3f00);
++ dac_pause();dac_reset(0);
++ STM.reset_to_menu_active=STM.restore_browser=STM.autoboot_enabled=0;
++ sram_memset(SRAM_SYSINFO_ADDR,13*40,0);
++ sram_writebyte(0,SRAM_PAD1_ID_ADDR);
++ sram_writebyte(32,SRAM_CMD_ADDR);
++ cfg_load_to_menu();
++ status_load_to_menu();
++ fileman_publish();
++ const uint16_t fields[]={SNESCMD_SFX_MAILBOX,SNESCMD_MENU_HANDOFF,
++   SNESCMD_BOOT_INTRO,SNESCMD_BOOT_CLIP,0x2afd,0x2afe,0x2af9,0x2afa,
++   SNESCMD_SNES_CMD,SNESCMD_MCU_CMD};
++ for(unsigned i=0;i<sizeof fields/sizeof fields[0];i++){
++  snescmd_writebyte(0,fields[i]);
++  if(snescmd_readbyte(fields[i]))return 0;
++ }
++ for(unsigned i=0;i<12;i++){
++  snescmd_writebyte(0,SNESCMD_MCU_PARAM+i);
++  if(snescmd_readbyte(SNESCMD_MCU_PARAM+i))return 0;
++ }
++ if(!i1_boot_verify(1))return 0;
++ i1_owner_menu_loaded();
++ if(!get_snes_reset())return 0;
++ snes_reset(0);
++ if(get_snes_reset()||snes_get_mcu_cmd()||snescmd_readbyte(SNESCMD_SNES_CMD))return 0;
++ i1_offline=0;
++ return 1; /* unwind sealed SYSINFO -> native loop publishes fresh RDY */
++}
+diff --git a/src/library_i1.c b/src/library_i1.c
+index b6467c83..786013e2 100644
+--- a/src/library_i1.c
++++ b/src/library_i1.c
+@@ -23,6 +23,16 @@ static int quiet(void){
+  (current_features & (FEAT_CMD_UNLOCK|FEAT_2100_LIMIT_NONE)) ==
+  (FEAT_CMD_UNLOCK|FEAT_2100_LIMIT_NONE);
+ }
++#ifdef LIBRARY_I2
++static int pump(void){
++ uint32_t t=getticks();
++ int ok=i1_wire_pump();
++ i2_diag[5][0]+=getticks()-t;i2_diag[5][1]++;
++ return ok;
++}
++#else
++#define pump i1_wire_pump
++#endif
+ static void terminal(void) __attribute__((noreturn));
+ static void terminal(void){i1_owner_disarm();i1_wire_stop();for(;;)sleep_ms(1);}
+ void library_i1_enter(void){
+@@ -36,12 +46,27 @@ void library_i1_enter(void){
+  for(;;){
+   if(get_snes_reset())terminal();
+   uint8_t cmd=snes_get_mcu_cmd();
+-  if(!cmd){if(get_snes_reset()||!i1_wire_pump()||get_snes_reset())terminal();sleep_ms(1);continue;}
++  if(!cmd){if(get_snes_reset()||!pump()||get_snes_reset())terminal();sleep_ms(1);continue;}
+   if(cmd!=0x5b)terminal();
+   snescmd_readblock(req,SNESCMD_MCU_PARAM,12);
+   if(get_snes_reset()||snes_get_mcu_cmd()!=0x5b)terminal();
+   if(get_snes_reset())terminal();
++#ifdef LIBRARY_I2
++  uint32_t t=getticks();
++#endif
+   int z=i1_wire_exchange(req,reply,epoch,token);
++#ifdef LIBRARY_I2
++  i2_diag[6][0]+=getticks()-t;i2_diag[6][1]++;
++  if(z==3){
++   if(!i2_drained())terminal();
++   i1_owner_invalidate();
++   snes_reset(1);
++   if(!get_snes_reset())terminal();
++   if(i2_restore())return;
++   snes_reset(1);
++   terminal();
++  }
++#endif
+   if(get_snes_reset()||!z)terminal();
+   if(z==2){snes_set_mcu_cmd(0);terminal();}
+   snescmd_writeblock(reply+1,SNESCMD_MCU_PARAM+1,11);
+@@ -50,6 +75,6 @@ void library_i1_enter(void){
+   snes_set_mcu_cmd(0);
+   if(get_snes_reset())terminal();
+   snes_set_snes_cmd(MCU_CMD_RDY);
+-  if(get_snes_reset()||!i1_wire_pump()||get_snes_reset())terminal();
++  if(get_snes_reset()||!pump()||get_snes_reset())terminal();
+  }
+ }
+diff --git a/src/main.c b/src/main.c
+index fd2a5592..0c7090aa 100644
+--- a/src/main.c
++++ b/src/main.c
+@@ -144,6 +144,9 @@ static void __attribute__((noreturn)) i1_boot_refuse(const char *phase) {
+ }
+ #endif
+ 
++#ifdef LIBRARY_I2
++#include "i2_restore.inc"
++#endif
+ int main(void) {
+   power_init();
+ #ifdef GBC_WEDGE_DIAG
+@@ -525,7 +528,7 @@ int main(void) {
+       snescmd_writebyte(MCU_CMD_RDY, SNESCMD_SNES_CMD);
+       cmd=menu_main_loop();
+ #ifdef LIBRARY_I1
+-      if(cmd==0x5b) library_i1_enter();
++      if(cmd==0x5b){library_i1_enter();cmd=0;continue;}
+       i1_owner_native_command(cmd);
+ #endif
+       /* acknowledge command */
+diff --git a/src/sysloop.c b/src/sysloop.c
+index 2cec6837..682bfd13 100644
+--- a/src/sysloop.c
++++ b/src/sysloop.c
+@@ -18,7 +18,6 @@
+ #ifdef LIBRARY_I1
+ /* Keep ownership inside this loop across SI2 exit and HELLO. Native dispatch,
+    USB/Link service and the menu's background producers cannot run here. */
+-static void i1_sealed_sysinfo_exit(int published) __attribute__((noreturn));
+ static void i1_sealed_sysinfo_exit(int published) {
+   uint8_t cmd = SNES_CMD_SYSINFO;
+   while(!get_snes_reset() && (cmd = snes_get_mcu_cmd()) == SNES_CMD_SYSINFO)
+@@ -31,7 +30,7 @@ static void i1_sealed_sysinfo_exit(int published) {
+     while(!get_snes_reset() && !(cmd = snes_get_mcu_cmd()))
+       sleep_ms(1);
+     if(!get_snes_reset() && cmd == 0x5b)
+-      library_i1_enter();
++      {library_i1_enter();return;}
+   }
+ locked:
+   i1_owner_disarm();
+@@ -84,7 +83,7 @@ void sysinfo_loop(void) {
+           sram_writebyte(SYSINFO_MAGIC1, SRAM_SYSINFO_ADDR+1);
+           int published = !get_snes_reset() && snes_get_mcu_cmd() == SNES_CMD_SYSINFO;
+           if(published) sram_writebyte(SYSINFO_MAGIC0, SRAM_SYSINFO_ADDR);
+-          i1_sealed_sysinfo_exit(published);
++          i1_sealed_sysinfo_exit(published);return;
+         }
+ #ifdef LIBRARY_I2
+         requested=0;
