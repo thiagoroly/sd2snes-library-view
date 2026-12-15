@@ -1,10 +1,2 @@
-# INBOX — ciclo 44 (2026-12-14 BRT)
-Read REVIEW-C44, REVIEW-C43, I2-CONTRACT, WORK-R22 report and evidence. I1 physical scoped PASS; I2 development accepted, physical not authorized.
-| Agent | Mission | State |
-|---|---|---|
-| FW | FW-R23 | WAIT |
-| UI | UI-R23 | WAIT |
-| UQ | UQ-R22 | WAIT |
-| LM | LM-R16 | WAIT |
-| WORK | [WORK-R23](missions/work/WORK-R23.md) | READY |
-Work alone authorized consolidation, real development builds/tests and conditional isolated review-only package per mission. No physical/card operations, production manifest/merge/release, new FPGA or I3/PICK.
+# INBOX — ciclo 45 (2026-12-15 BRT)
+WORK-R23 reviewed. Exact R23 controlled owner-only P0/I2 physical test authorized per REVIEW-C45 and WORK-R23/REVIEW-ONLY.md evidence. G2 open. All agents WAIT (FW-R23, UI-R23, UQ-R22, LM-R16, WORK-R23). No new build, package, merge, production activation, FPGA, I3/PICK or card operation by agents. Await physical evidence and full official rollback.

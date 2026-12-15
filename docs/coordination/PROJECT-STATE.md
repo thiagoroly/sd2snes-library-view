@@ -78,3 +78,5 @@ C44 2026-12-14 BRT: WORK-R22 development accepted scoped, tree b9995dc5add9cdeb2
 C44 2026-12-14 BRT: WORK-R22 accepted scoped development integration (tree b9995dc5add9cdeb2470206b4c2f24fa8972fa20), 35 logged joint PASS records, locked/opt-out builds, no continuous native browser proof. WORK-R23 READY for consolidation and review-only package preparation under separate gate. G2 open, physical installation not authorized. See REVIEW-C44.
 
 C44 2026-12-14 BRT: accept WORK-R22 scoped development, tree b9995dc5add9cdeb2470206b4c2f24fa8972fa20, 35 PASS log records, linked CPU/actual C/FAT12 with modeled devices and separate native slices. No physical authorization. WORK-R23 READY for consolidation, other agents WAIT. See REVIEW-C44.
+
+C45 2026-12-15 BRT: WORK-R23 reviewed and exact R23 I2 candidate authorized for controlled owner-only P0/I2 physical experiment on FXPAK Pro STM32 60Hz, secondary healthy SD, internal assets/profile and offline restrictions. G2 open; all agents WAIT. No production approval, I3/PICK or other build. See REVIEW-C45.
