@@ -1,0 +1,121 @@
+diff --git a/src/i2_restore.inc b/src/i2_restore.inc
+index 9a155512..e6db84ba 100644
+--- a/src/i2_restore.inc
++++ b/src/i2_restore.inc
+@@ -1,50 +1,62 @@
+ /* Runs only after the resident one-way commit. Never dispatch on failure.
+  * Cold boot, no saved position, intro, handoff, Link setup or config write. */
+ static int i2_fresh;
++static int i2_held(void){
++ return i1_offline && get_snes_reset() && !ovl_depth && !module_live();
++}
+ static void i2_native_ready(void){
+  if(i2_fresh){
+-  if(get_snes_reset()||snes_get_mcu_cmd()||snescmd_readbyte(SNESCMD_SNES_CMD))
++  /* The entire sealed call chain has unwound. No clear after release. */
++  if(!i2_held()||snes_get_mcu_cmd()||snescmd_readbyte(SNESCMD_SNES_CMD))
+    i1_boot_refuse("stale native");
++  snes_reset(0);
++  if(get_snes_reset()||snes_get_mcu_cmd()||snescmd_readbyte(SNESCMD_SNES_CMD))
++   i1_boot_refuse("release");
++  I2_WRITE(snescmd_writebyte(MCU_CMD_RDY,SNESCMD_SNES_CMD));
+   i2_fresh=0;
++  i1_offline=0;
++  return;
+  }
+  snes_set_mcu_cmd(0);
+- snescmd_writebyte(MCU_CMD_RDY,SNESCMD_SNES_CMD);
++ I2_WRITE(snescmd_writebyte(MCU_CMD_RDY,SNESCMD_SNES_CMD));
+ }
++#define I2_WRITE(action) do { if(!i2_held())return 0; action; if(!i2_held())return 0; } while(0)
+ int i2_restore(void){
+- if(!get_snes_reset())return 0;
++ if(!i2_held())return 0;
+  delay_ms(SNES_RESET_PULSELEN_MS);
+- if(!get_snes_reset())return 0;
+- if(!i2_reload_menu()||!i1_boot_verify(0))return 0;
+- ovl_recheck();
+- theme_apply();theme_font_file();theme_font_edges();
+- if(ovl_check()||!get_snes_reset())return 0;
+- set_rom_mask(0x3fffff);set_mapper(7);
+- fpga_write_cheat(7,0x3f00);
+- dac_pause();dac_reset(0);
++ if(!i2_held()||!i2_reload_menu()||!i1_boot_verify(0))return 0;
++ I2_WRITE(ovl_recheck());
++ if(ovl_check()||!i2_held()||!ovl_ensure(OVL_ID_MENU1))return 0;
++ I2_WRITE(theme_apply());
++ I2_WRITE(theme_font_file());
++ I2_WRITE(theme_font_edges());
++ I2_WRITE(set_rom_mask(0x3fffff));
++ I2_WRITE(set_mapper(7));
++ I2_WRITE(fpga_write_cheat(7,0x3f00));
++ I2_WRITE(dac_pause());
++ I2_WRITE(dac_reset(0));
+  STM.reset_to_menu_active=STM.restore_browser=STM.autoboot_enabled=0;
+- sram_memset(SRAM_SYSINFO_ADDR,13*40,0);
+- sram_writebyte(0,SRAM_PAD1_ID_ADDR);
+- sram_writebyte(32,SRAM_CMD_ADDR);
+- cfg_load_to_menu();
+- status_load_to_menu();
+- fileman_publish();
++ I2_WRITE(sram_memset(SRAM_SYSINFO_ADDR,13*40,0));
++ I2_WRITE(sram_writebyte(0,SRAM_PAD1_ID_ADDR));
++ I2_WRITE(sram_writebyte(32,SRAM_CMD_ADDR));
++ I2_WRITE(cfg_load_to_menu());
++ I2_WRITE(status_load_to_menu());
++ I2_WRITE(fileman_publish());
+  const uint16_t fields[]={SNESCMD_SFX_MAILBOX,SNESCMD_MENU_HANDOFF,
+    SNESCMD_BOOT_INTRO,SNESCMD_BOOT_CLIP,0x2afd,0x2afe,0x2af9,0x2afa,
+    SNESCMD_SNES_CMD,SNESCMD_MCU_CMD};
+  for(unsigned i=0;i<sizeof fields/sizeof fields[0];i++){
+-  snescmd_writebyte(0,fields[i]);
++  I2_WRITE(snescmd_writebyte(0,fields[i]));
+   if(snescmd_readbyte(fields[i]))return 0;
+  }
+  for(unsigned i=0;i<12;i++){
+-  snescmd_writebyte(0,SNESCMD_MCU_PARAM+i);
++  I2_WRITE(snescmd_writebyte(0,SNESCMD_MCU_PARAM+i));
+   if(snescmd_readbyte(SNESCMD_MCU_PARAM+i))return 0;
+  }
+  if(!i1_boot_verify(1))return 0;
++ if(!i2_held())return 0;
+  i1_owner_menu_loaded();
+- if(!get_snes_reset())return 0;
+- snes_reset(0);
+- if(get_snes_reset()||snes_get_mcu_cmd()||snescmd_readbyte(SNESCMD_SNES_CMD))return 0;
+  i2_fresh=1;
+- i1_offline=0;
+- return 1; /* unwind sealed SYSINFO -> native loop publishes fresh RDY */
++ return 1;
+ }
++#undef I2_WRITE
+diff --git a/src/memory.c b/src/memory.c
+index a8f0df9b..57c64e53 100644
+--- a/src/memory.c
++++ b/src/memory.c
+@@ -441,6 +441,9 @@ static void load_stream(const load_ctx_t *c) {
+     for(;;) {
+       ff_sd_offload=1;
+       sd_offload_tgt=0;
++#ifdef LIBRARY_I2
++      if(strict_menu && !get_snes_reset()){ff_sd_offload=0;file_close();load_stream_res=0xff;return;}
++#endif
+       bytes_read = file_read();
+       if (file_res || !bytes_read) break;
+       if(!(count++ % 512)) {
+diff --git a/src/ovl.c b/src/ovl.c
+index 8a4d6b74..31019d7e 100644
+--- a/src/ovl.c
++++ b/src/ovl.c
+@@ -146,7 +146,11 @@ static int __attribute__((noinline)) ovl_read(uint8_t id, uint8_t *dst)
+     f_close(OVL_FIL);
+     OVL_REFUSE();
+   }
++#ifdef LIBRARY_I2
++  if(f_close(OVL_FIL)!=FR_OK) OVL_REFUSE();
++#else
+   f_close(OVL_FIL);
++#endif
+   TM_MARK(0);
+   if(h->magic != OVL_MAGIC(id) || h->build != OVL_BUILD || h->size != size)
+     OVL_REFUSE();
