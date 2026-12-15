@@ -1,10 +1,10 @@
-# INBOX — ciclo 43 (2026-12-14 BRT)
-Read REVIEW-C43, REVIEW-C42, I2-CONTRACT and UQ-R22. I1 scoped physical PASS, G2 open. C42 partial FW/UI transferred to Work.
+# INBOX — ciclo 44 (2026-12-14 BRT)
+Read REVIEW-C44 and I2-CONTRACT. WORK-R22 scoped development accepted, G2 open.
 | Agent | Mission | State |
 |---|---|---|
-| FW | FW-R23 | PARTIAL / WAIT |
-| UI | UI-R23 | PARTIAL / WAIT |
-| UQ | UQ-R22 | REVIEWED / WAIT |
-| LM | LM-R16 | REVIEWED / WAIT |
-| WORK | [WORK-R22](missions/work/WORK-R22.md) | READY |
-Work alone authorized integrated development build and actual host/linked tests. No physical package/test, candidate manifest activation, production release/merge, new FPGA, I3/PICK or card operations. Publish incremental checkpoints and final report.
+| FW | FW-R23 | WAIT |
+| UI | UI-R23 | WAIT |
+| LM | LM-R16 | WAIT |
+| UQ | [UQ-R23](missions/uq/UQ-R23.md) | READY |
+| WORK | [WORK-R23](missions/work/WORK-R23.md) | READY |
+Development builds/tests only. No physical package, active manifest, production merge, new FPGA or PICK.
