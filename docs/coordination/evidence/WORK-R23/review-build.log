@@ -1,0 +1,20 @@
+  bank $C0: 124 bytes free
+  bank $C1: 289 bytes free
+  bank $C2: 362 bytes free
+  bank $C3: 328 bytes free
+  bank $C4: 473 bytes free
+  bank $C5: 33411 bytes free
+  bank $C6: 9477 bytes free
+hdrcheck: header.a65 banks ok
+hookcheck: hook stub 197 B, offsets ok; 6 routine copies fit
+           flash:      164790 B     212480 B     77.56%
+             ram:       32982 B      65424 B     50.41%
+  OVLCHECK ovl7.stm: image+scratch end 0x20001d04, 8052 B before the loader's FIL
+  OVLCHECK ovl6.stm: image+scratch end 0x20001a38, 8768 B before the loader's FIL
+  OVLCHECK ovl2.stm: image+scratch end 0x20003b0c, 364 B before the loader's FIL
+  OVLCHECK ovl5.stm: image+scratch end 0x20003918, 864 B before the loader's FIL
+  OVLCHECK ovl1.stm: image+scratch end 0x20003c1c, 92 B before the loader's FIL
+PASS regenerated cfgware.h identical
+be4befb7285d021d385e75fe439a511d3021b8536190b47b26dfae63a63e6478  /tmp/official23.zip
+3ea9c23fdeef451a17262e2493d858e55adc5e49945c55b6f7389e085303cd0e  /tmp/cfg23.h
+6842b11a6b62faaa5503a341aba51339a697f82dc054e4debbb9eb83f9ba6b76  src/obj-mk3-stm32/cfgware.h

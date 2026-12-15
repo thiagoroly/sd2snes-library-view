@@ -28,12 +28,11 @@ subprocess.run([sys.executable,E/'FW-R21/gen-manifest.py',active/'menu.bin',acti
 j=(old/'joint.c').read_text().replace('I1B8','I2B8').replace('  assert(sealed && a==','  if(!sealed){memcpy(p,mem+a,n);return;}\n  assert(sealed && a==')
 j=j.replace('  if(sealed) assert','  if(sealed&&!reset) assert').replace('  assert(!fence && a>=0x2a04 && a+n<=0x2a10);','  assert(!fence || reset);')
 j=j.replace('static void service', (here/'devices.inc').read_text()+'\nstatic void service')
-j=j.replace('sysinfo_loop();','sysinfo_loop();if(restored){assert(!reset && !mem[ACK]&&!mem[CMD]);sealed=0;}').replace('  mode=fail;', '  i2_fresh=restored=0;mode=fail;')
+j=j.replace('sysinfo_loop();','sysinfo_loop();if(restored){assert(!reset && !mem[ACK]&&!mem[CMD]);sealed=0;}').replace('  mode=fail;', '  ovl_recheck();i2_fresh=restored=0;mode=fail;')
 j=j.replace('disk_reads,reset}', 'disk_reads,reset,restored,ticks}')
 j=j.replace('  if(mem[a]==0x19)fence=1;', '  if(mem[a]==0x19||mem[a]==0x1e)fence=1;')
 j=j.replace("snes_set_mcu_cmd(0);snes_set_snes_cmd(0x55);","i2_native_ready();").replace("assert(!fence || reset);","assert(!fence || reset || (a==ACK && !sealed));")
-si=Path("src/sysinfo.c").read_text()
-j=j.replace("sysinfo_blk_t b={.magic={'S','I'},.version=2,.fw_str=\"native\"};","sysinfo_blk_t si;"+si[si.index("  memset(&si,"):si.index("  si_setstr(si.fw_str")]+"sysinfo_blk_t b=si;")
+j=j[:j.index("int sysinfo_open(void)")] + j[j.index("static void yield(void)"):]
 exec((here/"real.py").read_text())
 j=j.replace("#include \"real.inc\"", (here/"real.inc").read_text()).replace("assert(!reset && !mem[ACK]","assert(reset && i1_offline && !mem[ACK]").replace("  if(sealed&&!reset) assert","  if(sealed&&!reset) assert")
 (tmp/'joint.c').write_text(j)
@@ -48,6 +47,13 @@ p=src/'ff.c'
 s=p.read_text();a=s.index('{',s.index('FRESULT f_close ('))+1
 p.write_text(s[:a]+'extern int failclose(void);if(failclose())return FR_DISK_ERR;'+s[a:])
 subprocess.run(["cc"''')
+if os.getenv("REVIEW23"):
+    source=Path("src/i1_manifest.h").read_text()
+    assert "#define I2_REVIEW_R23 0x81986ee3u" in source and "#define I1_MANIFEST_APPROVED 0" in source
+    assert source[source.index("/* candidate"):]==(tmp/'i1_manifest.candidate.h').read_text().split("#define I1_MANIFEST_APPROVED 0\n")[1]
+    setup=setup.replace('manifest=(here/"i1_manifest.candidate.h").read_text()', 'manifest=(root/"src/i1_manifest.h").read_text()')
+    setup=setup.replace('p.write_text(p.read_text().replace("#if I1_MANIFEST_APPROVED","#if defined(I2_HOST_TEST)"))','assert "I2_PAIR_VERIFIED" in p.read_text()')
+    print("R23 review source and separate I2 guard, no owner bypass",flush=True)
 fixture=tmp/'input'
 sys.argv=['setup','.',str(active),str(E),str(fixture)]
 exec(setup,{"generate":generate,'__file__':str(tmp/'setup.py'),'__name__':'setup'})

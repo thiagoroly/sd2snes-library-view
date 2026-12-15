@@ -36,7 +36,20 @@ uint32_t snescmd_readlong(uint16_t a){return sram_readlong(a);}
 void snescmd_readstrn(void *p,uint16_t a,int n){sram_readstrn(p,a,n);}
 void snes_get_filepath(uint8_t*p,int n){sram_readstrn(p,sram_readlong(0x2a04)&0xffffff,n);}
 static void i2_native_ready(void);
+#define theme_apply host_theme_apply
+#define theme_font_file host_theme_font_file
+#define theme_font_edges host_theme_font_edges
 #include "writers.inc"
+#include "ovl_stub.c"
+#undef theme_apply
+#undef theme_font_file
+#undef theme_font_edges
+#define CALL_HOST(name) void name(void){assert(reset&&i1_offline&&!ovl_depth&&ovl_enter(1));host_##name();assert(ovl_depth==1&&reset);ovl_depth--;}
+CALL_HOST(theme_apply)
+CALL_HOST(theme_font_file)
+CALL_HOST(theme_font_edges)
+void swap_media(const char *path){assert(!reset && !sealed && ovl_cur==1);fclose(image);image=fopen(path,"rb");assert(image);}
+#include "sys.inc"
 #define printf(...) ((void)0)
 #include "scan.inc"
 #undef printf

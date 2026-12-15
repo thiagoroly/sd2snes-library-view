@@ -5,6 +5,20 @@ obj=Path(os.getenv("ARM23","../measure23/src/obj-mk3-stm32"))
 fw=(obj/'firmware.stm').read_bytes()
 def generate(src):
     import shutil
+    def defines(file,prefixes):
+        return ''.join(l+'\n' for l in Path('src',file).read_text().splitlines() if l.startswith(tuple('#define '+p for p in prefixes)))
+    (src/'si.inc').write_text(
+        defines('netblk.h',['NB_HS_','NB_HOST ' ,'NB_HOST_LEN '])+
+        defines('memmap.h',['SRAM_SNES_STATUS_ADDR ','SRAM_NETBLK_ADDR ','MENU_ADDR_SYSINFO_CAPS ','MENU_CAP_MAGIC','MENU_CAP_SYSINFO_VER '])+
+        part('snes.h','typedef struct __attribute__ ((__packed__)) _snes_status','} snes_status_t;')+'} snes_status_t;\nsnes_status_t STS;\n'+
+        part('snes.c','void status_save_from_menu()', '\n}')+'\n}\n'+
+        part('sgb.h','enum { SGB_BIOS_CHECK',';')+';\n'+
+        part('sysinfo.c','static uint32_t sd_tacc_max','/* the measured SNES')+
+        part('sysinfo.c','static int write_sysinfo(int sd_measured);','static void write_sysinfo_legacy(void) {')+
+        'static void write_sysinfo_legacy(void){abort();}\n'+
+        'static void si_setstr'+Path('src/sysinfo.c').read_text().split('static void si_setstr',1)[1])
+    shutil.copyfile(here/'sys.inc',src/'sys.inc')
+    (src/'ovl_stub.c').write_text(part('ovl_stub.c','int ovl_enter(', '/* the overlays'))
     for f in 'cfg.h theme.h ovl.c ovl.h filetypes.h fontname.h fontname.c themereg.c'.split():
         shutil.copyfile(Path('src',f),src/f)
     (src/'id.inc').write_text('const char fwhdr[16]={'+','.join(map(str,fw[:16]))+'};')

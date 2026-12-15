@@ -6,7 +6,7 @@ PASS rejected external or remapped assets 1
 PASS rejected external or remapped assets 2
 PASS rejected external or remapped assets 3
 PASS rejected external or remapped assets 4
-RESTORED [0, 128, 1, 128, 1, 2397, 0, 1, 149] b'U'
+RESTORED [0, 128, 1, 128, 1, 2430, 0, 1, 149] b'U'
 NATIVE 16 0xa 0000ff000000db0080400103
 READDIR 1 b' <dir>I1/\x00\x00\x00\x00\x00'
 browser 512 224 87768 e38541566907cdbcaab20aca8ea6ef630a03fdbe253493b3df267826f1553f12
@@ -161,7 +161,7 @@ NATIVE 443 0x5b 1c8710000300000000000000
 NATIVE 443 0x5b 1d8818000200000002000000
 NATIVE 443 0x5b 1e8900000200000002000000
 pad 0 0xc0fe82
-back [0, 138, 1, 138, 1, 3892, 0, 1, 308] 0xc0fe82
+back [0, 138, 1, 138, 1, 3925, 0, 1, 308] 0xc0fe82
 PASS zero CPU mailbox access after COMMIT to reset
 NATIVE 516 0xa 0000ff000000db0080400103
 READDIR 1 b' <dir>I1/\x00\x00\x00\x00\x00'

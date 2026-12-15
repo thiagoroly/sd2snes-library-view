@@ -35,6 +35,8 @@ def snap(name):
     import hashlib
     print(name,w,h,s9.retro_i2_pixels(),hashlib.sha256(rgb).hexdigest(),tmp)
     assert s9.retro_i2_pixels()>300
+    if name in ('again','unhide'):
+        assert hashlib.sha256(rgb).hexdigest()=='1fd536c6bbd7967d5e788609bdf189e800d71c83f6964a85012128f4d9b98f2a'
 snap('browser')
 def key(id,n=14):
     global frame
@@ -54,6 +56,9 @@ key(8,100)
 snap('again')
 key(1,25)
 snap('diag')
+if os.getenv('TOGGLE'):
+    key(1,25)
+    snap('unhide')
 key(0,25)
 print('back',counters(),hex(s9.retro_i2_frame(0)))
 assert counters()[7]

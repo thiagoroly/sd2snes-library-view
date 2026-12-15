@@ -9,7 +9,7 @@ def send(op):
     lib.joint_step()
 def native():
     send(3)
-    assert read(si,3)==b'SI\2' and not counters()[0]
+    assert read(si,3)==b'SI\2' and read(si+48,6)==b"3.0.1\0" and not counters()[0]
     send(85)
     assert not lib.joint_reacquire()
 boot()
@@ -164,7 +164,10 @@ for case in 'abort seq end badcap token nonce context ticket epoch reserved frag
         print('PASS refusal',case,flush=True)
     else:raise AssertionError(case)
 for mode,file in [(m,'1.img') for m in (32,33,34,35,37,38,39,40,41,42,43,44)]+[(0,'bad-id.img'),(0,'bad-crc.img')]:
-    boot(mode,file)
+    boot(mode,"card.img" if file.startswith("bad-") else file)
+    if file.startswith("bad-"):
+        native()
+        lib.swap_media(os.fsencode(fixture/file))
     b,end,sp=run('restore')
     assert not counters()[7] and counters()[4] and (mode in (32,34) or counters()[6])
     print('PASS no native release on fault',mode,file)
