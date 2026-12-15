@@ -74,3 +74,5 @@ C42 2026-12-14 BRT: LM-R16 accepted scoped host scale and cache evidence; real F
 C43 2026-12-14 BRT: FW-R23 partial checked-close.patch added, no report/tests; UI-R23 explicit implementation-incomplete report, no new tests. UQ-R22 accepted. Stop repeated FW/UI activations; transfer integrated I2 implementation to WORK-R22, other agents WAIT. No physical/manifest/release approval; G2 open. See REVIEW-C43.
 
 C44 2026-12-14 BRT: WORK-R22 development accepted scoped, tree b9995dc5add9cdeb2470206b4c2f24fa8972fa20, 35 reported PASS records, linked I2 pages/return and modeled reload, native slices only. Manifest0, G2 open. WORK-R23 READY for actual restore closure, continuous native boot/browser, local diagnostics and regression; UQ-R23 READY independent audit. FW/UI/LM WAIT. No physical package approval.
+
+C44 2026-12-14 BRT: WORK-R22 accepted scoped development integration (tree b9995dc5add9cdeb2470206b4c2f24fa8972fa20), 35 logged joint PASS records, locked/opt-out builds, no continuous native browser proof. WORK-R23 READY for consolidation and review-only package preparation under separate gate. G2 open, physical installation not authorized. See REVIEW-C44.
