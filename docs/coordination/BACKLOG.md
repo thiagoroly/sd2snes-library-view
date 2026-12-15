@@ -72,3 +72,5 @@ C41 2026-12-14 BRT: R21 physical I1 functional PASS on tested STM32, four titles
 C42: LM-R16 host accepted; 4-slot cache candidate only. UI-R22 host partial accepted; FW-R22 partial semantics PREPARE/ACK/COMMIT direction accepted, encoding not allocated. FW-R23/UI-R23/UQ-R22/LM-R17 READY; Work WAIT. See REVIEW-C42. G2 open.
 
 C42 2026-12-14 BRT: LM-R16 accepted scoped host scale and cache evidence; real FatFs/ARM timing pending. FW-R22 partial (five evidence files, no report/tests); UI-R22 scoped host pass, no 65816 integration. UQ-R21 accepted. Approve controlled MCU reload/reset-to-root and two-phase return semantic design only, no wire IDs reserved or physical authorization. FW-R23/UI-R23/UQ-R22 ready; LM waits, Work waits. See REVIEW-C42.
+
+C43 2026-12-14 BRT: FW-R23 partial checked-close.patch added, no report/tests; UI-R23 explicit implementation-incomplete report, no new tests. UQ-R22 accepted. Stop repeated FW/UI activations; transfer integrated I2 implementation to WORK-R22, other agents WAIT. No physical/manifest/release approval; G2 open. See REVIEW-C43.
