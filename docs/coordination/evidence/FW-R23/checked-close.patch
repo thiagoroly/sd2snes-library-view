@@ -1,0 +1,69 @@
+diff --git a/src/i1_storage.h b/src/i1_storage.h
+--- a/src/i1_storage.h
++++ b/src/i1_storage.h
+@@ -9,2 +9,3 @@
+ void i1_storage_close(void);
++int i1_storage_close_ok(void);
+ #endif
+diff --git a/src/i1_fat.c b/src/i1_fat.c
+--- a/src/i1_fat.c
++++ b/src/i1_fat.c
+@@ -106,5 +106,12 @@
+-void i1_storage_close(void){
+- if(!opened)return;
++/* Sticky failure: a failed f_close is not proof the FIL was released.
++ * Revoke reads immediately and refuse subsequent positive close proofs. */
++static int close_failed;
++int i1_storage_close_ok(void){
++ if(close_failed)return 0;
++ if(!opened)return 1;
+  opened=0;
+- (void)f_close(&index_file);
++ close_failed=f_close(&index_file)!=FR_OK;
++ return !close_failed;
++}
++void i1_storage_close(void){
++ (void)i1_storage_close_ok();
+ }
+diff --git a/src/i1_backend.h b/src/i1_backend.h
+--- a/src/i1_backend.h
++++ b/src/i1_backend.h
+@@ -13,2 +13,3 @@
+ void i1_lm_stop(void);
++int i1_lm_stop_ok(void);
+ void i1_wire_init(void);
+diff --git a/src/i1_lm.c b/src/i1_lm.c
+--- a/src/i1_lm.c
++++ b/src/i1_lm.c
+@@ -35,7 +35,11 @@
+-void i1_lm_stop(void){
+- if(!generation)return;
+- generation=0;
+- deferred=0;
+- lm_i1_stop();
+- i1_storage_close();
++int i1_lm_stop_ok(void){
++ if(generation){
++  generation=0;
++  deferred=0;
++  lm_i1_stop();
++ }
++ return i1_storage_close_ok();
++}
++void i1_lm_stop(void){
++ (void)i1_lm_stop_ok();
+ }
+diff --git a/src/i1_wire.c b/src/i1_wire.c
+--- a/src/i1_wire.c
++++ b/src/i1_wire.c
+@@ -92,2 +92,6 @@
+ static bool revoked, running, terminated;
+-static void shutdown_backend(void){if(!revoked){i1_lm_stop();revoked=true;}running=false;}
++static bool close_ok;
++static void shutdown_backend(void){
++ if(!revoked){close_ok=i1_lm_stop_ok()!=0;revoked=true;}
++ running=false;
++}
+@@ -117,1 +121,1 @@
+-  if(wire.q.op==5){shutdown_backend();control_reply(DONE);if(!complete(&wire,epoch,wire.source,resultbuf,64))return 0;}
++  if(wire.q.op==5){shutdown_backend();control_reply(close_ok?DONE:6);if(!complete(&wire,epoch,wire.source,resultbuf,64))return 0;}
