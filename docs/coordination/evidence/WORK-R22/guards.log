@@ -1,0 +1,12 @@
+arm-none-eabi-gcc (Arm GNU Toolchain 13.3.Rel1 (Build arm-13.24)) 13.3.1 20240614
+200080f6 B __bss_end__
+20010000 B __stack
+20006410 B i2_diag
+080109c8 T i2_drained
+0802aa50 r inhibit.0
+08016628 t library_i1_enter
+
+../i2measure/src/obj-mk3-stm32/sd2snes.elf:     file format elf32-littlearm
+
+Contents of section .rodata:
+ 802aa50 01332e30                             .3.0            

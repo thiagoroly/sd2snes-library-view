@@ -1,0 +1,33 @@
+d631bb225f131b1bb95a8197a1b6d8b72a6ef5fc
+b9995dc5add9cdeb2470206b4c2f24fa8972fa20
+b9995dc5add9cdeb2470206b4c2f24fa8972fa20
+ snes/Makefile         |  12 +++
+ snes/i2-nav.i65       | 261 ++++++++++++++++++++++++++++++++++++++++++++++++++
+ snes/i2-wire.i65      | 133 +++++++++++++++++++++++++
+ snes/utils/i1-data.py |   3 +
+ snes/utils/i2.py      | 105 ++++++++++++++++++++
+ src/Makefile          |   6 ++
+ src/i1_backend.h      |   1 +
+ src/i1_fat.c          |  18 +++-
+ src/i1_lm.c           |  14 ++-
+ src/i1_owner.c        |  63 +++++++++++-
+ src/i1_owner.h        |  11 +++
+ src/i1_storage.h      |   1 +
+ src/i1_wire.c         |  43 ++++++++-
+ src/i2-return-wire.h  |  45 +++++++++
+ src/i2.inc            |  34 +++++++
+ src/i2_restore.inc    |  50 ++++++++++
+ src/library_i1.c      |  29 +++++-
+ src/main.c            |   9 +-
+ src/memory.c          |  14 +++
+ src/sysinfo.c         |   4 -
+ src/sysloop.c         |  40 ++++++--
+ 21 files changed, 866 insertions(+), 30 deletions(-)
+     5 315 230
+     6 265 145
+     7  24 371
+     8 176 360
+f57c280deab065cf414725cd283be0be6ccc4b3bbf47d4b384a9a7ce8cea66fd  ../r20-out/snes/m3nu.bin
+f57c280deab065cf414725cd283be0be6ccc4b3bbf47d4b384a9a7ce8cea66fd  ../i2out/snes/m3nu.bin
+d805801035d7740051e45a606ef10bd66e94a0a82ab94c6488109f9766679bf5  ../i2i1/snes/m3nu.bin
+d805801035d7740051e45a606ef10bd66e94a0a82ab94c6488109f9766679bf5  ../r20-sandbox/snes/m3nu.bin

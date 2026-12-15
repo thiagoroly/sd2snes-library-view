@@ -1,0 +1,36 @@
+{
+  "menu_sha256": "5508b1426587359bfc4f373da07dcf3b131515b857a50fa0804556e8ea465e03",
+  "ranges": [
+    {
+      "start": "C0FC36",
+      "end_exclusive": "C0FE84",
+      "dependency": "resident gate, labels, ID and NMI wrapper",
+      "lifetime": "pre-entry writer exclusion pending"
+    },
+    {
+      "start": "C19F24",
+      "end_exclusive": "C19F28",
+      "dependency": "linked native dispatch JML",
+      "lifetime": "pre-entry writer exclusion pending"
+    },
+    {
+      "start": "C1C2A1",
+      "end_exclusive": "C1C2B8",
+      "dependency": "exact linked Memtest table row",
+      "lifetime": "pre-entry writer exclusion pending"
+    },
+    {
+      "start": "C56616",
+      "end_exclusive": "C57BA8",
+      "dependency": "local transport, PPU, text and font",
+      "lifetime": "C5 borrowed; sealed restage and CRC required"
+    }
+  ],
+  "roles": {
+    "resident_gate": "C0FC5C",
+    "client": "C566B0",
+    "renderer": "C56EA5",
+    "nmi": "C0FE39",
+    "identity": "C0FDF4"
+  }
+}

@@ -1,0 +1,154 @@
+diff --git a/snes/utils/i2.py b/snes/utils/i2.py
+index c00d07fc..ad24bcdd 100644
+--- a/snes/utils/i2.py
++++ b/snes/utils/i2.py
+@@ -31,6 +31,7 @@ i2_sign:
+ s=s.replace('i1_resident_end:', '''i2_tag: .byt "I2GO"
+ i2_intent: .byt "I2-ADMIT"
+ i2_final:
++  sep #$20 : .as
+   sei
+   lda #0
+   sta @$004200
+diff --git a/src/i1_owner.c b/src/i1_owner.c
+index f40a2d2b..e89699fb 100644
+--- a/src/i1_owner.c
++++ b/src/i1_owner.c
+@@ -14,6 +14,9 @@
+ extern int sd_offload,ff_sd_offload;
+ extern int i1_sd_quiesce(void);
+ extern int i1_usb_offline_verified(void);
++#if defined(LIBRARY_I2) && I1_MANIFEST_APPROVED
++#error I2 must never inherit an approved I1 manifest
++#endif
+ static uint32_t generation;
+ static uint8_t menu_owner,armed,offline_boot,prepared;
+ static uint32_t cookie,restaged_generation;
+@@ -134,7 +137,7 @@ int i2_drained(void){return quiet() && i1_offline && i1_sd_quiesce() && !(fpga_s
+ #endif
+ static int verify(void){
+ #if I1_MANIFEST_APPROVED
+- #ifdef LIBRARY_I2
++#ifdef LIBRARY_I2
+  uint32_t started=getticks(),phase=snes_get_mcu_cmd()==SNES_CMD_SYSINFO?2:3;
+  i2_diag[phase][1]=0;
+ #endif
+diff --git a/src/i1_owner.h b/src/i1_owner.h
+index 553415cb..08d91050 100644
+--- a/src/i1_owner.h
++++ b/src/i1_owner.h
+@@ -6,6 +6,7 @@ extern uint32_t i2_diag[8][2],i2_start_tick;
+ int i2_intent(void);
+ int i2_drained(void);
+ int i2_restore(void);
++int i2_reload_menu(void);
+ #endif
+ extern volatile uint8_t i1_offline;
+ /* Generated manifest must define exact linked immutable executable ranges.
+diff --git a/src/i2_restore.inc b/src/i2_restore.inc
+index 2b60d72c..9a155512 100644
+--- a/src/i2_restore.inc
++++ b/src/i2_restore.inc
+@@ -1,11 +1,20 @@
+ /* Runs only after the resident one-way commit. Never dispatch on failure.
+  * Cold boot, no saved position, intro, handoff, Link setup or config write. */
++static int i2_fresh;
++static void i2_native_ready(void){
++ if(i2_fresh){
++  if(get_snes_reset()||snes_get_mcu_cmd()||snescmd_readbyte(SNESCMD_SNES_CMD))
++   i1_boot_refuse("stale native");
++  i2_fresh=0;
++ }
++ snes_set_mcu_cmd(0);
++ snescmd_writebyte(MCU_CMD_RDY,SNESCMD_SNES_CMD);
++}
+ int i2_restore(void){
+  if(!get_snes_reset())return 0;
+  delay_ms(SNES_RESET_PULSELEN_MS);
+  if(!get_snes_reset())return 0;
+- if(!load_rom((uint8_t*)MENU_FILENAME,SRAM_MENU_ADDR,0)||load_stream_res||
+-    !i1_boot_verify(0))return 0;
++ if(!i2_reload_menu()||!i1_boot_verify(0))return 0;
+  ovl_recheck();
+  theme_apply();theme_font_file();theme_font_edges();
+  if(ovl_check()||!get_snes_reset())return 0;
+@@ -35,6 +44,7 @@ int i2_restore(void){
+  if(!get_snes_reset())return 0;
+  snes_reset(0);
+  if(get_snes_reset()||snes_get_mcu_cmd()||snescmd_readbyte(SNESCMD_SNES_CMD))return 0;
++ i2_fresh=1;
+  i1_offline=0;
+  return 1; /* unwind sealed SYSINFO -> native loop publishes fresh RDY */
+ }
+diff --git a/src/main.c b/src/main.c
+index 0c7090aa..cad2e2fd 100644
+--- a/src/main.c
++++ b/src/main.c
+@@ -524,8 +524,12 @@ int main(void) {
+          writes its next command the moment it sees the ready (wait_mcu_ready, chained
+          commands), and a clear that lands after the ready wipes that command while
+          the ready reads as its completion. */
++#ifdef LIBRARY_I2
++      i2_native_ready();
++#else
+       snes_set_mcu_cmd(0);
+       snescmd_writebyte(MCU_CMD_RDY, SNESCMD_SNES_CMD);
++#endif
+       cmd=menu_main_loop();
+ #ifdef LIBRARY_I1
+       if(cmd==0x5b){library_i1_enter();cmd=0;continue;}
+diff --git a/src/memory.c b/src/memory.c
+index f2c1a1b9..5e710480 100644
+--- a/src/memory.c
++++ b/src/memory.c
+@@ -463,6 +463,17 @@ static void load_stream(const load_ctx_t *c) {
+   }
+ }
+ 
++#ifdef LIBRARY_I2
++/* Reuse only the checked menu stream. No game loader, handoff or patch flow. */
++int i2_reload_menu(void){
++ load_ctx_t c={.filename=(uint8_t*)MENU_FILENAME,.base_addr=SRAM_MENU_ADDR,
++               .filesize=0x70000u};
++ if(!get_snes_reset()||!i1_boot_menu_path(c.filename))return 0;
++ load_stream(&c);
++ return !load_stream_res && get_snes_reset();
++}
++#endif
++
+ /* Apply the patch this load requested to the image already staged in PSRAM, with the
+    SNES held in reset.  Returns patch_ok: load_rom still boots a failed patch, but the
+    export must not write a file claiming to be patched when it is not.
+diff --git a/src/sysloop.c b/src/sysloop.c
+index 682bfd13..f3a3930c 100644
+--- a/src/sysloop.c
++++ b/src/sysloop.c
+@@ -20,15 +20,26 @@
+    USB/Link service and the menu's background producers cannot run here. */
+ static void i1_sealed_sysinfo_exit(int published) {
+   uint8_t cmd = SNES_CMD_SYSINFO;
+-  while(!get_snes_reset() && (cmd = snes_get_mcu_cmd()) == SNES_CMD_SYSINFO)
++#ifdef LIBRARY_I2
++  uint32_t begin=getticks();
++#endif
++  while(!get_snes_reset() && (cmd = snes_get_mcu_cmd()) == SNES_CMD_SYSINFO){
++#ifdef LIBRARY_I2
++    if((uint32_t)(getticks()-begin)>=500)goto locked;
++#endif
+     sleep_ms(1);
++  }
+   sram_writebyte(0, SRAM_SYSINFO_ADDR);
+   if(published && cmd == MCU_CMD_RDY && i1_owner_sysinfo_exit()) {
+     snes_set_mcu_cmd(0);
+     if(get_snes_reset())goto locked;
+     snes_set_snes_cmd(MCU_CMD_RDY);
+-    while(!get_snes_reset() && !(cmd = snes_get_mcu_cmd()))
++    while(!get_snes_reset() && !(cmd = snes_get_mcu_cmd())){
++#ifdef LIBRARY_I2
++      if((uint32_t)(getticks()-begin)>=500)goto locked;
++#endif
+       sleep_ms(1);
++    }
+     if(!get_snes_reset() && cmd == 0x5b)
+       {library_i1_enter();return;}
+   }

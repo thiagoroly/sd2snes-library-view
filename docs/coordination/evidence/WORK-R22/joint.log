@@ -1,0 +1,69 @@
+{"index_size": 564, "index_sha256": "e3000b1c9507f492d77f532f2879f738be88474c0ab8f165b87d38175c355a73", "files": ["I1/Alfa.sfc", "I1/Aurora-jp.sfc", "I1/Aurora-new.sfc", "I1/Aurora-old.sfc", "I1/Beta.sfc", "I1/Café.sfc", "sd2snes/library.idx"]}
+i2 458752 5508b1426587359bfc4f373da07dcf3b131515b857a50fa0804556e8ea465e03
+i2locked 458752 ac4c4c617a22ec10e228c269ada678908843be65a787059be9b161dae973d4d6
+i2out 458752 f57c280deab065cf414725cd283be0be6ccc4b3bbf47d4b384a9a7ce8cea66fd
+489 native WRAM symbols, A8 warm/cold clears at 7E0F9F
+C0FC36–C0FE84 exclusive CRC32 C54F0FB6 resident gate, labels, ID and NMI wrapper
+C19F24–C19F28 exclusive CRC32 E654D4D3 linked native dispatch JML
+C1C2A1–C1C2B8 exclusive CRC32 0A9FCD85 exact linked Memtest table row
+C56616–C57BA8 exclusive CRC32 A0E3C526 local transport, PPU, text and font
+PASS native SI2 before/after FM and stale/expired/replayed intent
+4 [0, 125, 1, 125, 1, 2358, 0, 1, 146] [[b'Alfa', b'Aurora', b'Beta', b'Cafe', b'', b'', b'', b'', b'', b'']] 0xc0fe82 0x1ff7
+DIAG simulated ticks/count (0, 262144, 0, 1, 0, 6139, 0, 6139, 0, 0, 0, 232, 0, 117, 120, 118)
+PASS repeat generation 4 [b'\x02\x00\x00\x00'] [b'\x03\x00\x00\x00']
+PASS duplicate COMMIT refused
+PASS linked native slices GAME_MAIN->coldboot, cb_wait_mcu->cb_mcu_up, filesel_init->READDIR / FF0000 DB0000
+0 [0, 55, 1, 55, 1, 2327, 0, 1, 76] [[b'', b'', b'', b'', b'', b'', b'', b'', b'', b'']] 0xc0fe82 0x1ff7
+DIAG simulated ticks/count (0, 262144, 0, 1, 0, 6139, 0, 6139, 0, 0, 0, 92, 0, 47, 50, 48)
+PASS repeat generation 0 [b'\x05\x00\x00\x00'] [b'\x06\x00\x00\x00']
+PASS duplicate COMMIT refused
+1 [0, 73, 1, 73, 1, 2327, 0, 1, 94] [[b'T00', b'', b'', b'', b'', b'', b'', b'', b'', b'']] 0xc0fe82 0x1ff7
+DIAG simulated ticks/count (0, 262144, 0, 1, 0, 6139, 0, 6139, 0, 0, 0, 128, 0, 65, 68, 66)
+PASS repeat generation 1 [b'\x08\x00\x00\x00'] [b'\t\x00\x00\x00']
+PASS duplicate COMMIT refused
+10 [0, 230, 1, 230, 1, 2387, 0, 1, 251] [[b'T00', b'T01', b'T02', b'T03', b'T04', b'T05', b'T06', b'T07', b'T08', b'T09']] 0xc0fe82 0x1ff7
+DIAG simulated ticks/count (0, 262144, 0, 1, 0, 6139, 0, 6139, 0, 0, 0, 442, 0, 222, 225, 223)
+PASS repeat generation 10 [b'\x0b\x00\x00\x00'] [b'\x0c\x00\x00\x00']
+PASS duplicate COMMIT refused
+11 [0, 463, 1, 463, 1, 2483, 0, 1, 484] [[b'T00', b'T01', b'T02', b'T03', b'T04', b'T05', b'T06', b'T07', b'T08', b'T09'], [b'T10', b'', b'', b'', b'', b'', b'', b'', b'', b''], [b'T00', b'T01', b'T02', b'T03', b'T04', b'T05', b'T06', b'T07', b'T08', b'T09']] 0xc0fe82 0x1ff7
+DIAG simulated ticks/count (0, 262144, 0, 1, 0, 6139, 0, 6139, 0, 0, 0, 908, 0, 455, 458, 456)
+PASS repeat generation 11 [b'\x0e\x00\x00\x00'] [b'\x0f\x00\x00\x00']
+PASS duplicate COMMIT refused
+PASS refusal abort
+PASS refusal seq
+PASS refusal end
+PASS refusal badcap
+PASS refusal token
+PASS refusal nonce
+PASS refusal context
+PASS refusal ticket
+PASS refusal epoch
+PASS refusal reserved
+PASS refusal fragment
+PASS refusal commit
+PASS refusal drain
+PASS refusal reset
+PASS refusal missing
+PASS refusal upload-timeout
+PASS no native release on fault 32
+PASS no native release on fault 33
+PASS no native release on fault 34
+PASS no native release on fault 35
+PASS B during BUSY -> finish END CLOSE END DIAG RETURN
+PASS FatFs close error sticky, reopen blocked
+PASS locked gate, zero MCU commands
+theme slot 1    C01304..C01344 exclusive disjoint
+theme slot 2    C01064..C01077 exclusive disjoint
+theme slot 3    C01077..C0107F exclusive disjoint
+theme slot 4    C00EEC..C00F23 exclusive disjoint
+theme slot 5    C0107F..C010DF exclusive disjoint
+theme slot 6    C010DF..C010E8 exclusive disjoint
+theme slot 7    C00CC2..C00EC2 exclusive disjoint
+theme slot 8    C01344..C04B44 exclusive disjoint
+font            C10000..C11000 exclusive disjoint
+GI gradient     C00F23..C00F5A exclusive disjoint
+i2-client: 331 explicit call/jump operands cross-checked with final map
+i2-resident: 25 explicit call/jump operands cross-checked with final map
+C5 indexed ROM: complete font range verified by linked PPU trace; string copy capped at 30.
+Theme comparison assumes known linked pointers; it does not attest the pre-entry PSRAM image.
+resident tail e2 20 78 a9 00 8f 00 42 00 8f 0c 42 00 8f fd 2a 00 8f fe 2a 00 8f f9 2a 00 8f fa 2a 00 8f 02 2a 00 a9 5b 8f 00 2a 00 80 fe

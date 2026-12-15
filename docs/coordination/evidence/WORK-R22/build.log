@@ -1,0 +1,66 @@
+i2out
+  bank $C0: 726 bytes free
+  bank $C1: 291 bytes free
+  bank $C2: 362 bytes free
+  bank $C3: 328 bytes free
+  bank $C4: 473 bytes free
+  bank $C5: 39403 bytes free
+  bank $C6: 9477 bytes free
+hdrcheck: header.a65 banks ok
+hookcheck: hook stub 197 B, offsets ok; 6 routine copies fit
+           flash:      164260 B     212480 B     77.31%
+             ram:       29452 B      65424 B     45.02%
+  OVLCHECK ovl6.stm: image+scratch end 0x20001c40, 8768 B before the loader's FIL
+  OVLCHECK ovl7.stm: image+scratch end 0x20001f0c, 8052 B before the loader's FIL
+  OVLCHECK ovl5.stm: image+scratch end 0x20003b20, 864 B before the loader's FIL
+  OVLCHECK ovl1.stm: image+scratch end 0x20003e24, 92 B before the loader's FIL
+  OVLCHECK ovl2.stm: image+scratch end 0x20003d14, 364 B before the loader's FIL
+f57c280deab065cf414725cd283be0be6ccc4b3bbf47d4b384a9a7ce8cea66fd  snes/menu.bin
+f57c280deab065cf414725cd283be0be6ccc4b3bbf47d4b384a9a7ce8cea66fd  snes/m3nu.bin
+950e49b3e74453e073ba2c9de256c04b40e3ed3a46078cad8700075116ad050a  snes/igmenu.bin
+3b19394957788f0767add8affd93118e662b23f421f24550ba743ba5531ff747  src/obj-mk3-stm32/firmware.stm
+28e044b4496e2febf755c95d7d107543919644f6b6c5e627d56a592404660047  src/obj-mk3-stm32/sd2snes.elf
+i2locked
+  bank $C0: 121 bytes free
+  bank $C1: 289 bytes free
+  bank $C2: 362 bytes free
+  bank $C3: 328 bytes free
+  bank $C4: 473 bytes free
+  bank $C5: 33880 bytes free
+  bank $C6: 9477 bytes free
+hdrcheck: header.a65 banks ok
+hookcheck: hook stub 197 B, offsets ok; 6 routine copies fit
+           flash:      150101 B     212480 B     70.64%
+             ram:       32886 B      65424 B     50.27%
+  OVLCHECK ovl6.stm: image+scratch end 0x20001a38, 8768 B before the loader's FIL
+  OVLCHECK ovl7.stm: image+scratch end 0x20001d04, 8052 B before the loader's FIL
+  OVLCHECK ovl2.stm: image+scratch end 0x20003b0c, 364 B before the loader's FIL
+  OVLCHECK ovl1.stm: image+scratch end 0x20003c1c, 92 B before the loader's FIL
+  OVLCHECK ovl5.stm: image+scratch end 0x20003918, 864 B before the loader's FIL
+ac4c4c617a22ec10e228c269ada678908843be65a787059be9b161dae973d4d6  snes/menu.bin
+ac4c4c617a22ec10e228c269ada678908843be65a787059be9b161dae973d4d6  snes/m3nu.bin
+950e49b3e74453e073ba2c9de256c04b40e3ed3a46078cad8700075116ad050a  snes/igmenu.bin
+ca7115be3828e201a2fe110c40a891a9a05f4fc40aebde0194c68392b783f0eb  src/obj-mk3-stm32/firmware.stm
+9e5620aff53bacb43e721d812e0ba5f3a375c81732d59e7855639d982d9a9fd6  src/obj-mk3-stm32/sd2snes.elf
+i2measure
+  bank $C0: 124 bytes free
+  bank $C1: 289 bytes free
+  bank $C2: 362 bytes free
+  bank $C3: 328 bytes free
+  bank $C4: 473 bytes free
+  bank $C5: 33880 bytes free
+  bank $C6: 9477 bytes free
+hdrcheck: header.a65 banks ok
+hookcheck: hook stub 197 B, offsets ok; 6 routine copies fit
+           flash:      163611 B     212480 B     77.00%
+             ram:       32902 B      65424 B     50.29%
+  OVLCHECK ovl6.stm: image+scratch end 0x20001a38, 8768 B before the loader's FIL
+  OVLCHECK ovl7.stm: image+scratch end 0x20001d04, 8052 B before the loader's FIL
+  OVLCHECK ovl2.stm: image+scratch end 0x20003b0c, 364 B before the loader's FIL
+  OVLCHECK ovl5.stm: image+scratch end 0x20003918, 864 B before the loader's FIL
+  OVLCHECK ovl1.stm: image+scratch end 0x20003c1c, 92 B before the loader's FIL
+5508b1426587359bfc4f373da07dcf3b131515b857a50fa0804556e8ea465e03  snes/menu.bin
+5508b1426587359bfc4f373da07dcf3b131515b857a50fa0804556e8ea465e03  snes/m3nu.bin
+950e49b3e74453e073ba2c9de256c04b40e3ed3a46078cad8700075116ad050a  snes/igmenu.bin
+3744c05d5527a1b4bb7917d3e04fd13c255b0e15ebff5e2e58d5d9141fd6ed1c  src/obj-mk3-stm32/firmware.stm
+3f3cff1d1c794e0f15d7bf379ae377371492f5a741eab8809da30ab863161920  src/obj-mk3-stm32/sd2snes.elf

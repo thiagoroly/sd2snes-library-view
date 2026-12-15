@@ -1,0 +1,58 @@
+diff --git a/snes/i2-nav.i65 b/snes/i2-nav.i65
+index 31d4915c..e803d1a8 100644
+--- a/snes/i2-nav.i65
++++ b/snes/i2-nav.i65
+@@ -114,27 +114,14 @@ i2_skip_13:
+   bcs i2_skip_14
+   jmp i2_lock
+ i2_skip_14:
++  lda #1
+   jmp i1_fetch
+-  jmp i2_lock
+-i2_skip_15:
+-  lda !i2_cancel
+-  beq i2_skip_16
+-  jmp i2_back
+-i2_skip_16:
+-  lda !i1_count
+-  cmp #11
+-  bcc i2_skip_17
+-  jmp i2_lock
+-i2_skip_17:
+-  stz !i2_selected
+-  jmp i2_redraw
+ i2_back:
+   jsr i2_ticket_next
+   bcs i2_skip_18
+   jmp i2_lock
+ i2_skip_18:
+   jmp i1_close
+-  jmp i2_lock
+ i2_lock:
+   jsr i2_clear_markers
+   stz !i1_count
+diff --git a/snes/utils/i2.py b/snes/utils/i2.py
+index ad24bcdd..5bb446c1 100644
+--- a/snes/utils/i2.py
++++ b/snes/utils/i2.py
+@@ -100,5 +100,6 @@ i2_no_prev:
+   bne i2_bad
+ ''')
+ s=s.replace('i1_branch_136:\n  lda !i1_page+6','i1_branch_136:\n  lda !i1_page+6\n  and #1').replace('i1_last:\n  lda !i1_page+6','i1_last:\n  lda !i1_page+6\n  and #1')
++s=s.replace("  cmp #1\n  bne i1_branch_147","  beq i1_branch_147")
+ s=s.replace("i1_client_end:",'#include "i2-nav.i65"\n#include "i2-wire.i65"\ni1_client_end:')
+ Path("i2-client.a65").write_text(s)
+diff --git a/src/memory.c b/src/memory.c
+index 5e710480..a8f0df9b 100644
+--- a/src/memory.c
++++ b/src/memory.c
+@@ -399,6 +399,9 @@ static void load_stream(const load_ctx_t *c) {
+   /* nesdbg: entre POST_PGM e PRE_STREAM ha' o $77 + o stream do STUB SNES-side
+      pra 0x880000 (caminho comum, esperas de MCU_RDY unbounded) -- este marco
+      desambigua um wedge nessa janela de um wedge no nes_load_prg. */
++#ifdef LIBRARY_I2
++  if(!i1_boot_menu_path(filename))
++#endif
+   nes_dbg_log("PRE_STUB");
+   if(flags & LOADROM_WAIT_SNES) snes_set_snes_cmd(0x77);
+   /* BS-X base-unit: the loaded file IS the BIOS -> stream it straight into the cart-ROM
