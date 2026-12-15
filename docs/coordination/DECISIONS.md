@@ -82,3 +82,5 @@ C43 2026-12-14 BRT: FW-R23 partial checked-close.patch added, no report/tests; U
 C44 2026-12-14 BRT: WORK-R22 development accepted scoped, tree b9995dc5add9cdeb2470206b4c2f24fa8972fa20, 35 reported PASS records, linked I2 pages/return and modeled reload, native slices only. Manifest0, G2 open. WORK-R23 READY for actual restore closure, continuous native boot/browser, local diagnostics and regression; UQ-R23 READY independent audit. FW/UI/LM WAIT. No physical package approval.
 
 C44 2026-12-14 BRT: WORK-R22 accepted scoped development integration (tree b9995dc5add9cdeb2470206b4c2f24fa8972fa20), 35 logged joint PASS records, locked/opt-out builds, no continuous native browser proof. WORK-R23 READY for consolidation and review-only package preparation under separate gate. G2 open, physical installation not authorized. See REVIEW-C44.
+
+C44 2026-12-14 BRT: accept WORK-R22 scoped development, tree b9995dc5add9cdeb2470206b4c2f24fa8972fa20, 35 PASS log records, linked CPU/actual C/FAT12 with modeled devices and separate native slices. No physical authorization. WORK-R23 READY for consolidation, other agents WAIT. See REVIEW-C44.
