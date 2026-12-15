@@ -1,0 +1,58 @@
+diff --git a/src/i1_owner.c b/src/i1_owner.c
+index e89699fb..1f1633f6 100644
+--- a/src/i1_owner.c
++++ b/src/i1_owner.c
+@@ -35,7 +35,7 @@ int i2_intent(void){
+  memcpy(&value,msg+8,4);
+  snescmd_writeblock(clear,SNESCMD_MCU_PARAM,12);
+  snescmd_readblock(msg,SNESCMD_MCU_PARAM,12);
+- return expected && expected==value && !memcmp(msg,clear,12) &&
++ return expected && i2_browser_ready() && expected==value && !memcmp(msg,clear,12) &&
+         (uint32_t)(getticks()-issued)<500 && i1_owner_restage_ready();
+ }
+ #endif
+diff --git a/src/i1_owner.h b/src/i1_owner.h
+index 08d91050..838bb52b 100644
+--- a/src/i1_owner.h
++++ b/src/i1_owner.h
+@@ -3,6 +3,7 @@
+ #include <stdint.h>
+ #ifdef LIBRARY_I2
+ extern uint32_t i2_diag[8][2],i2_start_tick;
++int i2_browser_ready(void);
+ int i2_intent(void);
+ int i2_drained(void);
+ int i2_restore(void);
+diff --git a/src/i2_restore.inc b/src/i2_restore.inc
+index 2de83ccc..e5b61dba 100644
+--- a/src/i2_restore.inc
++++ b/src/i2_restore.inc
+@@ -1,6 +1,10 @@
+ /* Runs only after the resident one-way commit. Never dispatch on failure.
+  * Cold boot, no saved position, intro, handoff, Link setup or config write. */
+ static int i2_fresh;
++/* Match main.a65 and ONB_VERSION in memmap.i65. Never advance the user's tour. */
++int i2_browser_ready(void){
++ return CFG.onboarding_version>=5 && !(CFG.ask_clock_on_boot && STM.rtc_valid);
++}
+ static int i2_held(void){
+  return i1_offline && get_snes_reset() && !ovl_depth && !module_live();
+ }
+@@ -22,7 +26,7 @@ static void i2_native_ready(void){
+ }
+ #define I2_WRITE(action) do { if(!i2_held())return 0; action; if(!i2_held())return 0; } while(0)
+ int i2_restore(void){
+- if(!i2_held())return 0;
++ if(!i2_held()||!i2_browser_ready())return 0;
+  delay_ms(SNES_RESET_PULSELEN_MS);
+  if(!i2_held()||!i2_reload_menu()||!i1_boot_verify(0))return 0;
+  I2_WRITE(ovl_recheck());
+@@ -54,7 +58,7 @@ int i2_restore(void){
+   if(snescmd_readbyte(SNESCMD_MCU_PARAM+i))return 0;
+  }
+  if(!i1_boot_verify(1))return 0;
+- if(!i2_held())return 0;
++ if(!i2_held()||!i2_browser_ready())return 0;
+  i1_owner_menu_loaded();
+  i2_fresh=1;
+  return 1;

@@ -1,0 +1,20 @@
+diff --git a/src/i2_restore.inc b/src/i2_restore.inc
+index e6db84ba..2de83ccc 100644
+--- a/src/i2_restore.inc
++++ b/src/i2_restore.inc
+@@ -12,13 +12,13 @@ static void i2_native_ready(void){
+   snes_reset(0);
+   if(get_snes_reset()||snes_get_mcu_cmd()||snescmd_readbyte(SNESCMD_SNES_CMD))
+    i1_boot_refuse("release");
+-  I2_WRITE(snescmd_writebyte(MCU_CMD_RDY,SNESCMD_SNES_CMD));
++  snescmd_writebyte(MCU_CMD_RDY,SNESCMD_SNES_CMD);
+   i2_fresh=0;
+   i1_offline=0;
+   return;
+  }
+  snes_set_mcu_cmd(0);
+- I2_WRITE(snescmd_writebyte(MCU_CMD_RDY,SNESCMD_SNES_CMD));
++ snescmd_writebyte(MCU_CMD_RDY,SNESCMD_SNES_CMD);
+ }
+ #define I2_WRITE(action) do { if(!i2_held())return 0; action; if(!i2_held())return 0; } while(0)
+ int i2_restore(void){
