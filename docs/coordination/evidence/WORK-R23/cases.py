@@ -37,6 +37,15 @@ for tour,clock in [(0,0),(4,0),(5,1)]:
     assert not any(read(param,12))
     print("PASS rejected prompt",tour,clock)
 lib.prompt(5,0)
+for variant in range(1,5):
+    lib.custom(variant)
+    write(param,b"I2GO"+bytes(4)+b"\1")
+    send(80)
+    write(param,b"I2-ADMIT"+read(param,4))
+    native()
+    assert not any(read(param,12))
+    print("PASS rejected external or remapped assets",variant)
+lib.custom(0)
 for n in (0,1,10,11):
     image=bytearray((fixture/'card.img').read_bytes())
     strings=bytearray(1)
@@ -154,7 +163,7 @@ for case in 'abort seq end badcap token nonce context ticket epoch reserved frag
         assert not counters()[7]
         print('PASS refusal',case,flush=True)
     else:raise AssertionError(case)
-for mode,file in [(m,'1.img') for m in (32,33,34,35,37)]+[(0,'bad-id.img'),(0,'bad-crc.img')]:
+for mode,file in [(m,'1.img') for m in (32,33,34,35,37,38,39,40,41,42,43,44)]+[(0,'bad-id.img'),(0,'bad-crc.img')]:
     boot(mode,file)
     b,end,sp=run('restore')
     assert not counters()[7] and counters()[4] and (mode in (32,34) or counters()[6])
@@ -174,3 +183,7 @@ lock=env['Bus']('locked')
 pc,_=env['run'](lock,env['default'],env['symbols']('i1-memtest',locked)['show_memtest'])
 assert pc==env['symbols']('i2-resident',locked)['i1_rspin'] and not lock.commands
 print('PASS locked gate, zero MCU commands')
+pending=env['Bus']('cover')
+pc,_=env['run'](pending,env['rom'],env['caller'])
+assert not pending.commands
+print('PASS pending cover refuses before restage',hex(pc))

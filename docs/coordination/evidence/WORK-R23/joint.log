@@ -1,0 +1,87 @@
+{"index_size": 564, "index_sha256": "e3000b1c9507f492d77f532f2879f738be88474c0ab8f165b87d38175c355a73", "files": ["I1/Alfa.sfc", "I1/Aurora-jp.sfc", "I1/Aurora-new.sfc", "I1/Aurora-old.sfc", "I1/Beta.sfc", "I1/Café.sfc", "sd2snes/library.idx"]}
+w23 458752 06f7b0817a26377cbaa4fd9bd8de59d29f503d1d234342db20158893ec369e91
+lock23 458752 a80504e29b3644626cbb4dff2cb97d4a15bd0e8418e0c36ca50f2f49e528851c
+out23 458752 f57c280deab065cf414725cd283be0be6ccc4b3bbf47d4b384a9a7ce8cea66fd
+489 native WRAM symbols, A8 warm/cold clears at 7E0FB0
+C0FC36–C0FE84 exclusive CRC32 D12A56E0 resident gate, labels, ID and NMI wrapper
+C19F24–C19F28 exclusive CRC32 E654D4D3 linked native dispatch JML
+C1C2A1–C1C2B8 exclusive CRC32 0A9FCD85 exact linked Memtest table row
+C56616–C57D7D exclusive CRC32 4D0C442C local transport, PPU, text and font
+PASS native SI2 before/after FM and stale/expired/replayed intent
+PASS rejected prompt 0 0
+PASS rejected prompt 4 0
+PASS rejected prompt 5 1
+PASS rejected external or remapped assets 1
+PASS rejected external or remapped assets 2
+PASS rejected external or remapped assets 3
+PASS rejected external or remapped assets 4
+4 [0, 128, 1, 128, 1, 2397, 0, 1, 149] [[b'Alfa', b'Aurora', b'Beta', b'Cafe', b'', b'', b'', b'', b'', b'']] 0xc0fe82 0x1ff7
+DIAG simulated ticks/count (0, 262144, 0, 1, 0, 6608, 0, 6608, 0, 4294967295, 0, 184, 0, 92, 121, 119, 94, 93, 1, 1)
+PASS repeat generation 4 [b'\x02\x00\x00\x00'] [b'\x03\x00\x00\x00']
+PASS duplicate COMMIT refused
+PASS linked native slices GAME_MAIN->coldboot, cb_wait_mcu->cb_mcu_up, filesel_init->READDIR / FF0000 DB0000
+0 [0, 58, 1, 58, 1, 2366, 0, 1, 79] [[b'', b'', b'', b'', b'', b'', b'', b'', b'', b'']] 0xc0fe82 0x1ff7
+DIAG simulated ticks/count (0, 262144, 0, 1, 0, 6608, 0, 6608, 0, 4294967295, 0, 44, 0, 22, 51, 49, 24, 23, 1, 1)
+PASS repeat generation 0 [b'\x05\x00\x00\x00'] [b'\x06\x00\x00\x00']
+PASS duplicate COMMIT refused
+1 [0, 76, 1, 76, 1, 2366, 0, 1, 97] [[b'T00', b'', b'', b'', b'', b'', b'', b'', b'', b'']] 0xc0fe82 0x1ff7
+DIAG simulated ticks/count (0, 262144, 0, 1, 0, 6608, 0, 6608, 0, 4294967295, 0, 80, 0, 40, 69, 67, 42, 41, 1, 1)
+PASS repeat generation 1 [b'\x08\x00\x00\x00'] [b'\t\x00\x00\x00']
+PASS duplicate COMMIT refused
+10 [0, 233, 1, 233, 1, 2426, 0, 1, 254] [[b'T00', b'T01', b'T02', b'T03', b'T04', b'T05', b'T06', b'T07', b'T08', b'T09']] 0xc0fe82 0x1ff7
+DIAG simulated ticks/count (0, 262144, 0, 1, 0, 6608, 0, 6608, 0, 4294967295, 0, 394, 0, 197, 226, 224, 199, 198, 1, 1)
+PASS repeat generation 10 [b'\x0b\x00\x00\x00'] [b'\x0c\x00\x00\x00']
+PASS duplicate COMMIT refused
+11 [0, 466, 1, 466, 1, 2522, 0, 1, 487] [[b'T00', b'T01', b'T02', b'T03', b'T04', b'T05', b'T06', b'T07', b'T08', b'T09'], [b'T10', b'', b'', b'', b'', b'', b'', b'', b'', b''], [b'T00', b'T01', b'T02', b'T03', b'T04', b'T05', b'T06', b'T07', b'T08', b'T09']] 0xc0fe82 0x1ff7
+DIAG simulated ticks/count (0, 262144, 0, 1, 0, 6608, 0, 6608, 0, 4294967295, 0, 396, 0, 198, 459, 457, 200, 199, 1, 1)
+PASS repeat generation 11 [b'\x0e\x00\x00\x00'] [b'\x0f\x00\x00\x00']
+PASS duplicate COMMIT refused
+PASS refusal abort
+PASS refusal seq
+PASS refusal end
+PASS refusal badcap
+PASS refusal token
+PASS refusal nonce
+PASS refusal context
+PASS refusal ticket
+PASS refusal epoch
+PASS refusal reserved
+PASS refusal fragment
+PASS refusal commit
+PASS refusal drain
+PASS refusal reset
+PASS refusal missing
+PASS refusal upload-timeout
+PASS no native release on fault 32 1.img
+PASS no native release on fault 33 1.img
+PASS no native release on fault 34 1.img
+PASS no native release on fault 35 1.img
+PASS no native release on fault 37 1.img
+PASS no native release on fault 38 1.img
+PASS no native release on fault 39 1.img
+PASS no native release on fault 40 1.img
+PASS no native release on fault 41 1.img
+PASS no native release on fault 42 1.img
+PASS no native release on fault 43 1.img
+PASS no native release on fault 44 1.img
+PASS no native release on fault 0 bad-id.img
+PASS no native release on fault 0 bad-crc.img
+PASS B during BUSY -> finish END CLOSE END DIAG RETURN
+PASS FatFs close error sticky, reopen blocked
+PASS locked gate, zero MCU commands
+PASS pending cover refuses before restage 0xc0fe37
+theme slot 1    C01304..C01344 exclusive disjoint
+theme slot 2    C01064..C01077 exclusive disjoint
+theme slot 3    C01077..C0107F exclusive disjoint
+theme slot 4    C00EEC..C00F23 exclusive disjoint
+theme slot 5    C0107F..C010DF exclusive disjoint
+theme slot 6    C010DF..C010E8 exclusive disjoint
+theme slot 7    C00CC2..C00EC2 exclusive disjoint
+theme slot 8    C01344..C04B44 exclusive disjoint
+font            C10000..C11000 exclusive disjoint
+GI gradient     C00F23..C00F5A exclusive disjoint
+i2-client: 372 explicit call/jump operands cross-checked with final map
+i2-resident: 25 explicit call/jump operands cross-checked with final map
+C5 indexed ROM: complete font range verified by linked PPU trace; string copy capped at 30.
+Theme comparison assumes known linked pointers; it does not attest the pre-entry PSRAM image.
+resident tail e2 20 78 a9 00 8f 00 42 00 8f 0c 42 00 8f fd 2a 00 8f fe 2a 00 8f f9 2a 00 8f fa 2a 00 8f 02 2a 00 a9 5b 8f 00 2a 00 80 fe

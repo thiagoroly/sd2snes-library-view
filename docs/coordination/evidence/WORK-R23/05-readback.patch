@@ -1,0 +1,61 @@
+diff --git a/src/i2_restore.inc b/src/i2_restore.inc
+index e5b61dba..d8ddd61a 100644
+--- a/src/i2_restore.inc
++++ b/src/i2_restore.inc
+@@ -3,7 +3,11 @@
+ static int i2_fresh;
+ /* Match main.a65 and ONB_VERSION in memmap.i65. Never advance the user's tour. */
+ int i2_browser_ready(void){
+- return CFG.onboarding_version>=5 && !(CFG.ask_clock_on_boot && STM.rtc_valid);
++ /* External streams can fail after a partial write without reporting it.
++    Admit only a byte-exact baked menu until those writers have a checked ABI. */
++ return CFG.skin_name[0]!='/' && CFG.font_name[0]!='/' &&
++        CFG.text_outline_mode!=TEXT_EDGE_OFF && CFG.text_antialias_mode!=TEXT_EDGE_OFF &&
++        CFG.onboarding_version>=5 && !(CFG.ask_clock_on_boot && STM.rtc_valid);
+ }
+ static int i2_held(void){
+  return i1_offline && get_snes_reset() && !ovl_depth && !module_live();
+@@ -14,6 +18,11 @@ static void i2_native_ready(void){
+   if(!i2_held()||snes_get_mcu_cmd()||snescmd_readbyte(SNESCMD_SNES_CMD))
+    i1_boot_refuse("stale native");
+   snes_reset(0);
++  /* GPIO release is not instantaneous. A low sample or requester is terminal. */
++  for(unsigned i=0;i<8;i++){
++   delay_us(SNES_RELEASE_RESET_DELAY_US);
++   if(get_snes_reset())i1_boot_refuse("reset line");
++  }
+   if(get_snes_reset()||snes_get_mcu_cmd()||snescmd_readbyte(SNESCMD_SNES_CMD))
+    i1_boot_refuse("release");
+   snescmd_writebyte(MCU_CMD_RDY,SNESCMD_SNES_CMD);
+@@ -24,6 +33,17 @@ static void i2_native_ready(void){
+  snes_set_mcu_cmd(0);
+  snescmd_writebyte(MCU_CMD_RDY,SNESCMD_SNES_CMD);
+ }
++static int i2_matches(uint32_t a,const volatile void *source,unsigned n){
++ const volatile uint8_t *p=source;
++ uint8_t b[32];
++ while(n){
++  unsigned k=n>sizeof b?sizeof b:n;
++  if(!i2_held()||sram_readblock(b,a,k)!=k||!i2_held())return 0;
++  for(unsigned i=0;i<k;i++)if(b[i]!=p[i])return 0;
++  n-=k;p+=k;a+=k;
++ }
++ return 1;
++}
+ #define I2_WRITE(action) do { if(!i2_held())return 0; action; if(!i2_held())return 0; } while(0)
+ int i2_restore(void){
+  if(!i2_held()||!i2_browser_ready())return 0;
+@@ -57,7 +77,12 @@ int i2_restore(void){
+   I2_WRITE(snescmd_writebyte(0,SNESCMD_MCU_PARAM+i));
+   if(snescmd_readbyte(SNESCMD_MCU_PARAM+i))return 0;
+  }
+- if(!i1_boot_verify(1))return 0;
++ const uint8_t clip[]={'F','C',FM_VERSION,fm_clip_count?fm_clip_mode:FM_CLIP_NONE,
++                       fm_clip_count&255,fm_clip_count>>8,fm_clip_err,fm_name_hidden};
++ if(!i2_matches(SRAM_MENU_CFG_ADDR,&CFG,sizeof CFG)||
++    !i2_matches(SRAM_MCU_STATUS_ADDR,&STM,sizeof STM)||
++    !i2_matches(SRAM_FM_CLIPINFO_ADDR,clip,sizeof clip)||
++    !i1_boot_verify(0)||!i1_boot_verify(1))return 0;
+  if(!i2_held()||!i2_browser_ready())return 0;
+  i1_owner_menu_loaded();
+  i2_fresh=1;

@@ -42,6 +42,7 @@ static void i2_native_ready(void);
 #undef printf
 int root_request(void){
  if(!restored||reset||mem[CMD]!=10||mem[ACK]||i1_offline)return -1;
+ assert(sram_readlong(SRAM_SCRATCHPAD)==0x12345678);
  echo_mcu_cmd();
  menu_cmd_readdir();
  int n=mem[0x2a04]+256*mem[0x2a05];
@@ -52,4 +53,10 @@ int gameinfo_font_cp(uint32_t cp,uint8_t*out){abort();}
 void prompt(int tour,int clock){
  CFG.onboarding_version=tour;
  STM.rtc_valid=CFG.ask_clock_on_boot=clock;
+}
+void custom(int variant){
+ CFG.skin_name[0]=variant==1?'/':0;
+ CFG.font_name[0]=variant==2?'/':0;
+ CFG.text_outline_mode=variant==3?TEXT_EDGE_OFF:0;
+ CFG.text_antialias_mode=variant==4?TEXT_EDGE_OFF:0;
 }

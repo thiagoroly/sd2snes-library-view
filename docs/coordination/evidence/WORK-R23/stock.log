@@ -1,0 +1,18 @@
+PASS native SI2 before/after FM and stale/expired/replayed intent
+PASS rejected prompt 0 0
+PASS rejected prompt 4 0
+PASS rejected prompt 5 1
+PASS rejected external or remapped assets 1
+PASS rejected external or remapped assets 2
+PASS rejected external or remapped assets 3
+PASS rejected external or remapped assets 4
+NATIVE 16 0xa 0000ff000000db0080400103
+READDIR 1 b' <dir>I1/\x00\x00\x00\x00\x00'
+browser 512 224 87768 e38541566907cdbcaab20aca8ea6ef630a03fdbe253493b3df267826f1553f12
+pad 9 0xff21
+menu 512 224 83512 a8a2498ebe57fd463bdb0436ba5b848cecc107348bfd0bef458b15fd73ef0c0b
+pad 5 0xff21
+pad 5 0xff21
+pad 5 0xc3ed31
+stock 512 224 83528 92c7f15e37740825bcb72d8846eb030cafe24650e0f109aa864c96b2ab8b9810
+PASS opt-out browser and fourth row, no experimental command

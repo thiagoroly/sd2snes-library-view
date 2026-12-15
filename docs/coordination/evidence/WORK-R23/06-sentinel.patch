@@ -1,0 +1,26 @@
+diff --git a/src/i2_restore.inc b/src/i2_restore.inc
+index d8ddd61a..8c608350 100644
+--- a/src/i2_restore.inc
++++ b/src/i2_restore.inc
+@@ -60,7 +60,9 @@ int i2_restore(void){
+  I2_WRITE(dac_pause());
+  I2_WRITE(dac_reset(0));
+  STM.reset_to_menu_active=STM.restore_browser=STM.autoboot_enabled=0;
+- I2_WRITE(sram_memset(SRAM_SYSINFO_ADDR,13*40,0));
++ I2_WRITE(sram_memset(SRAM_SYSINFO_ADDR,13*40,0x20));
++ I2_WRITE(sram_writebyte(0,SRAM_OVL_STATUS_ADDR));
++ I2_WRITE(sram_writelong(0x12345678,SRAM_SCRATCHPAD));
+  I2_WRITE(sram_writebyte(0,SRAM_PAD1_ID_ADDR));
+  I2_WRITE(sram_writebyte(32,SRAM_CMD_ADDR));
+  I2_WRITE(cfg_load_to_menu());
+@@ -79,6 +81,10 @@ int i2_restore(void){
+  }
+  const uint8_t clip[]={'F','C',FM_VERSION,fm_clip_count?fm_clip_mode:FM_CLIP_NONE,
+                        fm_clip_count&255,fm_clip_count>>8,fm_clip_err,fm_name_hidden};
++ /* menu_main_loop polls this sentinel before accepting READDIR. */
++ if(!i2_held()||sram_readlong(SRAM_SCRATCHPAD)!=0x12345678||
++    sram_readbyte(SRAM_OVL_STATUS_ADDR)||sram_readbyte(SRAM_PAD1_ID_ADDR)||
++    sram_readbyte(SRAM_CMD_ADDR)!=32)return 0;
+  if(!i2_matches(SRAM_MENU_CFG_ADDR,&CFG,sizeof CFG)||
+     !i2_matches(SRAM_MCU_STATUS_ADDR,&STM,sizeof STM)||
+     !i2_matches(SRAM_FM_CLIPINFO_ADDR,clip,sizeof clip)||

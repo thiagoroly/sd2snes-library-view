@@ -1,7 +1,11 @@
 static int restored;
 int failclose(void){return mode==31 && sealed;}
 void snes_reset(int x){reset=x && mode!=32;if(!x&&mode==37)mem[CMD]=10;if(!x&&mode==35)mem[ACK]=85;}
+#define SNES_RELEASE_RESET_DELAY_US 2
+#define delay_us(us) do{if(mode==38)reset=1;}while(0)
 #define SNES_RESET_PULSELEN_MS 20
+#define SRAM_SCRATCHPAD 0xffff00
+#define SRAM_OVL_STATUS_ADDR 0xff07ea
 #define SRAM_PAD1_ID_ADDR 0xff07fe
 #define SRAM_CMD_ADDR 0xff1000
 #define SNESCMD_SFX_MAILBOX 0x2be0

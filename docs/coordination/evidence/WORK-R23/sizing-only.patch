@@ -20,7 +20,7 @@ index e21fb6af..95e95c96 100644
 +#define I1_RANGE_COUNT (sizeof(i1_ranges)/sizeof(i1_ranges[0]))
  #endif
 diff --git a/src/i1_owner.c b/src/i1_owner.c
-index e89699fb..7d519a14 100644
+index 1f1633f6..32394a82 100644
 --- a/src/i1_owner.c
 +++ b/src/i1_owner.c
 @@ -60,7 +60,7 @@ void i1_owner_restage_end(int ok){if(ok && menu_owner && !get_snes_reset())resta

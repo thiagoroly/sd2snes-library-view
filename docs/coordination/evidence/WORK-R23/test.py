@@ -28,7 +28,7 @@ subprocess.run([sys.executable,E/'FW-R21/gen-manifest.py',active/'menu.bin',acti
 j=(old/'joint.c').read_text().replace('I1B8','I2B8').replace('  assert(sealed && a==','  if(!sealed){memcpy(p,mem+a,n);return;}\n  assert(sealed && a==')
 j=j.replace('  if(sealed) assert','  if(sealed&&!reset) assert').replace('  assert(!fence && a>=0x2a04 && a+n<=0x2a10);','  assert(!fence || reset);')
 j=j.replace('static void service', (here/'devices.inc').read_text()+'\nstatic void service')
-j=j.replace('sysinfo_loop();','sysinfo_loop();if(restored){assert(!reset && !mem[ACK]&&!mem[CMD]);sealed=0;}').replace('  mode=fail;', '  restored=0;mode=fail;')
+j=j.replace('sysinfo_loop();','sysinfo_loop();if(restored){assert(!reset && !mem[ACK]&&!mem[CMD]);sealed=0;}').replace('  mode=fail;', '  i2_fresh=restored=0;mode=fail;')
 j=j.replace('disk_reads,reset}', 'disk_reads,reset,restored,ticks}')
 j=j.replace('  if(mem[a]==0x19)fence=1;', '  if(mem[a]==0x19||mem[a]==0x1e)fence=1;')
 j=j.replace("snes_set_mcu_cmd(0);snes_set_snes_cmd(0x55);","i2_native_ready();").replace("assert(!fence || reset);","assert(!fence || reset || (a==ACK && !sealed));")
@@ -43,6 +43,7 @@ setup=setup.replace('subprocess.run(["cc"', '''p=src/'i1_owner.c'
 p.write_text(p.read_text().replace("#if I1_MANIFEST_APPROVED","#if defined(I2_HOST_TEST)"))
 p=src/'i2_restore.inc'
 p.write_text(p.read_text().replace("I2_WRITE(theme_font_edges());","I2_WRITE(theme_font_edges());if(mode==33)mem[0xc0fc36]^=1;if(mode==34)reset=0;"))
+p.write_text(p.read_text().replace("I2_WRITE(fileman_publish());","I2_WRITE(fileman_publish());if(mode==43)mem[SRAM_SCRATCHPAD]^=1;if(mode==44)mem[SRAM_OVL_STATUS_ADDR]=1;if(mode==39)mem[SRAM_MENU_CFG_ADDR]^=1;if(mode==40)mem[0xc00080]^=1;if(mode==41)mem[SRAM_MCU_STATUS_ADDR]^=1;if(mode==42)mem[SRAM_FM_CLIPINFO_ADDR]^=1;"))
 p=src/'ff.c'
 s=p.read_text();a=s.index('{',s.index('FRESULT f_close ('))+1
 p.write_text(s[:a]+'extern int failclose(void);if(failclose())return FR_DISK_ERR;'+s[a:])

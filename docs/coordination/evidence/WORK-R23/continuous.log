@@ -2,6 +2,10 @@ PASS native SI2 before/after FM and stale/expired/replayed intent
 PASS rejected prompt 0 0
 PASS rejected prompt 4 0
 PASS rejected prompt 5 1
+PASS rejected external or remapped assets 1
+PASS rejected external or remapped assets 2
+PASS rejected external or remapped assets 3
+PASS rejected external or remapped assets 4
 RESTORED [0, 128, 1, 128, 1, 2397, 0, 1, 149] b'U'
 NATIVE 16 0xa 0000ff000000db0080400103
 READDIR 1 b' <dir>I1/\x00\x00\x00\x00\x00'
@@ -12,7 +16,7 @@ pad 5 0xc3f055
 pad 5 0xff21
 pad 5 0xc3f0e9
 NATIVE 317 0x50 4932474f0000db0001400103
-NATIVE 317 0x3 49322d41444d495409000000
+NATIVE 317 0x3 49322d41444d49540d000000
 NATIVE 317 0x55 000000000000000000000000
 NATIVE 319 0x5b 10000000800083014c425231
 NATIVE 319 0x5b 1a0100000200000080008301
@@ -158,6 +162,7 @@ NATIVE 443 0x5b 1d8818000200000002000000
 NATIVE 443 0x5b 1e8900000200000002000000
 pad 0 0xc0fe82
 back [0, 138, 1, 138, 1, 3892, 0, 1, 308] 0xc0fe82
+PASS zero CPU mailbox access after COMMIT to reset
 NATIVE 516 0xa 0000ff000000db0080400103
 READDIR 1 b' <dir>I1/\x00\x00\x00\x00\x00'
 back 512 224 87772 f30de00e8232f440f7c776a232042468bca9678cab5f5d70b687b91574ff08ca

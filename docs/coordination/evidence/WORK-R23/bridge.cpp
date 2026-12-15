@@ -5,6 +5,8 @@
 static unsigned char *bus;
 static int (*command)(unsigned);
 static unsigned buttons;
+static unsigned terminal,late;
+extern "C" unsigned retro_i2_resume(){terminal=0;return late;}
 static bool env(unsigned c,void *d){
  if(c==RETRO_ENVIRONMENT_SET_PIXEL_FORMAT||c==RETRO_ENVIRONMENT_SET_SUPPORT_NO_GAME)return true;
  return false;
@@ -30,11 +32,13 @@ extern "C" {
 uint8 __real_S9xGetPPU(uint16);
 void __real_S9xSetPPU(uint8,uint16);
 uint8 __wrap_S9xGetPPU(uint16 a){
- if(bus&&a>=0x2a00&&a<0x3000)return bus[a];
+ if(bus&&a>=0x2a00&&a<0x3000){late+=terminal;return bus[a];}
  return __real_S9xGetPPU(a);
 }
 void __wrap_S9xSetPPU(uint8 b,uint16 a){
  if(bus&&a>=0x2a00&&a<0x3000){
+  late+=terminal;
+  if(a==0x2a00&&b==91&&bus[0x2a04]==30)terminal=1;
   bus[a]=b;
   if(a==0x2a00&&b)command(b);
   return;

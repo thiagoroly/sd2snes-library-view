@@ -2,6 +2,10 @@ boot()
 b,end,sp=run('ok')
 assert counters()[7] and end==env['resident']['i2_spin']
 print('RESTORED',counters(),read(ack,1))
+stock=os.getenv("STOCK")
+if stock:
+    menu=(out/"m3nu.bin").read_bytes()
+    C.memmove(base+0xc00000,menu,len(menu))
 s9=C.CDLL('/tmp/s9x23.so')
 callback=C.CFUNCTYPE(C.c_int,C.c_uint)
 log=[]
@@ -41,6 +45,11 @@ def key(id,n=14):
 key(9,35)
 snap('menu')
 for _ in range(3):key(5)
+if stock:
+    snap("stock")
+    assert log==[10] and s9.retro_i2_pixels()>80000
+    print("PASS opt-out browser and fourth row, no experimental command")
+    raise SystemExit
 key(8,100)
 snap('again')
 key(1,25)
@@ -48,6 +57,8 @@ snap('diag')
 key(0,25)
 print('back',counters(),hex(s9.retro_i2_frame(0)))
 assert counters()[7]
+assert s9.retro_i2_frame(0)==0xc0fe82 and s9.retro_i2_resume()==0
+print("PASS zero CPU mailbox access after COMMIT to reset")
 s9.retro_reset()
 for frame in range(500,600):s9.retro_i2_frame(0)
 snap('back')
