@@ -64,3 +64,13 @@ hookcheck: hook stub 197 B, offsets ok; 6 routine copies fit
 950e49b3e74453e073ba2c9de256c04b40e3ed3a46078cad8700075116ad050a  snes/igmenu.bin
 3744c05d5527a1b4bb7917d3e04fd13c255b0e15ebff5e2e58d5d9141fd6ed1c  src/obj-mk3-stm32/firmware.stm
 3f3cff1d1c794e0f15d7bf379ae377371492f5a741eab8809da30ab863161920  src/obj-mk3-stm32/sd2snes.elf
+Final opt-out rebuild at tree b9995dc5add9cdeb2470206b4c2f24fa8972fa20
+f57c280deab065cf414725cd283be0be6ccc4b3bbf47d4b384a9a7ce8cea66fd  snes/menu.bin
+f57c280deab065cf414725cd283be0be6ccc4b3bbf47d4b384a9a7ce8cea66fd  snes/m3nu.bin
+950e49b3e74453e073ba2c9de256c04b40e3ed3a46078cad8700075116ad050a  snes/igmenu.bin
+7483a2ddceac2d57aa2e686b22c81ea0b9e8d3050cfb162ac8f2370e84272094  src/obj-mk3-stm32/firmware.stm
+74a0ceeca3c88798c486f0fc24428fc7d5ef36750038f40362697620fec28f90  src/obj-mk3-stm32/sd2snes.elf
+     5 315 235
+     6 265 252
+     7  24  10
+     8 176 377
