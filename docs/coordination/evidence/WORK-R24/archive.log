@@ -1,0 +1,31 @@
+I1/Alfa.sfc fixture
+I1/Aurora-jp.sfc fixture
+I1/Aurora-new.sfc fixture
+I1/Aurora-old.sfc fixture
+I1/Beta.sfc fixture
+I1/Café.sfc fixture
+sd2snes/fdsdisk.bin changed
+sd2snes/fileops.bin changed
+sd2snes/firmware.stm changed
+sd2snes/fpga_base.bi3 identical
+sd2snes/igmenu.bin identical
+sd2snes/library.idx fixture
+sd2snes/m3nu.bin changed
+sd2snes/memtest.bin changed
+sd2snes/menu.bin changed
+sd2snes/nsfplay.bin changed
+sd2snes/ovl1.stm changed
+sd2snes/ovl2.stm changed
+sd2snes/ovl5.stm changed
+sd2snes/ovl6.stm changed
+sd2snes/ovl7.stm changed
+sd2snes/pcmplay.bin changed
+sd2snes/rmdir.bin changed
+sd2snes/romidx.bin changed
+sd2snes/rtc7110.bin changed
+sd2snes/xc_soc.bin changed
+pair_id=3.0.1-I2D4-24
+arm_build_id_le=9934F3E6
+menu_crc32=EBCA7C2D
+PASS 26 payloads; verified ZIP readback, paired overlay headers and CRCs
+WORK-R24-I2-DIAG-REVIEW-ONLY.zip 741477 bytes SHA-256 0b91ec4de84fc0649ed0af4860d8cf6bcc487975c2d1824c4f07f7579e816979

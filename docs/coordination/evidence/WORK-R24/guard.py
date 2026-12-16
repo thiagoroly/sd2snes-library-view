@@ -34,3 +34,12 @@ for name,flags,header,ok in [('review',['LIBRARY_I2','LIBRARY_I1','CONFIG_MK3_ST
     p=subprocess.run(['arm-none-eabi-gcc','-E','-x','c',*['-D'+f for f in flags],'-'],input=header+'\n'+guard,text=True,capture_output=True)
     assert (p.returncode==0)==ok,(name,p.stderr)
     print('PASS preprocessor',name,'allow' if ok else 'reject')
+# Linked ends are exclusive. Verify the previous 256-byte tail before the new objects,
+# the individual allocations and the 64-byte guard after them, even with zero glyphs.
+for name,first,last,limit in [('watch','r24_watch','r24_watch_end',216),('panel','r24_init','r24_panel_end',280)]:
+    symbols={k:int(a,16) for a,k in re.findall(r'^([0-9A-F]{6}) (\w+)$',Path('snes/i2-'+name+'.map').read_text(),re.M)}
+    start,end=symbols[first],symbols[last]
+    stop=(start&0xff0000)+65536
+    assert stop-start>=256 and 0<end-start<=limit and stop-end>=64
+    assert not any(rom[end-0xc00000:stop-0xc00000])
+    print(name,'before',stop-start,'used',end-start,'after',stop-end)

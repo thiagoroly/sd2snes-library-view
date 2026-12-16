@@ -44,3 +44,5 @@ PASS preprocessor I1 only reject
 PASS preprocessor wrong target reject
 PASS preprocessor approved I1 reject
 PASS preprocessor other CRC reject
+watch before 289 used 211 after 78
+panel before 362 used 267 after 95
