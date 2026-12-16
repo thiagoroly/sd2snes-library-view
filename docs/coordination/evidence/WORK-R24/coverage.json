@@ -1,0 +1,48 @@
+{
+  "menu_sha256": "c5491ce8a7f994d049c8630ab09180ddd01d426c3342798b2beab0fc86da5b6a",
+  "ranges": [
+    {
+      "start": "C0FC36",
+      "end_exclusive": "C0FEA7",
+      "dependency": "resident gate, labels, ID and NMI wrapper",
+      "lifetime": "pre-entry writer exclusion pending"
+    },
+    {
+      "start": "C19F24",
+      "end_exclusive": "C19F28",
+      "dependency": "linked native dispatch JML",
+      "lifetime": "pre-entry writer exclusion pending"
+    },
+    {
+      "start": "C1C2A1",
+      "end_exclusive": "C1C2B8",
+      "dependency": "exact linked Memtest table row",
+      "lifetime": "pre-entry writer exclusion pending"
+    },
+    {
+      "start": "C1FEDF",
+      "end_exclusive": "C1FFB2",
+      "dependency": "watch and glyphs",
+      "lifetime": "resident"
+    },
+    {
+      "start": "C2FE96",
+      "end_exclusive": "C2FFA1",
+      "dependency": "panel",
+      "lifetime": "resident"
+    },
+    {
+      "start": "C56616",
+      "end_exclusive": "C57D94",
+      "dependency": "local transport, PPU, text and font",
+      "lifetime": "C5 borrowed; sealed restage and CRC required"
+    }
+  ],
+  "roles": {
+    "resident_gate": "C0FC5C",
+    "client": "C566B0",
+    "renderer": "C56EA0",
+    "nmi": "C0FE3D",
+    "identity": "C0FE1D"
+  }
+}

@@ -1,0 +1,367 @@
+diff --git a/snes/Makefile b/snes/Makefile
+index 2361ff88..edd52a7f 100644
+--- a/snes/Makefile
++++ b/snes/Makefile
+@@ -26,7 +26,7 @@ ifeq ($(LIBRARY_I2),1)
+ ifneq ($(LIBRARY_I1),1)
+ $(error LIBRARY_I2 requires LIBRARY_I1)
+ endif
+-O65 := $(subst i1-client,i2-client,$(subst i1-resident,i2-resident,$(O65)))
++O65 := $(subst i1-client,i2-client,$(subst i1-resident,i2-resident,$(O65))) i2-panel.o65 i2-watch.o65
+ export LIBRARY_I2
+ endif
+ OBJS = $(IPS) $(O65)
+@@ -189,7 +189,7 @@ $(OUT): $(OBJS)
+ 	  echo "*** menu link FAILED — bank overflow or undefined symbol (see snes/link.log)"; exit 1; fi
+ 	@python3 -c "from pathlib import Path; p=Path('$@'); d=p.read_bytes(); target=$(MENU_SIZE); assert len(d) <= target, f'{p} too large: {len(d)} > {target}'; p.write_bytes(d + b'\xff' * (target - len(d)))"
+ 	@python3 utils/c4fill.py $@
+-	@python3 utils/bankcheck.py $@ $(MENU_SIZE)
++	@python3 utils/bankcheck.py $@ $(MENU_SIZE) $(if $(filter 1,$(LIBRARY_I2)),--i2-panel)
+ 	@python3 -c "import sys; d=open('$@','rb').read(); sys.exit(0 if d[0x30000:0x30004]==b'FMB1' else 'bank \$$C3 must start with fileman.a65 (fm_bank_magic, FMB1): an object linked into \$$C3 sits before it in O65')"
+ 	@python3 -c "import sys; d=open('$@','rb').read(); sys.exit(0 if d[0x40000:0x40004]==b'LNK1' else 'bank \$$C4 must start with link.a65 (c4_bank_magic, LNK1): an object linked into \$$C4 sits before it in O65')"
+ 	@python3 -c "import sys; d=open('$@','rb').read(); sys.exit(0 if d[0x50000:0x50004]==b'LNK5' else 'bank \$$C5 must start with c5magic.a65 (c5_bank_magic, LNK5): an object linked into \$$C5 sits before it in O65')"
+@@ -237,7 +237,7 @@ clean:
+ 
+ .PHONY: all smc map clean
+ 
+-i2-client.a65 i2-resident.a65 &: i1-client.a65 i1-resident.a65 utils/i2.py i2-wire.i65 i2-nav.i65
++i2-client.a65 i2-resident.a65 &: i1-client.a65 i1-resident.a65 utils/i2.py i2-wire.i65 i2-nav.i65 i2-reason.i65
+ 	python3 utils/i2.py
+ i2-resident.o65: i1-sandbox.i65
+ i1-data.a65: i1-sandbox-force
+diff --git a/snes/i2-nav.i65 b/snes/i2-nav.i65
+index ad432371..d948e54d 100644
+--- a/snes/i2-nav.i65
++++ b/snes/i2-nav.i65
+@@ -11,6 +11,14 @@ i2_skip_0:
+   bcc i2_skip_1
+   jmp i2_lock
+ i2_skip_1:
++  lda !i2_seen
++  bne +
++  jsl @r24_next
++  jsr i1_display_init
++  ldx #!i1_title
++  lda #0
++  jsr i1_print_rom
+++
+   stz !i2_selected
+   ldx #!i2_hint
+   lda #1
+@@ -48,6 +56,9 @@ i2_visible:
+   lda !i2_seen
+   bne i2_loop
+   inc !i2_seen
++  lda #8
++  sta !r24_last
++  inc !r24_step
+   jsr i2_auth
+   lda #8
+   sta !i1_off
+diff --git a/snes/i2-panel.a65 b/snes/i2-panel.a65
+new file mode 100644
+index 00000000..ca40fcc7
+--- /dev/null
++++ b/snes/i2-panel.a65
+@@ -0,0 +1,124 @@
++; R24 standalone BG1. No C3-C6 accesses, no mailbox. A8, X16, DP=0.
++#include "memmap.i65"
++.link page $c2
++.as : .xl
++r24_init:
++  stz $4200
++  stz $420c
++  lda $4210
++  ldx #5
++r24_zero:
++  stz !r24_last,x
++  dex
++  bpl r24_zero
++  inc !r24_step
++  jmp r24_reset
++r24_fail:
++  sta !r24_local
++r24_reset:
++  phb
++  lda #0
++  pha
++  plb
++  lda #$8f
++  sta $2100
++  stz $2105
++  stz $2106
++  stz $210b
++  stz $210d
++  stz $210d
++  stz $210e
++  stz $210e
++  stz $2123
++  stz $2124
++  stz $2125
++  stz $212d
++  stz $212e
++  stz $212f
++  stz $2130
++  stz $2131
++  stz $2133
++  stz $2121
++  stz $2122
++  stz $2122
++  lda #$ff
++  sta $2122
++  lda #$7f
++  sta $2122
++  lda #1
++  sta $212c
++  lda #8
++  sta $2107
++  lda #$80
++  sta $2115
++  ldx #0
++  stx $2116
++r24_upload:
++  lda @r24_glyph,x
++  sta $2118
++  stz $2119
++  inx
++  cpx #176
++  bne r24_upload
++  ldx #$0800
++  stx $2116
++  ldx #1024
++r24_clear:
++  stz $2118
++  stz $2119
++  dex
++  bne r24_clear
++  plb
++  jmp r24_draw
++r24_next:
++  lda !r24_step
++  sta !r24_last
++  inc !r24_step
++  stz !r24_local
++r24_draw:
++  phb
++  lda #0
++  pha
++  plb
++  lda #$8f
++  sta $2100
++  ldx #$09a5
++  stx $2116
++  lda #3
++  jsr r24_tile
++  lda #5
++  jsr r24_tile
++  ldx #0
++r24_field:
++  stz $2118
++  stz $2119
++  lda @r24_tag,x
++  jsr r24_tile
++  lda !r24_last,x
++  jsr r24_byte
++  inx
++  cpx #5
++  bne r24_field
++  lda !r24_lo
++  jsr r24_byte
++  lda #$0f
++  sta $2100
++  plb
++  rtl
++r24_byte:
++  pha
++  lsr
++  lsr
++  lsr
++  lsr
++  inc
++  jsr r24_tile
++  pla
++  and #15
++  inc
++r24_tile:
++  sta $2118
++  stz $2119
++  rts
++r24_tag: .byt 13,17,18,19,20
++r24_panel_end:
+diff --git a/snes/i2-reason.i65 b/snes/i2-reason.i65
+new file mode 100644
+index 00000000..cbddce84
+--- /dev/null
++++ b/snes/i2-reason.i65
+@@ -0,0 +1,16 @@
++.as : .xl
++r24_reason:
++  lda @$ff1408
++  cmp #$d4
++  bne r24_none
++  lda @$ff1409
++  eor @$ff140a
++  cmp #$ff
++  bne r24_none
++  lda @$ff1409
++  sta !r24_mcu
++  sec
++  rtl
++r24_none:
++  clc
++  rtl
+diff --git a/snes/i2-watch.a65 b/snes/i2-watch.a65
+new file mode 100644
+index 00000000..3be2ad39
+--- /dev/null
++++ b/snes/i2-watch.a65
+@@ -0,0 +1,45 @@
++#include "memmap.i65"
++.link page $c1
++.as : .xl
++; Count observed NMI latches with NMI disabled. Do not touch CMD/RDY.
++r24_watch:
++  lda @$004210
++  bpl r24_done
++  inc !r24_lo
++  bne +
++  inc !r24_hi
+++ lda !r24_lo
++  and #15
++  bne r24_done
++  lda !r24_step
++  cmp #9
++  bcs r24_done
++  phx
++  jsl @r24_draw
++  plx
++r24_done:
++  rtl
++r24_glyph:
++  .byt $00,$00,$00,$00,$00,$00,$00,$00
++  .byt $00,$38,$44,$4c,$54,$64,$44,$38
++  .byt $00,$10,$30,$10,$10,$10,$10,$38
++  .byt $00,$38,$44,$04,$08,$10,$20,$7c
++  .byt $00,$78,$04,$04,$38,$04,$04,$78
++  .byt $00,$08,$18,$28,$48,$7c,$08,$08
++  .byt $00,$7c,$40,$40,$78,$04,$04,$78
++  .byt $00,$38,$40,$40,$78,$44,$44,$38
++  .byt $00,$7c,$04,$08,$10,$20,$20,$20
++  .byt $00,$38,$44,$44,$38,$44,$44,$38
++  .byt $00,$38,$44,$44,$3c,$04,$04,$38
++  .byt $00,$38,$44,$44,$7c,$44,$44,$44
++  .byt $00,$78,$44,$44,$78,$44,$44,$78
++  .byt $00,$3c,$40,$40,$40,$40,$40,$3c
++  .byt $00,$78,$44,$44,$44,$44,$44,$78
++  .byt $00,$7c,$40,$40,$78,$40,$40,$7c
++  .byt $00,$7c,$40,$40,$78,$40,$40,$40
++  .byt $00,$78,$44,$44,$78,$40,$40,$40
++  .byt $00,$40,$40,$40,$40,$40,$40,$7c
++  .byt $00,$44,$6c,$54,$54,$44,$44,$44
++  .byt $00,$7c,$10,$10,$10,$10,$10,$10
++  .byt $00,$78,$44,$44,$78,$50,$48,$44
++r24_watch_end:
+diff --git a/snes/utils/bankcheck.py b/snes/utils/bankcheck.py
+index 98bda1fb..a3e4cf71 100644
+--- a/snes/utils/bankcheck.py
++++ b/snes/utils/bankcheck.py
+@@ -38,6 +38,10 @@ def main() -> int:
+     img = Path(sys.argv[1]).read_bytes()
+     size = int(sys.argv[2])
+     nbanks = size // 0x10000
++    # The I2-only resident failure display reserves up to 216 B of C1 and
++    # 280 B of C2. Require >=64 B of real tail plus the original pre-panel
++    # headroom. Production and I1 floors stay unchanged.
++    panel = {1:216,2:280} if sys.argv[3:]==["--i2-panel"] else {}
+     bad = []
+     for b in range(nbanks):
+         chunk = img[b * 0x10000:(b + 1) * 0x10000]
+@@ -56,6 +60,8 @@ def main() -> int:
+             chunk = chunk[:limit]
+         free = tail_free(chunk)
+         floor = FLOORS.get(b, FLOOR_DEFAULT)
++        if b in panel:
++            floor=max(64,floor-panel[b])
+         print(f"  bank $C{b:X}: {free} bytes free")
+         if free < floor:
+             bad.append((b, free, floor))
+diff --git a/snes/utils/i1-data.py b/snes/utils/i1-data.py
+index 51766147..e8c35c88 100644
+--- a/snes/utils/i1-data.py
++++ b/snes/utils/i1-data.py
+@@ -22,4 +22,6 @@ for label, size in layout.items():
+     for offset in range(0,size,32):
+         lines.append("  .byt " + ",".join(["0"]*min(32,size-offset)))
+ lines.extend(("i1_state_end:", "i1_active: .byt 0", anchor))
++if os.environ.get("LIBRARY_I2")=="1":
++    lines[-1:-1]=[f"r24_{x}: .byt 0" for x in ("last","step","local","mcu","hi","lo")]
+ Path("i1-data.a65").write_text(original.replace(anchor,"\n".join(lines)))
+diff --git a/snes/utils/i2.py b/snes/utils/i2.py
+index 5bb446c1..da47cf90 100644
+--- a/snes/utils/i2.py
++++ b/snes/utils/i2.py
+@@ -28,7 +28,8 @@ i2_sign:
+   bpl i2_sign
+   lda #CMD_SYSINFO
+ """)
+-s=s.replace('i1_resident_end:', '''i2_tag: .byt "I2GO"
++s=s.replace('i1_resident_end:', '''#include "i2-reason.i65"
++i2_tag: .byt "I2GO"
+ i2_intent: .byt "I2-ADMIT"
+ i2_final:
+   sep #$20 : .as
+@@ -48,6 +49,35 @@ i2_spin:
+ i1_resident_end:''')
+ # Long intent insertion pushes fail branches across 127 bytes.
+ s=s.replace('  bcc i1_rbad','  bcs +\n  jmp i1_rbad\n+').replace('  bne i1_rbad','  beq +\n  jmp i1_rbad\n+')
++# Present stage 01 before issuing any request. C1/C2 remain resident during FM.
++s=s.replace("I2B8-01","I2D4-24").replace('#include "i1-sandbox.i65"','  jsl @r24_init\n#include "i1-sandbox.i65"')
++sub('  stz $4200','  lda @cover_request_pending','')
++for code in (1,2,3,3,3):
++    s=s.replace('  jmp i1_pre_bad',f'  lda #{code}\n  jmp r24_terminal',1)
++s=s.replace('  ldx #3\ni2_mark:', '  jsl @r24_next\n  ldx #3\ni2_mark:')
++s=s.replace('i1_pre_bad:\n  jmp i1_rfail','i1_pre_bad:\n  lda #4\n  jmp r24_terminal')
++s=s.replace('i1_rwloop:', 'i1_rwloop:\n  jsl @r24_watch')
++s=s.replace('i1_rgate:', 'i1_rgate:\n  jsl @r24_next')
++s=s.replace('  sta @SYSINFO_BLK+SI2_MAGIC0','  sta @$ff1408\n  sta @SYSINFO_BLK+SI2_MAGIC0')
++s=s.replace('  lda #CMD_MCU_RDY','  jsl @r24_next\n  lda #CMD_MCU_RDY')
++s=s.replace('i1_rtick:', '''i1_rtick:
++  jsl @r24_watch
++  jsl @r24_reason
++  bcc +
++  lda #6
++  jmp r24_terminal
+++''')
++s=s.replace('  bne i1_rpoll\ni1_rbad:\n  jmp i1_rfail', '''  bne i1_rpoll
++  lda #7
++  jmp r24_terminal
++i1_rbad:
++  lda #5
++  jmp r24_terminal''')
++sub('i1_rfail:', 'i1_rspin:', '''i1_rfail:
++  lda #$0f
++r24_terminal:
++  jsl @r24_fail
++''')
+ Path("i2-resident.a65").write_text(s)
+ s=Path("i1-client.a65").read_text().replace("Library I1","Library I2")
+ s=s.replace("i1_query:", "i1_query:\n  jsr i2_cap").replace("  sta !i1_identity+8","  sta !i1_identity+8\ni1_fetch:",1)
+@@ -102,4 +132,18 @@ i2_no_prev:
+ s=s.replace('i1_branch_136:\n  lda !i1_page+6','i1_branch_136:\n  lda !i1_page+6\n  and #1').replace('i1_last:\n  lda !i1_page+6','i1_last:\n  lda !i1_page+6\n  and #1')
+ s=s.replace("  cmp #1\n  bne i1_branch_147","  beq i1_branch_147")
+ s=s.replace("i1_client_end:",'#include "i2-nav.i65"\n#include "i2-wire.i65"\ni1_client_end:')
++# Preserve the progress panel through the first response, including waits.
++sub('  jsr i1_display_init','i1_admitted:', '  jsl @r24_next\n')
++s=s.replace('  jsr i2_cap','  jsl @r24_next\n  jsr i2_cap\n  jsl @r24_next')
++s=s.replace('i1_wait_loop:', 'i1_wait_loop:\n  jsl @r24_watch')
++s=s.replace('i1_branch_42:\n  jmp i1_fail','i1_branch_42:\n  lda #$11\n  jmp r24_client_fail')
++s=s.replace('i1_branch_40:\n  jmp i1_fail','i1_branch_40:\n  lda #$12\n  jmp r24_client_fail')
++sub('i1_fail:', 'i1_idle:', '''i1_fail:
++  sep #$20 : .as
++  lda #$10
++r24_client_fail:
++  jsl @r24_fail
++  jmp i1_stop
++''')
++s=s.replace('  jmp i1_stop\ni1_vb_', '  jmp i1_fail\ni1_vb_')
+ Path("i2-client.a65").write_text(s)
