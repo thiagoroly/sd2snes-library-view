@@ -17,11 +17,15 @@ def generate(src):
         part('sysinfo.c','static int write_sysinfo(int sd_measured);','static void write_sysinfo_legacy(void) {')+
         'static void write_sysinfo_legacy(void){abort();}\n'+
         'static void si_setstr'+Path('src/sysinfo.c').read_text().split('static void si_setstr',1)[1])
-    for name,needle,i in [('restage','i1_owner_restage_end(',0),('si','f_getfree("0:",',1)]:
+    for name,needle,i in [('restage','i1_owner_restage_end(',0)]:
         p=src/(name+'.inc')
         assert p.read_text().count(needle)==1
         p.write_text(p.read_text().replace(needle,f'inject_ticks(lag[{i}]);'+needle))
-    shutil.copyfile(here/'sys.inc' ,src/'sys.inc')
+    p=src/'ff.c'
+    body=p.read_text()
+    pos=body.index('{',body.index('FRESULT f_getfree ('))+1
+    p.write_text(body[:pos]+'extern void fat_latency(void);fat_latency();'+body[pos:])
+    shutil.copyfile(here/'sys.inc'  ,src/'sys.inc')
     (src/'ovl_stub.c').write_text(part('ovl_stub.c','int ovl_enter(', '/* the overlays'))
     for f in 'cfg.h theme.h ovl.c ovl.h filetypes.h fontname.h fontname.c themereg.c'.split():
         shutil.copyfile(Path('src',f),src/f)

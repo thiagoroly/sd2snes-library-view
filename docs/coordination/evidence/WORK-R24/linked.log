@@ -1,0 +1,147 @@
+../r21-up
+458752 d805801035d7740051e45a606ef10bd66e94a0a82ab94c6488109f9766679bf5
+162056 f6e5d7b80c5fd0314e71425b0c12ffd087d7b0691fcdff5b07adefb7372a8a25
+C19F24 show_memtest 5c 5f fc c0
+C0FC6D i1_candidate 9c 00 42 9c 0c 42 a9 8f 8d 00 21 ad 10 42 ad 11 42 af cf 04 7e f0 03 4c d3 fc 20 d6 fc b0 03 4c
+C0FE03 i1_nmi_volume e2 20 af 3e 0f 7e c9 a7 f0 09 a9 00 48 ab a9 ff 8d 06 20 c2 20 6b 00 00 00 00 00 00 00 00 00 00
+C0FC5F i1_resident 78 d8 c2 30 a9 00 00 5b e2 20 a9 00 48 ab 9c 00 42 9c 0c 42 a9 8f 8d 00 21 ad 10 42 ad 11 42 af
+C0FDD6 i1_rfail a9 8f 8d 00 21 a9 00 8d 00 42 8d 0c 42 8d 2c 21 8d 2d 21 8d 31 21 8d 21 21 a9 8f 8d 00 21 a9 1f
+C0FCFB i1_rgate 20 d6 fc 90 6b a9 00 8f 00 12 ff 8f 01 12 ff a2 17 00 9f 30 12 ff ca 10 f9 af 00 12 ff 0f 01 12
+C0FDBE i1_rid 33 2e 30 2e 31 2d 49 31 42 38 2d 30 31 00 00 00 00 00 00 00 00 00 00 00 a9 8f 8d 00 21 a9 00 8d
+C0FD8A i1_rmarker af 00 2a 00 c9 03 d0 2a af 02 2a 00 c9 03 d0 22 af 00 12 ff c9 53 d0 1a af 01 12 ff c9 49 d0 12
+C0FD44 i1_rpoll 20 6e fd 90 14 20 6e fd 90 0f a9 55 8f 00 2a 00 20 e8 fc 90 12 5c b0 66 c5 88 d0 e4 af 32 0f 7e
+C0FE01 i1_rspin 80 fe e2 20 af 3e 0f 7e c9 a7 f0 09 a9 00 48 ab a9 ff 8d 06 20 c2 20 6b 00 00 00 00 00 00 00 00
+C0FCE8 i1_rwait a2 30 00 a0 00 00 20 d6 fc b0 07 88 d0 f8 ca d0 f5 18 60 20 d6 fc 90 6b a9 00 8f 00 12 ff 8f 01
+C566B0 i1_entry 78 d8 c2 30 a2 ff 1f 9a a9 00 00 5b e2 20 a9 7e 48 ab a2 04 09 a9 00 9f 00 00 7e e8 e0 3e 0f f0
+C56E90 i1_show a2 00 00 af 12 42 00 10 06 ca d0 f7 4c 21 68 a2 00 00 af 12 42 00 30 06 ca d0 f7 4c 21 68 a9 0f
+C56821 i1_stop 4c 21 68 a2 4f 66 a9 0e 20 b5 6e 20 90 6e 4c 21 68 af 02 2a 00 c9 55 f0 03 4c 48 68 af 00 2a 00
+C56850 i1_wait_loop 20 32 68 90 03 4c 65 68 88 f0 03 4c 50 68 ca f0 03 4c 50 68 18 60 20 32 68 90 03 4c 71 68 4c 24
+main  800cdfe:	f44f 70fa 	mov.w	r0, #500	@ 0x1f4
+main  800ce18:	f44f 70fa 	mov.w	r0, #500	@ 0x1f4
+main  800ce52:	f002 fd7f 	bl	800f954 <i1_boot_verify>
+main  800d0de:	f002 fc39 	bl	800f954 <i1_boot_verify>
+main  800d268:	f008 f96a 	bl	8015540 <library_i1_enter>
+main  800d4bc:	f015 fa60 	bl	8022980 <sleep_ms>
+main  800d768:	f00f fdea 	bl	801d340 <i1_sd_quiesce>
+main  800d770:	f003 f93e 	bl	80109f0 <verify.lto_priv.0>
+main  800d82a:	f015 f8a9 	bl	8022980 <sleep_ms>
+main  800d832:	f015 f8a5 	bl	8022980 <sleep_ms>
+main  800d8ac:	f015 f868 	bl	8022980 <sleep_ms>
+library_i1_enter  80155b4:	f007 fec4 	bl	801d340 <i1_sd_quiesce>
+library_i1_enter  80155ba:	f7fb fa19 	bl	80109f0 <verify.lto_priv.0>
+library_i1_enter  801561e:	f00d f9af 	bl	8022980 <sleep_ms>
+library_i1_enter  8015cd8:	4b7d      	ldrne	r3, [pc, #500]	@ (8015ed0 <library_i1_enter+0x990>)
+../review23
+458752 06f7b0817a26377cbaa4fd9bd8de59d29f503d1d234342db20158893ec369e91
+165456 e5d0b0286c40a3dbd0b55c6f1c2dc72356d2427d93d737da43fd2921b1124eb8
+C19F24 show_memtest 5c 5c fc c0
+C0FC6A i1_candidate 9c 00 42 9c 0c 42 a9 8f 8d 00 21 ad 10 42 ad 11 42 af cf 04 7e f0 03 4c de fc 20 e1 fc b0 03 4c
+C0FE39 i1_nmi_volume e2 20 af b0 0f 7e c9 a7 f0 09 a9 00 48 ab a9 ff 8d 06 20 c2 20 6b 49 32 47 4f 49 32 2d 41 44 4d
+C0FC5C i1_resident 78 d8 c2 30 a9 00 00 5b e2 20 a9 00 48 ab 9c 00 42 9c 0c 42 a9 8f 8d 00 21 ad 10 42 ad 11 42 af
+C0FE0C i1_rfail a9 8f 8d 00 21 a9 00 8d 00 42 8d 0c 42 8d 2c 21 8d 2d 21 8d 31 21 8d 21 21 a9 8f 8d 00 21 a9 1f
+C0FD06 i1_rgate 20 e1 fc b0 03 4c a1 fd a9 00 8f 00 12 ff 8f 01 12 ff a2 17 00 9f 30 12 ff ca 10 f9 af 00 12 ff
+C0FDF4 i1_rid 33 2e 30 2e 31 2d 49 32 42 38 2d 30 31 00 00 00 00 00 00 00 00 00 00 00 a9 8f 8d 00 21 a9 00 8d
+C0FDC0 i1_rmarker af 00 2a 00 c9 03 d0 2a af 02 2a 00 c9 03 d0 22 af 00 12 ff c9 53 d0 1a af 01 12 ff c9 49 d0 12
+C0FD77 i1_rpoll 20 a4 fd 90 17 20 a4 fd 90 12 a9 55 8f 00 2a 00 20 f3 fc b0 03 4c a1 fd 5c b0 66 c5 88 d0 e1 af
+C0FE37 i1_rspin 80 fe e2 20 af b0 0f 7e c9 a7 f0 09 a9 00 48 ab a9 ff 8d 06 20 c2 20 6b 49 32 47 4f 49 32 2d 41
+C0FCF3 i1_rwait a2 30 00 a0 00 00 20 e1 fc b0 07 88 d0 f8 ca d0 f5 18 60 20 e1 fc b0 03 4c a1 fd a9 00 8f 00 12
+C0FE82 i2_spin 80 fe 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+C566B0 i1_entry 78 d8 c2 30 a2 ff 1f 9a a9 00 00 5b e2 20 a9 7e 48 ab a2 04 09 a9 00 9f 00 00 7e e8 e0 b0 0f f0
+C56E66 i1_show a2 00 00 af 12 42 00 10 06 ca d0 f7 4c e1 67 a2 00 00 af 12 42 00 30 06 ca d0 f7 4c e1 67 a9 0f
+C567E1 i1_stop 4c e1 67 a2 4f 66 a9 0e 20 8b 6e 20 66 6e 4c e1 67 af 02 2a 00 c9 55 f0 03 4c 08 68 af 00 2a 00
+C56810 i1_wait_loop 20 f2 67 90 03 4c 25 68 88 f0 03 4c 10 68 ca f0 03 4c 10 68 18 60 20 f2 67 90 03 4c 31 68 4c e4
+C57C54 i2_cap 20 45 7c a9 1a 20 52 68 a2 03 00 bf 20 09 7e df 3d 7c c5 f0 03 4c e4 67 bf 24 09 7e 9f 57 0f 7e
+main  800cdfc:	f44f 70fa 	mov.w	r0, #500	@ 0x1f4
+main  800ce16:	f44f 70fa 	mov.w	r0, #500	@ 0x1f4
+main  800ce50:	f002 fd94 	bl	800f97c <i1_boot_verify>
+main  800d080:	f002 fc7c 	bl	800f97c <i1_boot_verify>
+main  800d474:	f013 fa4c 	bl	8020910 <sleep_ms>
+main  800d48a:	f009 f933 	bl	80166f4 <library_i1_enter>
+main  800d6a8:	f006 fb8e 	bl	8013dc8 <i2_browser_ready>
+main  800d6ca:	f5b3 7ffa 	cmp.w	r3, #500	@ 0x1f4
+main  800d722:	f5b3 7ffa 	cmp.w	r3, #500	@ 0x1f4
+main  800d7dc:	f013 f950 	bl	8020a80 <i1_sd_quiesce>
+main  800d7e4:	f003 f930 	bl	8010a48 <verify.lto_priv.0>
+main  800d8a0:	f013 f836 	bl	8020910 <sleep_ms>
+main  800d8ac:	f5b3 7ffa 	cmp.w	r3, #500	@ 0x1f4
+main  800d8b4:	f013 f82c 	bl	8020910 <sleep_ms>
+main  800d938:	f5b3 7ffa 	cmp.w	r3, #500	@ 0x1f4
+main  800d940:	f012 ffe6 	bl	8020910 <sleep_ms>
+main  800dbb2:	497d      	ldr	r1, [pc, #500]	@ (800dda8 <main+0x1548>)
+library_i1_enter  801677c:	f00a f980 	bl	8020a80 <i1_sd_quiesce>
+library_i1_enter  8016782:	f7fa f961 	bl	8010a48 <verify.lto_priv.0>
+library_i1_enter  80167b6:	4b7d      	ldr	r3, [pc, #500]	@ (80169ac <library_i1_enter+0x2b8>)
+library_i1_enter  80167e6:	f00a f893 	bl	8020910 <sleep_ms>
+library_i1_enter  8016864:	f7fa f8d8 	bl	8010a18 <i2_drained>
+library_i1_enter  8016914:	f7fa f880 	bl	8010a18 <i2_drained>
+library_i1_enter  8016972:	f7fa f851 	bl	8010a18 <i2_drained>
+library_i1_enter  80169e8:	f5b1 7ffa 	cmp.w	r1, #500	@ 0x1f4
+library_i1_enter  8017a88:	f7fc f99e 	bl	8013dc8 <i2_browser_ready>
+library_i1_enter  8017aee:	f7f7 ff45 	bl	800f97c <i1_boot_verify>
+library_i1_enter  8017c00:	4b7d      	ldr	r3, [pc, #500]	@ (8017df8 <library_i1_enter+0x1704>)
+library_i1_enter  8017e5a:	f7f7 fd8f 	bl	800f97c <i1_boot_verify>
+library_i1_enter  8017e66:	f7f7 fd89 	bl	800f97c <i1_boot_verify>
+library_i1_enter  8017e7a:	f7fb ffa5 	bl	8013dc8 <i2_browser_ready>
+.
+458752 c5491ce8a7f994d049c8630ab09180ddd01d426c3342798b2beab0fc86da5b6a
+165724 f24165a7df440ba7c8c695dc18aadf8a4dd4fed254bc14b2f3927f5f6631e470
+C19F24 show_memtest 5c 5c fc c0
+C0FC6E i1_candidate af cf 04 7e f0 05 a9 01 4c 37 fe 20 e4 fc b0 05 a9 02 4c 37 fe af 00 aa ff c9 46 f0 05 a9 03 4c
+C0FE3D i1_nmi_volume e2 20 af b0 0f 7e c9 a7 f0 09 a9 00 48 ab a9 ff 8d 06 20 c2 20 6b af 08 14 ff c9 d4 d0 15 af 09
+C0FC5C i1_resident 78 d8 c2 30 a9 00 00 5b e2 20 a9 00 48 ab 22 96 fe c2 af cf 04 7e f0 05 a9 01 4c 37 fe 20 e4 fc
+C0FE35 i1_rfail a9 0f 22 ae fe c2 80 fe e2 20 af b0 0f 7e c9 a7 f0 09 a9 00 48 ab a9 ff 8d 06 20 c2 20 6b af 08
+C0FD0D i1_rgate 22 39 ff c2 20 e4 fc b0 03 4c c8 fd a9 00 8f 08 14 ff 8f 00 12 ff 8f 01 12 ff a2 17 00 9f 30 12
+C0FE1D i1_rid 33 2e 30 2e 31 2d 49 32 44 34 2d 32 34 00 00 00 00 00 00 00 00 00 00 00 a9 0f 22 ae fe c2 80 fe
+C0FDE9 i1_rmarker af 00 2a 00 c9 03 d0 2a af 02 2a 00 c9 03 d0 22 af 00 12 ff c9 53 d0 1a af 01 12 ff c9 49 d0 12
+C0FD86 i1_rpoll 20 cd fd 90 1b 20 cd fd 90 16 22 39 ff c2 a9 55 8f 00 2a 00 20 f6 fc b0 03 4c c8 fd 5c b0 66 c5
+C0FE3B i1_rspin 80 fe e2 20 af b0 0f 7e c9 a7 f0 09 a9 00 48 ab a9 ff 8d 06 20 c2 20 6b af 08 14 ff c9 d4 d0 15
+C0FCF6 i1_rwait a2 30 00 a0 00 00 22 df fe c1 20 e4 fc b0 07 88 d0 f4 ca d0 f1 18 60 22 39 ff c2 20 e4 fc b0 03
+C0FEA5 i2_spin 80 fe 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+C0FE53 r24_reason af 08 14 ff c9 d4 d0 15 af 09 14 ff 4f 0a 14 ff c9 ff d0 09 af 09 14 ff 8d b4 0f 38 6b 18 6b 49
+C566B0 i1_entry 78 d8 c2 30 a2 ff 1f 9a a9 00 00 5b e2 20 a9 7e 48 ab a2 04 09 a9 00 9f 00 00 7e e8 e0 b0 0f f0
+C56E61 i1_show a2 00 00 af 12 42 00 10 06 ca d0 f7 4c da 67 a2 00 00 af 12 42 00 30 06 ca d0 f7 4c da 67 a9 0f
+C567D7 i1_stop 4c d7 67 e2 20 a9 10 22 ae fe c2 4c d7 67 af 02 2a 00 c9 55 f0 03 4c fb 67 af 00 2a 00 f0 03 4c
+C56803 i1_wait_loop 22 df fe c1 20 e5 67 90 03 4c 1c 68 88 f0 03 4c 03 68 ca f0 03 4c 03 68 18 60 20 e5 67 90 03 4c
+C57C6B i2_cap 20 5c 7c a9 1a 20 4b 68 a2 03 00 bf 20 09 7e df 54 7c c5 f0 03 4c da 67 bf 24 09 7e 9f 57 0f 7e
+C1FEDF r24_watch af 10 42 00 10 1c ee b6 0f d0 03 ee b5 0f ad b6 0f 29 0f d0 0d ad b2 0f c9 09 b0 06 da 22 45 ff
+C2FF45 r24_draw 8b a9 00 48 ab a9 8f 8d 00 21 a2 a5 09 8e 16 21 a9 03 20 95 ff a9 05 20 95 ff a2 00 00 9c 18 21
+C2FE96 r24_init 9c 00 42 9c 0c 42 ad 10 42 a2 05 00 9e b1 0f ca 10 fa ee b2 0f 4c b1 fe 8d b3 0f 8b a9 00 48 ab
+main  800cdfc:	f44f 70fa 	mov.w	r0, #500	@ 0x1f4
+main  800ce16:	f44f 70fa 	mov.w	r0, #500	@ 0x1f4
+main  800ce50:	f002 fd82 	bl	800f958 <i1_boot_verify>
+main  800d080:	f002 fc6a 	bl	800f958 <i1_boot_verify>
+main  800d474:	f013 fa84 	bl	8020980 <sleep_ms>
+main  800d48a:	f009 f929 	bl	80166e0 <library_i1_enter>
+main  800d5b6:	497d      	ldr	r1, [pc, #500]	@ (800d7ac <main+0xf4c>)
+main  800d992:	f5b3 7ffa 	cmp.w	r3, #500	@ 0x1f4
+main  800d99e:	f006 fa01 	bl	8013da4 <i2_profile_error>
+main  800d9d8:	f013 fbac 	bl	8021134 <i2_report.lto_priv.0>
+main  800d9e6:	f013 fba5 	bl	8021134 <i2_report.lto_priv.0>
+main  800da52:	f5b3 7ffa 	cmp.w	r3, #500	@ 0x1f4
+main  800da68:	f013 fb64 	bl	8021134 <i2_report.lto_priv.0>
+main  800dbd4:	f5b3 7ffa 	cmp.w	r3, #500	@ 0x1f4
+main  800dbf8:	f012 fec2 	bl	8020980 <sleep_ms>
+main  800dc06:	f012 ff73 	bl	8020af0 <i1_sd_quiesce>
+main  800dc10:	f002 ff08 	bl	8010a24 <verify.lto_priv.0>
+main  800dc2a:	f013 fa83 	bl	8021134 <i2_report.lto_priv.0>
+main  800dc3a:	f5b3 7ffa 	cmp.w	r3, #500	@ 0x1f4
+main  800dc42:	f012 fe9d 	bl	8020980 <sleep_ms>
+main  800dcb8:	f5b3 7ffa 	cmp.w	r3, #500	@ 0x1f4
+main  800dcd6:	f5b3 7ffa 	cmp.w	r3, #500	@ 0x1f4
+main  800dcde:	f012 fe4f 	bl	8020980 <sleep_ms>
+main  800e0d6:	4f7d      	ldr	r7, [pc, #500]	@ (800e2cc <main+0x1a6c>)
+main  800e400:	497d      	ldr	r1, [pc, #500]	@ (800e5f8 <main+0x1d98>)
+library_i1_enter  8016768:	f00a f9c2 	bl	8020af0 <i1_sd_quiesce>
+library_i1_enter  801676e:	f7fa f959 	bl	8010a24 <verify.lto_priv.0>
+library_i1_enter  80167a2:	4b7d      	ldr	r3, [pc, #500]	@ (8016998 <library_i1_enter+0x2b8>)
+library_i1_enter  80167d2:	f00a f8d5 	bl	8020980 <sleep_ms>
+library_i1_enter  8016850:	f7fa f8d0 	bl	80109f4 <i2_drained>
+library_i1_enter  8016900:	f7fa f878 	bl	80109f4 <i2_drained>
+library_i1_enter  801695e:	f7fa f849 	bl	80109f4 <i2_drained>
+library_i1_enter  80169d4:	f5b1 7ffa 	cmp.w	r1, #500	@ 0x1f4
+library_i1_enter  8017a74:	f7fc f996 	bl	8013da4 <i2_profile_error>
+library_i1_enter  8017adc:	f7f7 ff3c 	bl	800f958 <i1_boot_verify>
+library_i1_enter  8017bee:	4b7d      	ldr	r3, [pc, #500]	@ (8017de4 <library_i1_enter+0x1704>)
+library_i1_enter  8017e46:	f7f7 fd87 	bl	800f958 <i1_boot_verify>
+library_i1_enter  8017e52:	f7f7 fd81 	bl	800f958 <i1_boot_verify>
+library_i1_enter  8017e66:	f7fb ff9d 	bl	8013da4 <i2_profile_error>

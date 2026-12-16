@@ -1,0 +1,78 @@
+diff --git a/src/i1_manifest.h b/src/i1_manifest.h
+index e21fb6af..6f9fcab6 100644
+--- a/src/i1_manifest.h
++++ b/src/i1_manifest.h
+@@ -1,6 +1,20 @@
+ #ifndef I1_MANIFEST_H
+ #define I1_MANIFEST_H
+-/* Replace only after COORD reviews linked executable ranges and offline
+- * ingress/IRQ/SD/DAC ownership. No fabricated CRC or assumed immutable bank. */
++#include <stdint.h>
+ #define I1_MANIFEST_APPROVED 0
++#if !defined(LIBRARY_I2) || !defined(LIBRARY_I1) || !defined(CONFIG_MK3_STM32)
++#error R24 review manifest requires STM32 and the I2 pair
++#endif
++#define I2_REVIEW_R24 0xebca7c2du
++/* candidate menu SHA256 c5491ce8a7f994d049c8630ab09180ddd01d426c3342798b2beab0fc86da5b6a */
++#define I1_BOOT_IMAGE_CRC 0xebca7c2du
++static const struct {uint32_t offset,size,crc;} i1_ranges[] = {
++ {0xfc36u,0x271u,0x54ac169au},
++ {0x19f24u,0x4u,0xe654d4d3u},
++ {0x1c2a1u,0x17u,0x0a9fcd85u},
++ {0x1fedfu,0xd3u,0x305b1420u},
++ {0x2fe96u,0x10bu,0xa6164786u},
++ {0x56616u,0x177eu,0xedac4f0fu},
++};
++#define I1_RANGE_COUNT (sizeof(i1_ranges)/sizeof(i1_ranges[0]))
+ #endif
+diff --git a/src/i1_owner.c b/src/i1_owner.c
+index 730f2351..eff17e73 100644
+--- a/src/i1_owner.c
++++ b/src/i1_owner.c
+@@ -17,6 +17,10 @@ extern int i1_usb_offline_verified(void);
+ #if defined(LIBRARY_I2) && I1_MANIFEST_APPROVED
+ #error I2 must never inherit an approved I1 manifest
+ #endif
++#if !defined(I2_REVIEW_R24) || !defined(LIBRARY_I2) || !defined(I1_BOOT_IMAGE_CRC) || I1_BOOT_IMAGE_CRC != I2_REVIEW_R24
++#error R24 review requires its exact I2 menu
++#endif
++#define I2_PAIR_VERIFIED 1
+ static uint32_t generation;
+ static uint8_t menu_owner,armed,offline_boot,prepared;
+ static uint32_t cookie,restaged_generation;
+@@ -67,7 +71,7 @@ void i1_owner_restage_end(int ok){if(ok && menu_owner && !get_snes_reset())resta
+ #endif
+ }
+ int i1_owner_restage_ready(void){
+-#if I1_MANIFEST_APPROVED
++#if I2_PAIR_VERIFIED
+  return menu_owner && generation && restaged_generation==generation && !get_snes_reset();
+ #else
+  return 0;
+@@ -89,7 +93,7 @@ void i1_owner_menu_loaded(void){
+  i1_owner_invalidate();
+  if(generation!=UINT32_MAX){generation++;menu_owner=1;}
+ }
+-#if I1_MANIFEST_APPROVED && !defined(I1_BOOT_IMAGE_CRC)
++#if I2_PAIR_VERIFIED && !defined(I1_BOOT_IMAGE_CRC)
+ #error I1 admission requires boot image provenance
+ #endif
+ 
+@@ -128,7 +132,7 @@ int i1_boot_verify(int after_theme){
+ #endif
+ }
+ static int quiet(void){
+-#if I1_MANIFEST_APPROVED
++#if I2_PAIR_VERIFIED
+  if(!i1_usb_offline_verified()||!offline_boot||!menu_owner||!generation||restaged_generation!=generation||!audio_stopped||get_snes_reset()||module_live()||
+  radio_active()||menu_music_active()||menu_music_locked()||menu_sfx_active()||
+  gameinfo_crc_on||sd_offload||ff_sd_offload||usbint_cmd_pending()||usbint_server_busy()||usbint_server_dat())return 0;
+@@ -143,7 +147,7 @@ static int quiet(void){
+ int i2_drained(void){return quiet() && i1_offline && i1_sd_quiesce() && !(fpga_sfx_status()&2);}
+ #endif
+ static int verify(void){
+-#if I1_MANIFEST_APPROVED
++#if I2_PAIR_VERIFIED
+ #ifdef LIBRARY_I2
+  uint32_t started=getticks(),phase=snes_get_mcu_cmd()==SNES_CMD_SYSINFO?2:3;
+  i2_diag[phase][1]=0;

@@ -1,0 +1,30 @@
+git apply --cached on R23
+967afbe291fa9ee901c62dd96a22b95f7434165c
+f9024adbd8ca72d68d04396848e3db7325e0c2b3
+#define CONFIG_CPU_FREQUENCY       84000000
+#define SYSTICK_DESIRED_MS      10
+arm-none-eabi-gcc (Arm GNU Toolchain 13.3.Rel1 (Build arm-13.24)) 13.3.1 20240614
+  bank $C0: 89 bytes free
+  bank $C1: 78 bytes free
+  bank $C2: 95 bytes free
+  bank $C3: 328 bytes free
+  bank $C4: 473 bytes free
+  bank $C5: 33388 bytes free
+  bank $C6: 9477 bytes free
+hdrcheck: header.a65 banks ok
+hookcheck: hook stub 197 B, offsets ok; 6 routine copies fit
+           flash:      165058 B     212480 B     77.68%
+             ram:       32978 B      65424 B     50.41%
+  OVLCHECK ovl6.stm: image+scratch end 0x20001a38, 8768 B before the loader's FIL
+  OVLCHECK ovl7.stm: image+scratch end 0x20001d04, 8052 B before the loader's FIL
+  OVLCHECK ovl2.stm: image+scratch end 0x20003b0c, 364 B before the loader's FIL
+  OVLCHECK ovl5.stm: image+scratch end 0x20003918, 864 B before the loader's FIL
+  OVLCHECK ovl1.stm: image+scratch end 0x20003c1c, 92 B before the loader's FIL
+PASS I1 vs R21 menu
+PASS opt-out menu vs R23 control
+PASS opt-out STM vs out23 except genhdr timestamp bytes 4..7
+PASS cfgware regenerated from official
+PASS R21 preserved archive src/obj-mk3-stm32/firmware.stm
+PASS R21 preserved archive snes/m3nu.bin
+PASS R23 preserved archive src/obj-mk3-stm32/firmware.stm
+PASS R23 preserved archive snes/m3nu.bin

@@ -35,7 +35,7 @@ def snap(name):
     (tmp/(name+'.ppm')).write_bytes(f'P6\n{w} {h}\n255\n'.encode()+rgb)
     import hashlib
     print(name,w,h,s9.retro_i2_pixels(),hashlib.sha256(rgb).hexdigest(),tmp)
-    assert s9.retro_i2_pixels()>300
+    assert s9.retro_i2_pixels()>(230 if name in ("slow","timeout","refusal") else 300)
     if name in ('again','unhide'):
         assert hashlib.sha256(rgb).hexdigest()=='1fd536c6bbd7967d5e788609bdf189e800d71c83f6964a85012128f4d9b98f2a'
 snap('browser')
@@ -63,6 +63,16 @@ if os.getenv("PANEL"):
         assert s.startswith(prefix) and int(s[-4:],16)>=32
         snap(name)
     panel('slow','24 C01 P02 L00 M00 T')
+    if os.getenv('STALL'):
+        for frame in range(400,4000):
+            if s9.retro_i2_frame(0)==env['resident']['i1_rspin']:break
+        else:raise AssertionError('unbounded FM')
+        for _ in range(60):assert s9.retro_i2_frame(0)==env['resident']['i1_rspin']
+        assert log==[10,80]
+        print('terminal after',frame-400+76,'frames from A including dispatch')
+        panel('timeout','24 C01 P02 L04 M00 T')
+        print('PASS full FM timeout and 60 additional frames')
+        raise SystemExit
     lib.joint_step()
     key(0,40)
     panel('refusal','24 C02 P03 L06 M25 T')

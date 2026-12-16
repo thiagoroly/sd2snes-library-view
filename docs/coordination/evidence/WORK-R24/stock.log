@@ -1,0 +1,58 @@
+review24 458752 c5491ce8a7f994d049c8630ab09180ddd01d426c3342798b2beab0fc86da5b6a
+lock24 458752 278a70b83a3c5721f8e32102818dfa862f11afc429348477ecec423f1d0d2c9c
+out24 458752 f57c280deab065cf414725cd283be0be6ccc4b3bbf47d4b384a9a7ce8cea66fd
+489 native WRAM symbols, A8 warm/cold clears at 7E0FB0
+C0FC36–C0FEA7 exclusive CRC32 54AC169A resident gate, labels, ID and NMI wrapper
+C19F24–C19F28 exclusive CRC32 E654D4D3 linked native dispatch JML
+C1C2A1–C1C2B8 exclusive CRC32 0A9FCD85 exact linked Memtest table row
+C1FEDF–C1FFB2 exclusive CRC32 305B1420 watch and glyphs
+C2FE96–C2FFA1 exclusive CRC32 A6164786 panel
+C56616–C57D94 exclusive CRC32 EDAC4F0F local transport, PPU, text and font
+R24 review source and separate I2 guard, no owner bypass
+{"index_size": 564, "index_sha256": "e3000b1c9507f492d77f532f2879f738be88474c0ab8f165b87d38175c355a73", "files": ["I1/Alfa.sfc", "I1/Aurora-jp.sfc", "I1/Aurora-new.sfc", "I1/Aurora-old.sfc", "I1/Beta.sfc", "I1/Café.sfc", "sd2snes/library.idx"]}
+PASS native SI2 before/after FM and stale/expired/replayed intent
+PASS rejected prompt 0 0
+PASS rejected prompt 4 0
+PASS rejected prompt 5 1
+PASS rejected external or remapped assets 1
+PASS rejected external or remapped assets 2
+PASS rejected external or remapped assets 3
+PASS rejected external or remapped assets 4
+RESTORED [0, 128, 1, 128, 1, 2430, 0, 1, 14] b'U'
+frame 0 0xc00bff 0 0x62aa1dc5
+NATIVE 16 0xa 0000ff000000db0080400103
+READDIR 1 b' <dir>I1/\x00\x00\x00\x00\x00'
+frame 30 0xff21 87808 0x8e4bfe82
+frame 60 0xff21 87784 0x575397ca
+frame 90 0xff21 87768 0xc2f575d3
+frame 120 0xc3f105 87800 0x60189b8b
+frame 150 0xff21 87774 0xb326124c
+frame 180 0xff21 87772 0x44c91fb1
+frame 210 0xc3f0cc 87796 0xcff79445
+VRAM -1 -1 b'\x00\x00U\x00'
+browser 512 224 87768 e38541566907cdbcaab20aca8ea6ef630a03fdbe253493b3df267826f1553f12 <tmp>/run
+pad 9 0xff21
+menu 512 224 83512 a8a2498ebe57fd463bdb0436ba5b848cecc107348bfd0bef458b15fd73ef0c0b <tmp>/run
+pad 5 0xff21
+pad 5 0xff21
+pad 5 0xc3ed31
+stock 512 224 83528 92c7f15e37740825bcb72d8846eb030cafe24650e0f109aa864c96b2ab8b9810 <tmp>/run
+PASS opt-out browser and fourth row, no experimental command
+Map_HiROMMap
+theme slot 1    C01304..C01344 exclusive disjoint
+theme slot 2    C01064..C01077 exclusive disjoint
+theme slot 3    C01077..C0107F exclusive disjoint
+theme slot 4    C00EEC..C00F23 exclusive disjoint
+theme slot 5    C0107F..C010DF exclusive disjoint
+theme slot 6    C010DF..C010E8 exclusive disjoint
+theme slot 7    C00CC2..C00EC2 exclusive disjoint
+theme slot 8    C01344..C04B44 exclusive disjoint
+font            C10000..C11000 exclusive disjoint
+GI gradient     C00F23..C00F5A exclusive disjoint
+i2-panel: 8 explicit call/jump operands cross-checked with final map
+i2-watch: 1 explicit call/jump operands cross-checked with final map
+i2-client: 374 explicit call/jump operands cross-checked with final map
+i2-resident: 35 explicit call/jump operands cross-checked with final map
+C5 indexed ROM: complete font range verified by linked PPU trace; string copy capped at 30.
+Theme comparison assumes known linked pointers; it does not attest the pre-entry PSRAM image.
+resident tail e2 20 78 a9 00 8f 00 42 00 8f 0c 42 00 8f fd 2a 00 8f fe 2a 00 8f f9 2a 00 8f fa 2a 00 8f 02 2a 00 a9 5b 8f 00 2a 00 80 fe

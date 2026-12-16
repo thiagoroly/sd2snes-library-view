@@ -1,0 +1,46 @@
+20008142 B __bss_end__
+20010000 B __stack
+0800f958 T i1_boot_verify
+0802ad8c r i1_ranges
+20005fdc B i2_diag
+080109f4 T i2_drained
+20005650 b i2_fresh
+08013e00 t i2_held
+080299b6 t i2_matches
+08013da4 t i2_profile_error
+0802981e t i2_rd
+200058cf b i2_refusal
+20006ac4 B i2_start_tick
+08029822 t i2_wr
+080166e0 t library_i1_enter
+20003ec0 B ovl_depth
+offset 00FC36 bytes 625 CRC32 54AC169A
+offset 019F24 bytes 4 CRC32 E654D4D3
+offset 01C2A1 bytes 23 CRC32 0A9FCD85
+offset 01FEDF bytes 211 CRC32 305B1420
+offset 02FE96 bytes 267 CRC32 A6164786
+offset 056616 bytes 6014 CRC32 EDAC4F0F
+PASS unique range table, full CRC, I2 pair ID, no sizing inhibit
+main  800ce50:	f002 fd82 	bl	800f958 <i1_boot_verify>
+main  800d080:	f002 fc6a 	bl	800f958 <i1_boot_verify>
+main  800d48a:	f009 f929 	bl	80166e0 <library_i1_enter>
+main  800dc10:	f002 ff08 	bl	8010a24 <verify.lto_priv.0>
+main  800d99e:	f006 fa01 	bl	8013da4 <i2_profile_error>
+library_i1_enter  801676e:	f7fa f959 	bl	8010a24 <verify.lto_priv.0>
+library_i1_enter  8016850:	f7fa f8d0 	bl	80109f4 <i2_drained>
+library_i1_enter  8016900:	f7fa f878 	bl	80109f4 <i2_drained>
+library_i1_enter  801695e:	f7fa f849 	bl	80109f4 <i2_drained>
+library_i1_enter  8017adc:	f7f7 ff3c 	bl	800f958 <i1_boot_verify>
+library_i1_enter  8017e46:	f7f7 fd87 	bl	800f958 <i1_boot_verify>
+library_i1_enter  8017e52:	f7f7 fd81 	bl	800f958 <i1_boot_verify>
+library_i1_enter  8017b2a:	f00a f9e7 	bl	8021efc <theme_apply>
+library_i1_enter  8017b5a:	f00a f9e1 	bl	8021f20 <theme_font_edges>
+library_i1_enter  8017b42:	f00a f9ff 	bl	8021f44 <theme_font_file>
+library_i1_enter  8017e1a:	f011 fdcc 	bl	80299b6 <i2_matches>
+library_i1_enter  8017e2a:	f011 fdc4 	bl	80299b6 <i2_matches>
+library_i1_enter  8017e3a:	f011 fdbc 	bl	80299b6 <i2_matches>
+PASS preprocessor review allow
+PASS preprocessor I1 only reject
+PASS preprocessor wrong target reject
+PASS preprocessor approved I1 reject
+PASS preprocessor other CRC reject

@@ -1,0 +1,23 @@
+review23 458752 06f7b0817a26377cbaa4fd9bd8de59d29f503d1d234342db20158893ec369e91
+lock23 458752 a80504e29b3644626cbb4dff2cb97d4a15bd0e8418e0c36ca50f2f49e528851c
+out23 458752 f57c280deab065cf414725cd283be0be6ccc4b3bbf47d4b384a9a7ce8cea66fd
+489 native WRAM symbols, A8 warm/cold clears at 7E0FB0
+C0FC36–C0FE84 exclusive CRC32 D12A56E0 resident gate, labels, ID and NMI wrapper
+C19F24–C19F28 exclusive CRC32 E654D4D3 linked native dispatch JML
+C1C2A1–C1C2B8 exclusive CRC32 0A9FCD85 exact linked Memtest table row
+C56616–C57D7D exclusive CRC32 4D0C442C local transport, PPU, text and font
+R23 review source and separate I2 guard, no owner bypass
+{"index_size": 564, "index_sha256": "e3000b1c9507f492d77f532f2879f738be88474c0ab8f165b87d38175c355a73", "files": ["I1/Alfa.sfc", "I1/Aurora-jp.sfc", "I1/Aurora-new.sfc", "I1/Aurora-old.sfc", "I1/Beta.sfc", "I1/Café.sfc", "sd2snes/library.idx"]}
+PASS native SI2 before/after FM and stale/expired/replayed intent
+PASS rejected prompt 0 0
+PASS rejected prompt 4 0
+PASS rejected prompt 5 1
+PASS rejected external or remapped assets 1
+PASS rejected external or remapped assets 2
+PASS rejected external or remapped assets 3
+PASS rejected external or remapped assets 4
+R23 PASS unblanked backdrop terminal reproduced profile 0xc0fe37 [0, 0, 0, 0, 0, 1452, 0, 0, 1760]
+R23 PASS unblanked backdrop terminal reproduced slow 0xc0fe37 [0, 0, 0, 0, 0, 1452, 0, 0, 2511]
+R23 PASS late acceptance reproduced exit [1, 1, 0, 0, 0, 1452, 0, 0, 2250]
+R23 PASS late acceptance reproduced hello [1, 2, 1, 1, 0, 1456, 0, 0, 2250]
+R23 PASS forced blank with missing VBlank 0xc567e1 [1, 1, 0, 0, 0, 1452, 0, 0, 1750]

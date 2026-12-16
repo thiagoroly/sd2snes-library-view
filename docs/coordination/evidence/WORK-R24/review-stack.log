@@ -1,0 +1,37 @@
+closure byte@8029718: i1_storage_read
+closure pump.lto_priv.0@8014a22: counted, bridge_stat, i1_storage_stat
+closure pump.lto_priv.0@8014d48: counted, bridge_stat, i1_storage_stat
+closure library_i1_enter@8017844: disabled or unreachable on sealed path
+closure finish_i1.constprop.0@8027998: disabled or unreachable on sealed path
+closure bridge_stat@8013d60: i1_storage_stat
+closure counted.lto_priv.0@80296a4: bridge_stat
+closure psram_stream_buf.constprop.0@80264fa: disabled or unreachable on sealed path
+closure internal_nprintf@801ec22: outchar, outstr
+closure internal_nprintf@801ed38: outchar, outstr
+closure internal_nprintf@801ed6c: outchar, outstr
+closure internal_nprintf@801ed70: outchar, outstr
+closure internal_nprintf@801eda4: outchar, outstr
+closure internal_nprintf@801edb4: outchar, outstr
+closure internal_nprintf@801edc2: outchar, outstr
+closure module_drop@8018370: disabled or unreachable on sealed path
+closure theme_apply@8021f0a: OVL_theme_apply
+closure theme_font_edges@8021f2e: OVL_theme_font_edges
+closure theme_font_file@8021f52: OVL_theme_font_file
+boot readback: direct-chain 392 B = main[112] -> i1_boot_verify[112] -> i1_sd_quiesce[24] -> cmd_fast.constprop.0[64] -> printf[16] -> internal_nprintf[48] -> outchar[8] -> uart_putc[8]
+restage: direct-chain 728 B = main[112] -> fileman_bank[24] -> file_open[24] -> f_open[104] -> dir_register[56] -> dir_find.part.0[56] -> dir_next.lto_priv.0[32] -> create_chain[24] -> put_fat[24] -> move_window.lto_priv.0[16] -> sync_window[24] -> disk_write[88] -> cmd_fast.constprop.0[64] -> printf[16] -> internal_nprintf[48] -> outchar[8] -> uart_putc[8]
+prepare: direct-chain 264 B = main[112] -> verify.lto_priv.0[120] -> sram_readblock[24] -> set_mcu_addr[8] -> spi_tx_byte[0]
+admission/session: direct-chain 1544 B = main[112] -> library_i1_enter[168] -> pump.lto_priv.0[104] -> counted.lto_priv.0[8] -> bridge_stat[8] -> i1_storage_stat[648] -> f_opendir[40] -> follow_path[48] -> dir_find.part.0[56] -> dir_next.lto_priv.0[32] -> create_chain[24] -> put_fat[24] -> move_window.lto_priv.0[16] -> sync_window[24] -> disk_write[88] -> cmd_fast.constprop.0[64] -> printf[16] -> internal_nprintf[48] -> outchar[8] -> uart_putc[8]
+theme: direct-chain 904 B = OVL_theme_apply[240] -> __theme_open_toc_veneer[0] -> theme_open_toc[40] -> theme_open[32] -> file_open[24] -> f_open[104] -> dir_register[56] -> dir_find.part.0[56] -> dir_next.lto_priv.0[32] -> create_chain[24] -> put_fat[24] -> move_window.lto_priv.0[16] -> sync_window[24] -> disk_write[88] -> cmd_fast.constprop.0[64] -> printf[16] -> internal_nprintf[48] -> outchar[8] -> uart_putc[8]
+edges: direct-chain 664 B = OVL_theme_font_edges[32] -> theme_font_locate[32] -> theme_read_gfxptr.constprop.0[568] -> __sram_readblock_veneer[0] -> sram_readblock[24] -> set_mcu_addr[8] -> spi_tx_byte[0]
+font: direct-chain 720 B = OVL_theme_font_file[88] -> theme_font_locate[32] -> theme_read_gfxptr.constprop.0[568] -> __sram_readblock_veneer[0] -> sram_readblock[24] -> set_mcu_addr[8] -> spi_tx_byte[0]
+reader pump: direct-chain 1264 B = pump.lto_priv.0[104] -> counted.lto_priv.0[8] -> bridge_stat[8] -> i1_storage_stat[648] -> f_opendir[40] -> follow_path[48] -> dir_find.part.0[56] -> dir_next.lto_priv.0[32] -> create_chain[24] -> put_fat[24] -> move_window.lto_priv.0[16] -> sync_window[24] -> disk_write[88] -> cmd_fast.constprop.0[64] -> printf[16] -> internal_nprintf[48] -> outchar[8] -> uart_putc[8]
+FatFs stat: direct-chain 1144 B = i1_storage_stat[648] -> f_opendir[40] -> follow_path[48] -> dir_find.part.0[56] -> dir_next.lto_priv.0[32] -> create_chain[24] -> put_fat[24] -> move_window.lto_priv.0[16] -> sync_window[24] -> disk_write[88] -> cmd_fast.constprop.0[64] -> printf[16] -> internal_nprintf[48] -> outchar[8] -> uart_putc[8]
+SysTick: direct-chain 88 B = SysTick_Handler[8] -> printf[16] -> internal_nprintf[48] -> outchar[8] -> uart_putc[8]
+TIM2: direct-chain 0 B = TIM2_IRQHandler[0]
+External branches counted with the caller retained; phase prefixes omit unrelated main branches.
+Indirect targets, interrupt context and exception frames are separate from direct-chain totals.
+restore through theme_apply 1192 B including main and session
+restore through theme_font_file 1008 B including main and session
+restore through theme_font_edges 952 B including main and session
+restore through i2_matches 368 B including main and session
+sealed session including restore + SysTick + TIM2 + two 108 B frames: 1848

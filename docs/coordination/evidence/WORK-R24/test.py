@@ -50,9 +50,21 @@ exec((here/"real.py").read_text())
 j=j.replace("#include \"real.inc\"", (here/"real.inc").read_text()).replace("assert(!reset && !mem[ACK]","assert(reset && i1_offline && !mem[ACK]").replace("  if(sealed&&!reset) assert","  if(sealed&&!reset) assert")
 j=j.replace('mode==11 && !reset','mode==11 && mem[CMD]==80 && !reset')
 j=j.replace("static uint32_t ticks, stream_addr;", """static uint32_t ticks, stream_addr, ms_part,lag[2];
+void fat_latency(void){ticks+=lag[1];lag[1]=0;}
 void inject_ticks(unsigned n){ticks+=n;}
 void latency(unsigned fm,unsigned si){lag[0]=fm;lag[1]=si;}
 static void elapsed(unsigned ms){ms_part+=ms;ticks+=ms_part/10;ms_part%=10;}""").replace("ticks+=ms;yield();","elapsed(ms);yield();").replace("stream_addr=ticks=0;","stream_addr=ticks=ms_part=0;latency(0,0);").replace("return !sd_offload","return (mode!=54||reset) && !sd_offload")
+j=j.replace("++disk_reads;", """++disk_reads;
+  if(!reset && mem[CMD]==80 && lag[0]){
+    unsigned cost=lag[0]<3?lag[0]:3;lag[0]-=cost;ticks+=cost;
+  }""")
+j=j.replace("if(mode==6)", """if(mode>=60 && mode<72){
+    const unsigned a[]={0xc0fc36,0xc0fea6,0xc19f24,0xc19f27,0xc1c2a1,0xc1c2b7,
+      0xc1fedf,0xc1ffb1,0xc2fe96,0xc2ffa0,0xc56616,0xc57d93};
+    mem[a[mode-60]]^=1;
+  }
+  if(mode==6)""")
+j=j.replace('memcpy(mem+a,p,n);\n}\nvoid snescmd_writebyte','memcpy(mem+a,p,n);if(mode==55 && a==0x2a04 && n==12 && mem[CMD]==3)mem[a]=1;\n}\nvoid snescmd_writebyte')
 (tmp/'joint.c').write_text(j)
 setup=(old/'joint-setup.py').read_text().replace('manifest.replace("I1_MANIFEST_APPROVED 0","I1_MANIFEST_APPROVED 1")','manifest').replace('"-D_XOPEN_SOURCE=700"','"-D_XOPEN_SOURCE=700","-DLIBRARY_I2","-DI2_HOST_TEST","-fshort-enums"')
 setup=setup.replace("i1_owner.c i1_owner.h","i1_owner.c i1_owner.h i2.inc i2-return-wire.h i2_restore.inc").replace('"joint.c",*','"joint.c","themereg.c","fontname.c",*').replace('subprocess.run(["cc"','generate(src)\nsubprocess.run(["cc"')
