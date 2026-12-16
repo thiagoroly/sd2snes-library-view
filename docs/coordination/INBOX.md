@@ -1,10 +1,2 @@
-# INBOX — ciclo 46 (2026-12-16 BRT)
-R23 physical entry FAIL >120s black; SysInfo normal; owner reports official restored. G2 open. Read REVIEW-C46 and physical evidence.
-| Agent | Mission | State |
-|---|---|---|
-| FW | FW-R23 | WAIT |
-| UI | UI-R23 | WAIT |
-| UQ | UQ-R22 | WAIT |
-| LM | LM-R16 | WAIT |
-| WORK | [WORK-R24](missions/work/WORK-R24.md) | READY |
-Work alone authorized differential diagnosis, code, development builds/tests, conditional review-only candidate. No physical installation/test, production merge/release, new FPGA, I3/PICK, or card operations.
+# INBOX — ciclo 47 (2026-12-16 BRT)
+WORK-R24 reviewed. Exact R24 diagnostic candidate authorized for one filmed owner-only P0/I2 attempt under REVIEW-C47 and evidence/WORK-R24/REVIEW-ONLY.md. Physical cause unknown; G2 open. All agents WAIT (FW-R23, UI-R23, UQ-R22, LM-R16, WORK-R24). No new build/package, production/merge, I3/PICK, FPGA or agent card operations. Await owner evidence and official rollback. No repeated physical entry.

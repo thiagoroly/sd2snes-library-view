@@ -84,3 +84,5 @@ C44 2026-12-14 BRT: accept WORK-R22 scoped development, tree b9995dc5add9cdeb247
 C45 2026-12-15 BRT: WORK-R23 reviewed and exact R23 I2 candidate authorized for controlled owner-only P0/I2 physical experiment on FXPAK Pro STM32 60Hz, secondary healthy SD, internal assets/profile and offline restrictions. G2 open; all agents WAIT. No production approval, I3/PICK or other build. See REVIEW-C45.
 
 C46 2026-12-16 BRT: owner reports firmware restored after R23 black-screen entry failure >120s. Native SysInfo observed normal, I2 not reached. Restore reported, individual functional checks/hashes not separately confirmed. R21 scoped I1 PASS preserved. WORK-R24 READY for differential diagnosis and functional correction; all other agents WAIT. No physical authorization. See REVIEW-C46.
+
+C47 2026-12-16 BRT: WORK-R24 scoped diagnostic delivery accepted; exact R24 diagnostic candidate authorized for one controlled owner-only filmed P0/I2 attempt, after official baseline and hash checks. Physical cause unknown, G2 open. All agents WAIT. See REVIEW-C47.
