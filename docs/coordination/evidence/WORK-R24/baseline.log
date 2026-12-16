@@ -1,0 +1,13 @@
+Coordination 7eaa39f. WORK-R24, no physical action.
+41170ab49a77c96f7776e4d7b1a77273a885b221
+2d4a135ad6d370baf3caefd9a0cf59f2a874b8b270de2341e08bbdb77dcec365  ../WORK-R21-I1-REVIEW-ONLY.zip
+26db93d0977d099be4e7a67c70d39b5cdd31b9811a2b8747f79b352232e2c603  ../WORK-R23-I2-REVIEW-ONLY.zip
+be4befb7285d021d385e75fe439a511d3021b8536190b47b26dfae63a63e6478  /tmp/official24.zip
+
+           flash:      150372 B     212480 B     70.77%
+             ram:       32894 B      65424 B     50.28%
+  OVLCHECK ovl7.stm: image+scratch end 0x20001d04, 8052 B before the loader's FIL
+  OVLCHECK ovl6.stm: image+scratch end 0x20001a38, 8768 B before the loader's FIL
+  OVLCHECK ovl1.stm: image+scratch end 0x20003c1c, 92 B before the loader's FIL
+  OVLCHECK ovl2.stm: image+scratch end 0x20003b0c, 364 B before the loader's FIL
+  OVLCHECK ovl5.stm: image+scratch end 0x20003918, 864 B before the loader's FIL

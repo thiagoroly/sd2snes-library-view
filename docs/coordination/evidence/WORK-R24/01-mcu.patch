@@ -1,0 +1,172 @@
+diff --git a/src/i1_owner.c b/src/i1_owner.c
+index 1f1633f6..730f2351 100644
+--- a/src/i1_owner.c
++++ b/src/i1_owner.c
+@@ -25,8 +25,10 @@ static uint8_t audio_stopped;
+ #include <string.h>
+ uint32_t i2_diag[8][2],i2_start_tick;
+ static uint32_t serial,pending,issued;
++uint8_t i2_refusal;
+ int i2_intent(void){
+  uint8_t msg[12],clear[12]={0};
++ i2_refusal=0;
+  uint32_t expected=pending;
+  pending=0;
+  snescmd_readblock(msg,SNESCMD_MCU_PARAM,12);
+@@ -35,8 +37,13 @@ int i2_intent(void){
+  memcpy(&value,msg+8,4);
+  snescmd_writeblock(clear,SNESCMD_MCU_PARAM,12);
+  snescmd_readblock(msg,SNESCMD_MCU_PARAM,12);
+- return expected && i2_browser_ready() && expected==value && !memcmp(msg,clear,12) &&
+-        (uint32_t)(getticks()-issued)<500 && i1_owner_restage_ready();
++ if(!expected)i2_refusal=0x11;
++ else if(expected!=value)i2_refusal=0x12;
++ else if(memcmp(msg,clear,12))i2_refusal=0x13;
++ else if((uint32_t)(getticks()-issued)>=500)i2_refusal=0x14;
++ else if(!i1_owner_restage_ready())i2_refusal=0x15;
++ else i2_refusal=i2_profile_error();
++ return !i2_refusal;
+ }
+ #endif
+ void i1_owner_restage_begin(void){
+@@ -168,8 +175,16 @@ static int verify(void){
+ /* PREPARED only during a successful fresh SI2 publication. Exit commits arm. */
+ int i1_owner_can_publish(void){
+  i1_owner_disarm();
++#ifdef LIBRARY_I2
++ if(snes_get_mcu_cmd()!=SNES_CMD_SYSINFO||!quiet())i2_refusal=0x41;
++ else if(!i1_sd_quiesce())i2_refusal=0x42;
++ else if(!verify())i2_refusal=0x43;
++ else if(snes_get_mcu_cmd()!=SNES_CMD_SYSINFO)i2_refusal=0x44;
++ if(i2_refusal)return 0;
++#else
+  if(snes_get_mcu_cmd()!=SNES_CMD_SYSINFO||!quiet()||!i1_sd_quiesce()||!verify()||
+     snes_get_mcu_cmd()!=SNES_CMD_SYSINFO)return 0;
++#endif
+  prepared=1;armed_generation=generation;return 1;
+ }
+ int i1_owner_sysinfo_exit(void){
+diff --git a/src/i1_owner.h b/src/i1_owner.h
+index 838bb52b..50b39bcd 100644
+--- a/src/i1_owner.h
++++ b/src/i1_owner.h
+@@ -4,6 +4,8 @@
+ #ifdef LIBRARY_I2
+ extern uint32_t i2_diag[8][2],i2_start_tick;
+ int i2_browser_ready(void);
++uint8_t i2_profile_error(void);
++extern uint8_t i2_refusal;
+ int i2_intent(void);
+ int i2_drained(void);
+ int i2_restore(void);
+diff --git a/src/i2_restore.inc b/src/i2_restore.inc
+index 8c608350..90dcd442 100644
+--- a/src/i2_restore.inc
++++ b/src/i2_restore.inc
+@@ -2,13 +2,16 @@
+  * Cold boot, no saved position, intro, handoff, Link setup or config write. */
+ static int i2_fresh;
+ /* Match main.a65 and ONB_VERSION in memmap.i65. Never advance the user's tour. */
+-int i2_browser_ready(void){
+- /* External streams can fail after a partial write without reporting it.
+-    Admit only a byte-exact baked menu until those writers have a checked ABI. */
+- return CFG.skin_name[0]!='/' && CFG.font_name[0]!='/' &&
+-        CFG.text_outline_mode!=TEXT_EDGE_OFF && CFG.text_antialias_mode!=TEXT_EDGE_OFF &&
+-        CFG.onboarding_version>=5 && !(CFG.ask_clock_on_boot && STM.rtc_valid);
++uint8_t i2_profile_error(void){
++ if(CFG.skin_name[0]=='/')return 0x21;
++ if(CFG.font_name[0]=='/')return 0x22;
++ if(CFG.text_outline_mode==TEXT_EDGE_OFF)return 0x23;
++ if(CFG.text_antialias_mode==TEXT_EDGE_OFF)return 0x24;
++ if(CFG.onboarding_version<5)return 0x25;
++ if(CFG.ask_clock_on_boot && STM.rtc_valid)return 0x26;
++ return 0;
+ }
++int i2_browser_ready(void){return !i2_profile_error();}
+ static int i2_held(void){
+  return i1_offline && get_snes_reset() && !ovl_depth && !module_live();
+ }
+diff --git a/src/sysloop.c b/src/sysloop.c
+index f3a3930c..cc42f409 100644
+--- a/src/sysloop.c
++++ b/src/sysloop.c
+@@ -29,6 +29,10 @@ static void i1_sealed_sysinfo_exit(int published) {
+ #endif
+     sleep_ms(1);
+   }
++#ifdef LIBRARY_I2
++  /* A change during the last sleep must not bypass the same deadline. */
++  if((uint32_t)(getticks()-begin)>=500)goto locked;
++#endif
+   sram_writebyte(0, SRAM_SYSINFO_ADDR);
+   if(published && cmd == MCU_CMD_RDY && i1_owner_sysinfo_exit()) {
+     snes_set_mcu_cmd(0);
+@@ -40,6 +44,9 @@ static void i1_sealed_sysinfo_exit(int published) {
+ #endif
+       sleep_ms(1);
+     }
++#ifdef LIBRARY_I2
++    if((uint32_t)(getticks()-begin)>=500)goto locked;
++#endif
+     if(!get_snes_reset() && cmd == 0x5b)
+       {library_i1_enter();return;}
+   }
+@@ -49,6 +56,16 @@ locked:
+ }
+ #endif
+ 
++#ifdef LIBRARY_I2
++/* $FF1408 after the 13x40 legacy screen and before $FF1420. Negative
++   information only. CPU clears tag before 03. Publish tag last, never RDY. */
++static void i2_report(uint8_t reason){
++ if(!reason || get_snes_reset() || snes_get_mcu_cmd()!=SNES_CMD_SYSINFO)return;
++ sram_writebyte(reason,SRAM_SYSINFO_ADDR+521);
++ sram_writebyte(reason^255,SRAM_SYSINFO_ADDR+522);
++ sram_writebyte(0xd4,SRAM_SYSINFO_ADDR+520);
++}
++#endif
+ void sysinfo_loop(void) {
+   int v2, sd_measured = 0;
+ #ifdef LIBRARY_I1
+@@ -62,6 +79,10 @@ void sysinfo_loop(void) {
+   /* Access-time measurement and the SD streaming DAC cannot share the card. */
+   menu_sfx_stop();
+   v2 = sysinfo_open();
++#ifdef LIBRARY_I2
++  if(i2_refusal)i2_report(i2_refusal);
++  if(requested&&!v2){i2_report(0x30);requested=0;}
++#endif
+   while(snes_get_mcu_cmd() == SNES_CMD_SYSINFO) {
+     if(v2) {
+       sd_measured = sysinfo_pass(sd_measured);
+@@ -70,7 +91,12 @@ void sysinfo_loop(void) {
+ #ifdef LIBRARY_I2
+       i2_diag[1][0]=getticks()-since;
+       i2_diag[1][1]++;
+-      if(requested && i2_diag[1][0]<500 &&
++      if(requested && i2_diag[1][0]>=500){
++        uint8_t flags=sram_readbyte(SRAM_SYSINFO_ADDR+3);
++        i2_report((flags&blocked)?0x32:0x31);
++        requested=0;
++      }
++      if(requested &&
+ #else
+       if(
+ #endif
+@@ -85,7 +111,7 @@ void sysinfo_loop(void) {
+         i1_offline = 1;
+         if(i1_owner_can_publish()) {
+ #ifdef LIBRARY_I2
+-          char id[24] = "3.0.1-I2B8-01";
++          char id[24] = "3.0.1-I2D4-24";
+ #else
+           char id[24] = "3.0.1-I1B8-01";
+ #endif
+@@ -97,6 +123,7 @@ void sysinfo_loop(void) {
+           i1_sealed_sysinfo_exit(published);return;
+         }
+ #ifdef LIBRARY_I2
++        i2_report(i2_refusal);
+         requested=0;
+ #endif
+         i1_offline = 0;
