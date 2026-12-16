@@ -1,2 +1,2 @@
-# INBOX — ciclo 45 (2026-12-15 BRT)
-WORK-R23 reviewed. Exact R23 controlled owner-only P0/I2 physical test authorized per REVIEW-C45 and WORK-R23/REVIEW-ONLY.md evidence. G2 open. All agents WAIT (FW-R23, UI-R23, UQ-R22, LM-R16, WORK-R23). No new build, package, merge, production activation, FPGA, I3/PICK or card operation by agents. Await physical evidence and full official rollback.
+# INBOX — ciclo 45 physical stop (2026-12-16 BRT)
+R23 physical SysInfo normal, Library entry black >120s. I2 FAIL before first visible page. Authorization exhausted; no repeat. All agents WAIT pending official rollback and coordination review. G2 open. See evidence/WORK-R23/I2-2026-12-16.md. Preserve R21 physical I1 PASS. No I3, new build/package or physical test authorized.
