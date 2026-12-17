@@ -1,2 +1,2 @@
-# INBOX — ciclo 47 (2026-12-16 BRT)
-WORK-R24 reviewed. Exact R24 diagnostic candidate authorized for one filmed owner-only P0/I2 attempt under REVIEW-C47 and evidence/WORK-R24/REVIEW-ONLY.md. Physical cause unknown; G2 open. All agents WAIT (FW-R23, UI-R23, UQ-R22, LM-R16, WORK-R24). No new build/package, production/merge, I3/PICK, FPGA or agent card operations. Await owner evidence and official rollback. No repeated physical entry.
+# INBOX — ciclo 47 physical diagnostic stop (2026-12-17 BRT)
+R24 diagnostic physical PASS, I2 admission refused M21 (external theme guard), SysInfo normal. Single authorized attempt exhausted. All agents WAIT pending official rollback and profile review. No repeat or new package authorized. G2 open. See evidence/WORK-R24/I2-2026-12-17.md.
