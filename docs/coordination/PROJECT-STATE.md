@@ -84,3 +84,5 @@ C45 2026-12-15 BRT: WORK-R23 reviewed and exact R23 I2 candidate authorized for 
 C46 2026-12-16 BRT: owner reports firmware restored after R23 black-screen entry failure >120s. Native SysInfo observed normal, I2 not reached. Restore reported, individual functional checks/hashes not separately confirmed. R21 scoped I1 PASS preserved. WORK-R24 READY for differential diagnosis and functional correction; all other agents WAIT. No physical authorization. See REVIEW-C46.
 
 C47 2026-12-16 BRT: WORK-R24 scoped diagnostic delivery accepted; exact R24 diagnostic candidate authorized for one controlled owner-only filmed P0/I2 attempt, after official baseline and hash checks. Physical cause unknown, G2 open. All agents WAIT. See REVIEW-C47.
+
+C48 2026-12-17: owner restored official and built-in theme/font via UI after M21. One conditional unchanged R24 retest authorized per REVIEW-C48; no code changes, G2 open, all agents WAIT. External theme support remains required for final product.

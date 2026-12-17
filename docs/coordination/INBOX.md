@@ -1,2 +1,2 @@
-# INBOX — ciclo 47 physical diagnostic stop (2026-12-17 BRT)
-R24 diagnostic physical PASS, I2 admission refused M21 (external theme guard), SysInfo normal. Single authorized attempt exhausted. All agents WAIT pending official rollback and profile review. No repeat or new package authorized. G2 open. See evidence/WORK-R24/I2-2026-12-17.md.
+# INBOX — ciclo 48 (2026-12-17 BRT)
+R24 M21 diagnostic recorded. Owner restored stock and built-in theme/font via UI. One conditional unchanged R24 retest authorized per REVIEW-C48 and REVIEW-C47. All agents WAIT. No new build, merge, production, I3/PICK, FPGA or repeated entry. Await physical evidence and rollback. G2 open.
